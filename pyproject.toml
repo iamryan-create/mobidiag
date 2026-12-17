@@ -13,9 +13,11 @@ requires-python = ">=3.10"
 dependencies = [
     "adbutils>=2.12,<3",
     "pymobiledevice3>=11.78,<12",
+    "PySide6-Essentials>=6.8,<7",
 ]
 classifiers = [
     "Environment :: Console",
+    "Environment :: X11 Applications :: Qt",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Topic :: System :: Hardware",
@@ -27,6 +29,9 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 mobidiag = "mobidiag.cli:main"
+
+[project.gui-scripts]
+mobidiag-gui = "mobidiag.gui:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mobidiag"]

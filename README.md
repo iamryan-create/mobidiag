@@ -4,9 +4,11 @@ Diagnose Android phones and iPhones/iPads connected to a Linux PC over USB.
 
 For every device it reads model, OS version, battery (level, temperature, voltage, health;
 on iOS also charge cycles and remaining capacity), storage and memory, and flags anything
-that looks wrong.
+that looks wrong. It has a graphical interface and a command line.
 
-Status: early version (0.1), command line only.
+![mobidiag window, with sample data](docs/screenshot.png)
+
+Status: early version (0.1).
 
 ## Requirements
 
@@ -32,6 +34,12 @@ python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
+To add mobidiag to your application menu:
+
+```bash
+scripts/install-desktop-entry.sh
+```
+
 ## Prepare the device
 
 - **Android:** enable *Developer options* (tap *Build number* seven times in *About phone*),
@@ -42,7 +50,15 @@ python3 -m venv .venv
   settings on the device (*Settings → General → Reset → Reset Location & Privacy*), reconnect it
   and run `.venv/bin/pymobiledevice3 lockdown pair`.
 
-## Usage
+## Graphical interface
+
+```bash
+.venv/bin/mobidiag-gui
+```
+
+Connect a device and press **Refresh** (F5). **Export JSON** (Ctrl+S) saves the full report.
+
+## Command line
 
 ```bash
 mobidiag                        # full report of every connected device
