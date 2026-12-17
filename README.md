@@ -1,1 +1,88 @@
 # mobidiag
+
+Diagnose Android phones and iPhones/iPads connected to a Linux PC over USB.
+
+For every device it reads model, OS version, battery (level, temperature, voltage, health;
+on iOS also charge cycles and remaining capacity), storage and memory, and flags anything
+that looks wrong.
+
+Status: early version (0.1), command line only.
+
+## Requirements
+
+- Linux and Python 3.10 or later.
+- **iPhone / iPad:** the `usbmuxd` service. iPods other than the iPod touch are not supported:
+  they do not run iOS.
+- **Android:** `adb` itself ships with the `adbutils` package. To use the phone without root
+  you need udev rules for Android devices.
+
+| Distribution | Command |
+|---|---|
+| Arch | `sudo pacman -S --needed python usbmuxd android-udev` then `sudo usermod -aG adbusers $USER` and log in again |
+| Debian / Ubuntu | `sudo apt install python3-venv usbmuxd android-sdk-platform-tools-common` |
+
+If an `adb` server is already running on your system, mobidiag uses that one.
+
+## Install
+
+```bash
+git clone https://github.com/iamryan-create/mobidiag.git
+cd mobidiag
+python3 -m venv .venv
+.venv/bin/pip install -e .
+```
+
+## Prepare the device
+
+- **Android:** enable *Developer options* (tap *Build number* seven times in *About phone*),
+  turn on *USB debugging*, connect the cable and accept the *Allow USB debugging* prompt.
+- **iPhone / iPad:** unlock the device, connect the cable and tap *Trust* on the
+  *Trust this computer?* prompt. mobidiag waits up to 30 seconds for it.
+  If pairing fails with "does not recognize this computer's pairing record", reset the trust
+  settings on the device (*Settings → General → Reset → Reset Location & Privacy*), reconnect it
+  and run `.venv/bin/pymobiledevice3 lockdown pair`.
+
+## Usage
+
+```bash
+mobidiag                        # full report of every connected device
+mobidiag list                   # just the connected devices and their state
+mobidiag report --platform ios  # only iOS devices (or: android)
+mobidiag report --serial R5CW1234
+mobidiag report --json          # machine-readable output
+mobidiag report -o report.json  # text on screen, JSON to a file
+```
+
+Run the commands as `.venv/bin/mobidiag …`, or activate the virtualenv first.
+
+Exit codes: `0` all good, `1` at least one warning, critical check or unreadable device,
+`2` no devices found.
+
+## Checks
+
+The thresholds are this tool's own heuristics, not manufacturer specifications.
+They are defined in `src/mobidiag/health.py`.
+
+| Check | Warning | Critical |
+|---|---|---|
+| Battery capacity (iOS) | below 80% of design capacity | — |
+| Battery health (Android) | — | overheat, dead, over voltage, failure, cold |
+| Battery temperature | 45 °C or more | 55 °C or more |
+| Storage used | 90% or more | 97% or more |
+
+Sizes are in decimal gigabytes (1 GB = 10⁹ bytes).
+
+## Development
+
+```bash
+.venv/bin/pip install -e '.[dev]'
+.venv/bin/pytest
+```
+
+The tests use recorded command outputs, so they need no device.
+
+## License
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
+[pymobiledevice3](https://github.com/doronz88/pymobiledevice3) (GPL-3.0-or-later) and
+[adbutils](https://github.com/openatx/adbutils) (MIT).

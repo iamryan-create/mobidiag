@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mobidiag"
+version = "0.1.0"
+description = "Diagnose Android and iOS devices connected to a Linux PC over USB"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "adbutils>=2.12,<3",
+    "pymobiledevice3>=11.78,<12",
+]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Hardware",
+    "Topic :: Utilities",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+mobidiag = "mobidiag.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mobidiag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

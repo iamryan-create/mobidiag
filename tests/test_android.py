@@ -1,0 +1,56 @@
+from conftest import DF, DUMPSYS_BATTERY, GETPROP, MEMINFO
+
+from mobidiag import android
+from mobidiag.models import Status
+
+
+def test_parse_getprop():
+    props = android.parse_getprop(GETPROP)
+    assert props["ro.product.model"] == "SM-S911B"
+    assert props["ro.build.version.sdk"] == "34"
+
+
+def test_parse_dumpsys_battery():
+    battery = android.parse_dumpsys_battery(DUMPSYS_BATTERY)
+    assert battery.level_percent == 85
+    assert battery.charging is True
+    assert battery.temperature_c == 28.5
+    assert battery.voltage_mv == 4231
+    assert battery.health == "good"
+
+
+def test_parse_dumpsys_battery_scale_and_bad_health():
+    battery = android.parse_dumpsys_battery("  level: 40\n  scale: 50\n  health: 3\n  status: 3\n")
+    assert battery.level_percent == 80
+    assert battery.charging is False
+    assert battery.health == "overheat"
+
+
+def test_parse_df():
+    storage = android.parse_df(DF)
+    assert storage.total_bytes == 231261176 * 1024
+    assert storage.free_bytes == 21261176 * 1024
+    assert storage.used_percent == 90.8
+
+
+def test_parse_df_garbage():
+    assert android.parse_df("df: /data: Permission denied") is None
+
+
+def test_parse_meminfo():
+    memory = android.parse_meminfo(MEMINFO)
+    assert memory.total_bytes == 7745696 * 1024
+    assert memory.available_bytes == 3201024 * 1024
+
+
+def test_build_report():
+    report = android.build_report("R5CW1234", android.parse_getprop(GETPROP), DUMPSYS_BATTERY, DF, MEMINFO)
+    assert report.title == "samsung SM-S911B"
+    assert report.os_version == "Android 14 (SDK 34)"
+    checks = {c.name: c.status for c in report.checks}
+    assert checks == {
+        "Battery health": Status.OK,
+        "Battery temperature": Status.OK,
+        "Storage": Status.WARNING,
+    }
+    assert report.overall is Status.WARNING
