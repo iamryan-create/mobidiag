@@ -10,6 +10,10 @@ VALUES = {
     "ProductVersion": "18.2",
     "BuildVersion": "22C152",
     "SerialNumber": "F2LXXXXXXXXX",
+    "ModelNumber": "MQ0G3",
+    "RegionInfo": "ZD/A",
+    "HardwareModel": "D73AP",
+    "BasebandVersion": "2.20.03",
 }
 DISK = {"TotalDataCapacity": 110_000_000_000, "TotalDataAvailable": 40_000_000_000}
 IOREG = {
@@ -44,3 +48,12 @@ def test_build_report_ipad_without_extras():
     assert report.os_version == "iPadOS 18.2"
     assert report.model == "iPad13,4"
     assert report.checks == []
+
+
+def test_components():
+    raw = dict(IOREG, BatteryData={"Serial": "F8Y1234ABCD"})
+    report = ios.build_report("udid", VALUES, "iPhone 14 Pro", None, BatteryInfo.from_ioregistry(raw), raw)
+    components = {c.name: c.details for c in report.components}
+    assert components["Logic board"] == {"Model number": "MQ0G3ZD/A", "Board": "D73AP"}
+    assert components["Modem"] == {"Firmware": "2.20.03"}
+    assert components["Battery"] == {"Serial": "F8Y1234ABCD"}

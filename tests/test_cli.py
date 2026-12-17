@@ -2,7 +2,7 @@ import io
 import json
 
 import pytest
-from conftest import DF, DUMPSYS_BATTERY, GETPROP, MEMINFO
+from conftest import COMPONENTS, DF, DUMPSYS_BATTERY, GETPROP, MEMINFO
 
 from mobidiag import android, cli, core
 from mobidiag.models import BackendUnavailable, DeviceReport, State
@@ -17,7 +17,9 @@ def fake_backends(monkeypatch):
 
 
 def android_report():
-    return android.build_report("R5CW1234", android.parse_getprop(GETPROP), DUMPSYS_BATTERY, DF, MEMINFO)
+    return android.build_report(
+        "R5CW1234", android.parse_getprop(GETPROP), DUMPSYS_BATTERY, DF, MEMINFO, COMPONENTS
+    )
 
 
 def run(argv):
@@ -36,6 +38,7 @@ def test_report_text(fake_backends):
     assert code == cli.EXIT_PROBLEMS  # storage at 91%
     assert "samsung SM-S911B" in out
     assert "[WARN] Storage: 91% used" in out
+    assert "Touchscreen          Controller: sec_touchscreen" in out
     assert "iOS: usbmuxd not reachable" in err
 
 
@@ -48,6 +51,7 @@ def test_report_json_and_file(fake_backends, tmp_path):
     assert data[0]["battery"]["level_percent"] == 85
     assert data[0]["storage"]["used_percent"] == 90.8
     assert data[0]["overall"] == "warning"
+    assert {"name": "Cameras", "details": {"Count": "4"}} in data[0]["components"]
 
 
 def test_no_devices(fake_backends):

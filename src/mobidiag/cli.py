@@ -65,6 +65,11 @@ def format_report(report: DeviceReport) -> str:
         m = report.memory
         lines.append(f"  Memory      {_gb(m.available_bytes)} available of {_gb(m.total_bytes)}")
 
+    if report.components:
+        lines.append("  Components")
+        for component in report.components:
+            details = " · ".join(f"{k}: {v}" for k, v in component.details.items())
+            lines.append(f"    {component.name:20} {details}")
     if report.checks:
         lines.append("  Checks")
         for check in report.checks:

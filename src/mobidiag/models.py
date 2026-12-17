@@ -68,6 +68,14 @@ class Memory:
 
 
 @dataclass
+class Component:
+    """A hardware part and what the device reports about it."""
+
+    name: str
+    details: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass
 class Check:
     name: str
     status: Status
@@ -87,6 +95,7 @@ class DeviceReport:
     battery: Battery | None = None
     storage: Storage | None = None
     memory: Memory | None = None
+    components: list[Component] = field(default_factory=list)
     checks: list[Check] = field(default_factory=list)
     #: Problems met while reading the device, and hints to fix them.
     notes: list[str] = field(default_factory=list)

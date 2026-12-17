@@ -3,12 +3,12 @@
 Diagnose Android phones and iPhones/iPads connected to a Linux PC over USB.
 
 For every device it reads model, OS version, battery (level, temperature, voltage, health;
-on iOS also charge cycles and remaining capacity), storage and memory, and flags anything
-that looks wrong. It has a graphical interface and a command line.
+on iOS also charge cycles and remaining capacity), storage, memory and hardware components,
+and flags anything that looks wrong. It has a graphical interface and a command line.
 
 ![mobidiag window, with sample data](docs/screenshot.png)
 
-Status: early version (0.1).
+Status: early version (0.2).
 
 ## Requirements
 
@@ -87,6 +87,17 @@ They are defined in `src/mobidiag/health.py`.
 | Storage used | 90% or more | 97% or more |
 
 Sizes are in decimal gigabytes (1 GB = 10⁹ bytes).
+
+## Components
+
+What the device reports about its hardware. This is information, not a verdict on whether
+a part is original: neither Android nor iOS offers a way to check that from a computer, and
+mobidiag does not guess.
+
+| Platform | Components |
+|---|---|
+| Android | display resolution and density, touchscreen controller, number of cameras, fingerprint sensor, face unlock, NFC, mobile network |
+| iOS | model number and logic board, boot firmware, modem firmware, battery serial number (when the battery reports it) |
 
 ## Development
 

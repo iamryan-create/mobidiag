@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mobidiag"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Diagnose Android and iOS devices connected to a Linux PC over USB"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -24,6 +24,10 @@ classifiers = [
     "Topic :: Utilities",
 ]
 
+[project.urls]
+Homepage = "https://github.com/iamryan-create/mobidiag"
+Issues = "https://github.com/iamryan-create/mobidiag/issues"
+
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
@@ -32,6 +36,9 @@ mobidiag = "mobidiag.cli:main"
 
 [project.gui-scripts]
 mobidiag-gui = "mobidiag.gui:main"
+
+[tool.hatch.version]
+path = "src/mobidiag/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mobidiag"]

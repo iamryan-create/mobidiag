@@ -6,7 +6,7 @@ import re
 import subprocess
 
 from .health import evaluate
-from .models import BackendUnavailable, Battery, DeviceReport, Memory, State, Storage
+from .models import BackendUnavailable, Battery, Component, DeviceReport, Memory, State, Storage
 
 # android.os.BatteryManager constants
 _HEALTH = {
@@ -93,7 +93,101 @@ def parse_meminfo(output: str) -> Memory | None:
     return Memory(total_bytes=values["MemTotal"] * 1024, available_bytes=values["MemAvailable"] * 1024)
 
 
-def build_report(serial: str, props: dict[str, str], battery: str, df: str, meminfo: str) -> DeviceReport:
+#: Shell commands whose output describes the hardware, by the key parse_components reads.
+COMPONENT_COMMANDS = {
+    "wm_size": "wm size",
+    "wm_density": "wm density",
+    "getevent": "getevent -pl",
+    "camera": "dumpsys media.camera",
+    "features": "pm list features",
+}
+
+#: ``pm list features`` entries reported as components, in display order.
+_FEATURES = [
+    ("android.hardware.fingerprint", "Fingerprint sensor"),
+    ("android.hardware.biometrics.face", "Face unlock"),
+    ("android.hardware.nfc", "NFC"),
+    ("android.hardware.telephony", "Mobile network"),
+]
+
+
+def parse_wm_size(output: str) -> tuple[str | None, str | None]:
+    """Physical and override resolution from ``wm size``, as ``"1080 × 2340"``."""
+
+    def find(label: str) -> str | None:
+        match = re.search(rf"{label} size:\s*(\d+)x(\d+)", output)
+        return f"{match[1]} × {match[2]}" if match else None
+
+    return find("Physical"), find("Override")
+
+
+def parse_wm_density(output: str) -> str | None:
+    match = re.search(r"Physical density:\s*(\d+)", output)
+    return match[1] if match else None
+
+
+def parse_touchscreen(output: str) -> str | None:
+    """Name of the input device that reports multi-touch positions, from ``getevent -pl``."""
+    for block in output.split("add device")[1:]:
+        if "ABS_MT_POSITION_X" in block:
+            match = re.search(r'name:\s*"([^"]*)"', block)
+            if match:
+                return match[1]
+    return None
+
+
+def parse_camera_count(output: str) -> int | None:
+    match = re.search(r"Number of camera devices:\s*(\d+)", output)
+    return int(match[1]) if match else None
+
+
+def parse_features(output: str) -> set[str]:
+    features = set()
+    for line in output.splitlines():
+        line = line.strip()
+        if line.startswith("feature:"):
+            features.add(line[len("feature:") :].split("=", 1)[0])
+    return features
+
+
+def parse_components(raw: dict[str, str]) -> list[Component]:
+    components = []
+
+    physical, override = parse_wm_size(raw.get("wm_size", ""))
+    density = parse_wm_density(raw.get("wm_density", ""))
+    display: dict[str, str] = {}
+    if physical:
+        display["Resolution"] = f"{physical} px"
+    if override and override != physical:
+        display["Scaled to"] = f"{override} px"
+    if density:
+        display["Density"] = f"{density} dpi"
+    if display:
+        components.append(Component("Display", display))
+
+    touch = parse_touchscreen(raw.get("getevent", ""))
+    if touch:
+        components.append(Component("Touchscreen", {"Controller": touch}))
+
+    cameras = parse_camera_count(raw.get("camera", ""))
+    if cameras is not None:
+        components.append(Component("Cameras", {"Count": str(cameras)}))
+
+    if raw.get("features"):
+        features = parse_features(raw["features"])
+        for key, name in _FEATURES:
+            components.append(Component(name, {"Present": "yes" if key in features else "no"}))
+    return components
+
+
+def build_report(
+    serial: str,
+    props: dict[str, str],
+    battery: str,
+    df: str,
+    meminfo: str,
+    components: dict[str, str] | None = None,
+) -> DeviceReport:
     sdk = props.get("ro.build.version.sdk")
     release = props.get("ro.build.version.release")
     os_version = f"Android {release}" if release else None
@@ -110,9 +204,20 @@ def build_report(serial: str, props: dict[str, str], battery: str, df: str, memi
         battery=parse_dumpsys_battery(battery),
         storage=parse_df(df),
         memory=parse_meminfo(meminfo),
+        components=parse_components(components or {}),
     )
     report.checks = evaluate(report)
     return report
+
+
+def _shell_or_empty(device, command: str) -> str:
+    """Run a command whose output is optional: some devices or Android versions refuse it."""
+    from adbutils.errors import AdbError
+
+    try:
+        return device.shell(command, timeout=10)
+    except AdbError:
+        return ""
 
 
 def collect() -> list[DeviceReport]:
@@ -156,6 +261,7 @@ def collect() -> list[DeviceReport]:
                 device.shell("dumpsys battery"),
                 device.shell("df -k /data"),
                 device.shell("cat /proc/meminfo"),
+                {key: _shell_or_empty(device, cmd) for key, cmd in COMPONENT_COMMANDS.items()},
             )
         except AdbError as exc:
             report = DeviceReport(

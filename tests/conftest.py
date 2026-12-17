@@ -36,3 +36,26 @@ MemFree:          212340 kB
 MemAvailable:    3201024 kB
 Buffers:            2048 kB
 """
+
+WM_SIZE = "Physical size: 1080x2340\nOverride size: 720x1560\n"
+WM_DENSITY = "Physical density: 420\n"
+GETEVENT = """\
+add device 1: /dev/input/event3
+  name:     "gpio-keys"
+  events:
+    KEY (0001): KEY_VOLUMEUP KEY_VOLUMEDOWN
+add device 2: /dev/input/event2
+  name:     "sec_touchscreen"
+  events:
+    ABS (0003): ABS_MT_SLOT : value 0, min 0, max 9, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_X : value 0, min 0, max 4095, fuzz 0, flat 0, resolution 0
+"""
+CAMERA = "== Service global info: ==\n\nNumber of camera devices: 4\nNumber of normal camera devices: 3\n"
+FEATURES = "feature:android.hardware.camera\nfeature:android.hardware.fingerprint\nfeature:android.hardware.nfc=1\nfeature:android.hardware.telephony\n"
+COMPONENTS = {
+    "wm_size": WM_SIZE,
+    "wm_density": WM_DENSITY,
+    "getevent": GETEVENT,
+    "camera": CAMERA,
+    "features": FEATURES,
+}

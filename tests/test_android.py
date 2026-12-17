@@ -54,3 +54,26 @@ def test_build_report():
         "Storage": Status.WARNING,
     }
     assert report.overall is Status.WARNING
+
+
+def test_parse_components():
+    from conftest import COMPONENTS
+
+    components = {c.name: c.details for c in android.parse_components(COMPONENTS)}
+    assert components["Display"] == {
+        "Resolution": "1080 × 2340 px",
+        "Scaled to": "720 × 1560 px",
+        "Density": "420 dpi",
+    }
+    assert components["Touchscreen"] == {"Controller": "sec_touchscreen"}
+    assert components["Cameras"] == {"Count": "4"}
+    assert components["Fingerprint sensor"] == {"Present": "yes"}
+    assert components["NFC"] == {"Present": "yes"}
+    assert components["Face unlock"] == {"Present": "no"}
+
+
+def test_parse_components_tolerates_missing_output():
+    assert android.parse_components({}) == []
+    assert android.parse_components({"wm_size": "Physical size: 1080x2340\n"})[0].details == {
+        "Resolution": "1080 × 2340 px"
+    }

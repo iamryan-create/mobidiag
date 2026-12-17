@@ -6,10 +6,30 @@ import asyncio
 from typing import Any
 
 from .health import evaluate
-from .models import BackendUnavailable, Battery, DeviceReport, State, Storage
+from .models import BackendUnavailable, Battery, Component, DeviceReport, State, Storage
 
 #: Seconds to wait for the user to tap "Trust" on the device.
 PAIR_TIMEOUT = 30
+
+
+def build_components(values: dict[str, Any], battery_raw: dict[str, Any] | None) -> list[Component]:
+    components = []
+    model: dict[str, str] = {}
+    if values.get("ModelNumber"):
+        model["Model number"] = f"{values['ModelNumber']}{values.get('RegionInfo') or ''}"
+    if values.get("HardwareModel"):
+        model["Board"] = str(values["HardwareModel"])
+    if values.get("FirmwareVersion"):
+        model["Boot firmware"] = str(values["FirmwareVersion"])
+    if model:
+        components.append(Component("Logic board", model))
+    if values.get("BasebandVersion"):
+        components.append(Component("Modem", {"Firmware": str(values["BasebandVersion"])}))
+    if battery_raw:
+        serial = battery_raw.get("Serial") or (battery_raw.get("BatteryData") or {}).get("Serial")
+        if serial:
+            components.append(Component("Battery", {"Serial": str(serial)}))
+    return components
 
 
 def build_report(
@@ -18,6 +38,7 @@ def build_report(
     display_name: str | None,
     disk_usage: dict[str, Any] | None,
     battery_info: Any | None,
+    battery_raw: dict[str, Any] | None = None,
 ) -> DeviceReport:
     """Build a report from lockdown values, ``com.apple.disk_usage`` and a pymobiledevice3 ``BatteryInfo``."""
     version = values.get("ProductVersion")
@@ -51,6 +72,7 @@ def build_report(
         build=values.get("BuildVersion"),
         battery=battery,
         storage=storage,
+        components=build_components(values, battery_raw),
     )
     report.checks = evaluate(report)
     return report
@@ -65,7 +87,7 @@ async def _collect_device(udid: str) -> DeviceReport:
         UserDeniedPairingError,
     )
     from pymobiledevice3.lockdown import create_using_usbmux
-    from pymobiledevice3.services.diagnostics import DiagnosticsService
+    from pymobiledevice3.services.diagnostics import BatteryInfo, DiagnosticsService
 
     def failed(state: State, note: str) -> DeviceReport:
         return DeviceReport(platform="ios", serial=udid, manufacturer="Apple", state=state, notes=[note])
@@ -93,14 +115,15 @@ async def _collect_device(udid: str) -> DeviceReport:
             notes.append(f"Storage not available: {exc!r}")
         try:
             async with DiagnosticsService(lockdown) as diagnostics:
-                battery_info = await diagnostics.get_battery_info()
+                battery_raw = await diagnostics.get_battery()
+            battery_info = None if battery_raw is None else BatteryInfo.from_ioregistry(battery_raw)
         except (PyMobileDevice3Exception, OSError) as exc:
-            battery_info = None
+            battery_raw = battery_info = None
             notes.append(f"Battery not available: {exc!r}")
         else:
             if battery_info is None:
                 notes.append("Battery data not reported by this device (common on old iOS versions).")
-        report = build_report(udid, values, lockdown.display_name, disk_usage, battery_info)
+        report = build_report(udid, values, lockdown.display_name, disk_usage, battery_info, battery_raw)
     report.notes.extend(notes)
     return report
 
