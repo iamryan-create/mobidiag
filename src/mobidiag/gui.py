@@ -6,10 +6,13 @@ import json
 import sys
 from datetime import datetime
 
-from PySide6.QtCore import QSize, Qt, QThread, Signal
+from PySide6.QtCore import QSettings, QSize, Qt, QThread, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
     QFormLayout,
     QGroupBox,
@@ -28,9 +31,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import __version__, core
+from . import REPOSITORY_URL, __version__, core
 from .core import format_gb
 from .models import DeviceReport, State, Status
+from .theme import DEFAULT_THEME, THEMES, apply_theme, is_dark
 
 STATUS_COLOR = {
     Status.OK: "#2e7d32",
@@ -78,13 +82,26 @@ def status_icon(status: Status, size: int = 14) -> QIcon:
     return QIcon(pixmap)
 
 
-#: Lighter shades for progress bars, so the dark text on them stays readable.
+#: Progress bar colours. Light theme: light shades under dark text. Dark theme: dark shades under light text.
 METER_COLOR = {
-    None: "#5b9bd5",
-    Status.OK: "#66bb6a",
-    Status.WARNING: "#ffb74d",
-    Status.CRITICAL: "#ef5350",
-    Status.UNKNOWN: "#bdbdbd",
+    False: {
+        None: "#5b9bd5",
+        Status.OK: "#66bb6a",
+        Status.WARNING: "#ffb74d",
+        Status.CRITICAL: "#ef5350",
+        Status.UNKNOWN: "#bdbdbd",
+    },
+    True: {
+        None: "#2f6fb3",
+        Status.OK: "#2e7d32",
+        Status.WARNING: "#a85f00",
+        Status.CRITICAL: "#c62828",
+        Status.UNKNOWN: "#616161",
+    },
+}
+METER_FRAME = {
+    False: "border: 1px solid #9e9e9e; background: #fafafa; color: #202020;",
+    True: "border: 1px solid #5a5a5a; background: #3a3a3a; color: #ffffff;",
 }
 
 
@@ -95,10 +112,10 @@ def meter(percent: float, text: str, status: Status | None = None) -> QProgressB
     bar.setFormat(text)
     bar.setTextVisible(True)
     bar.setMinimumHeight(22)
+    dark = is_dark()
     bar.setStyleSheet(
-        "QProgressBar { border: 1px solid #9e9e9e; border-radius: 4px; background: #fafafa;"
-        " color: #202020; text-align: center; }"
-        f" QProgressBar::chunk {{ background-color: {METER_COLOR[status]}; border-radius: 3px; }}"
+        f"QProgressBar {{ {METER_FRAME[dark]} border-radius: 4px; text-align: center; }}"
+        f" QProgressBar::chunk {{ background-color: {METER_COLOR[dark][status]}; border-radius: 3px; }}"
     )
     return bar
 
@@ -166,6 +183,8 @@ class DeviceView(QWidget):
             layout.addWidget(self._battery_box(report))
         if report.storage is not None or report.memory is not None:
             layout.addWidget(self._space_box(report))
+        if report.components:
+            layout.addWidget(self._components_box(report))
         if report.checks:
             layout.addWidget(self._checks_box(report))
 
@@ -224,6 +243,16 @@ class DeviceView(QWidget):
             )
         return box
 
+    def _components_box(self, report: DeviceReport) -> QGroupBox:
+        box = QGroupBox("Components")
+        form = QFormLayout(box)
+        for component in report.components:
+            label = QLabel(" · ".join(f"{k}: {v}" for k, v in component.details.items()))
+            label.setWordWrap(True)
+            label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            form.addRow(component.name, label)
+        return box
+
     def _checks_box(self, report: DeviceReport) -> QGroupBox:
         box = QGroupBox("Checks")
         form = QFormLayout(box)
@@ -252,9 +281,49 @@ class DeviceView(QWidget):
         return box
 
 
+class SettingsDialog(QDialog):
+    """Theme choice, and where the project lives."""
+
+    theme_changed = Signal(str)
+
+    def __init__(self, parent: QWidget | None, theme: str) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Settings")
+        self.setMinimumWidth(380)
+        layout = QVBoxLayout(self)
+
+        appearance = QGroupBox("Appearance")
+        form = QFormLayout(appearance)
+        self.theme_box = QComboBox()
+        for value, label in THEMES.items():
+            self.theme_box.addItem(label, value)
+        self.theme_box.setCurrentIndex(max(self.theme_box.findData(theme), 0))
+        self.theme_box.currentIndexChanged.connect(
+            lambda _: self.theme_changed.emit(self.theme_box.currentData())
+        )
+        form.addRow("Theme", self.theme_box)
+        layout.addWidget(appearance)
+
+        project = QGroupBox("Project")
+        form = QFormLayout(project)
+        form.addRow("Version", QLabel(__version__))
+        self.github_link = QLabel(f'<a href="{REPOSITORY_URL}">{REPOSITORY_URL.removeprefix("https://")}</a>')
+        self.github_link.setOpenExternalLinks(True)
+        form.addRow("GitHub", self.github_link)
+        issues = QLabel(f'<a href="{REPOSITORY_URL}/issues">Report a problem</a>')
+        issues.setOpenExternalLinks(True)
+        form.addRow("", issues)
+        layout.addWidget(project)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+
 class MainWindow(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self, settings: QSettings | None = None) -> None:
         super().__init__()
+        self.settings = settings or QSettings("mobidiag", "mobidiag")
         self.setWindowTitle("mobidiag")
         self.resize(980, 680)
         self.reports: list[DeviceReport] = []
@@ -279,6 +348,14 @@ class MainWindow(QMainWindow):
         self.export_action.triggered.connect(self.export_json)
         self.export_action.setEnabled(False)
         toolbar.addAction(self.export_action)
+
+        settings_icon = QIcon.fromTheme(
+            "preferences-system", style.standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView)
+        )
+        self.settings_action = QAction(settings_icon, "Settings", self)
+        self.settings_action.setShortcut(QKeySequence.StandardKey.Preferences)
+        self.settings_action.triggered.connect(self.open_settings)
+        toolbar.addAction(self.settings_action)
 
         about = QAction(style.standardIcon(QStyle.StandardPixmap.SP_MessageBoxInformation), "About", self)
         about.triggered.connect(self.show_about)
@@ -309,6 +386,13 @@ class MainWindow(QMainWindow):
         splitter.setSizes([260, 720])
         self.setCentralWidget(splitter)
 
+        self.version_label = QLabel()
+        self.version_label.setOpenExternalLinks(True)
+        self.version_label.setToolTip("Open the project on GitHub")
+        self.statusBar().addPermanentWidget(self.version_label)
+        self._update_version_label()
+
+        QApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
         self._show_message("<p>Press <b>Refresh</b> to read the connected devices.</p>")
 
     # --- reading devices -------------------------------------------------
@@ -369,6 +453,35 @@ class MainWindow(QMainWindow):
         label.setMargin(40)
         self.detail.setWidget(label)
 
+    # --- settings ----------------------------------------------------------
+
+    @property
+    def theme(self) -> str:
+        value = self.settings.value("theme", DEFAULT_THEME)
+        return value if value in THEMES else DEFAULT_THEME
+
+    def set_theme(self, name: str) -> None:
+        self.settings.setValue("theme", name)
+        apply_theme(QApplication.instance(), name)
+        self._update_version_label()
+        self.show_device(self.device_list.currentRow())  # rebuild meters in the new colours
+
+    def _update_version_label(self) -> None:
+        # Rich text keeps the colours it was built with, so rebuild it for the current palette.
+        color = QApplication.palette().placeholderText().color().name()
+        self.version_label.setText(
+            f'<a href="{REPOSITORY_URL}" style="color: {color}; text-decoration: none;">mobidiag {__version__}</a>'
+        )
+
+    def _system_scheme_changed(self) -> None:
+        if self.theme == "system":
+            self.set_theme("system")
+
+    def open_settings(self) -> None:
+        dialog = SettingsDialog(self, self.theme)
+        dialog.theme_changed.connect(self.set_theme)
+        dialog.exec()
+
     # --- actions -----------------------------------------------------------
 
     def export_json(self) -> None:
@@ -390,7 +503,8 @@ class MainWindow(QMainWindow):
             "About mobidiag",
             f"<h3>mobidiag {__version__}</h3>"
             "<p>Diagnose Android and iOS devices connected over USB.</p>"
-            "<p>Free software under the GNU GPL, version 3 or later.</p>",
+            "<p>Free software under the GNU GPL, version 3 or later.</p>"
+            f'<p><a href="{REPOSITORY_URL}">{REPOSITORY_URL}</a></p>',
         )
 
 
@@ -399,7 +513,9 @@ def main() -> int:
     app.setApplicationName("mobidiag")
     app.setApplicationVersion(__version__)
     app.setDesktopFileName("mobidiag")
-    window = MainWindow()
+    settings = QSettings("mobidiag", "mobidiag")
+    apply_theme(app, str(settings.value("theme", DEFAULT_THEME)))
+    window = MainWindow(settings)
     window.show()
     window.refresh()
     return app.exec()

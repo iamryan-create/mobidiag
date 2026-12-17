@@ -5,9 +5,10 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 
-from conftest import DF, DUMPSYS_BATTERY, GETPROP, MEMINFO  # noqa: E402
+from conftest import COMPONENTS, DF, DUMPSYS_BATTERY, GETPROP, MEMINFO  # noqa: E402
+from PySide6.QtCore import QSettings  # noqa: E402
 
-from mobidiag import android, gui  # noqa: E402
+from mobidiag import REPOSITORY_URL, __version__, android, gui, theme  # noqa: E402
 from mobidiag.models import DeviceReport, State  # noqa: E402
 
 
@@ -16,13 +17,20 @@ def app():
     return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 
+@pytest.fixture
+def settings(tmp_path):
+    return QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+
+
 def labels(widget):
     return [w.text() for w in widget.findChildren(QtWidgets.QLabel)]
 
 
-def test_shows_devices_and_details(app):
-    window = gui.MainWindow()
-    report = android.build_report("R5CW1234", android.parse_getprop(GETPROP), DUMPSYS_BATTERY, DF, MEMINFO)
+def test_shows_devices_and_details(app, settings):
+    window = gui.MainWindow(settings)
+    report = android.build_report(
+        "R5CW1234", android.parse_getprop(GETPROP), DUMPSYS_BATTERY, DF, MEMINFO, COMPONENTS
+    )
     pending = DeviceReport(platform="ios", serial="abc", state=State.UNPAIRED, notes=["Tap Trust"])
     window.show_reports([report, pending], ["iOS: usbmuxd not reachable"])
 
@@ -33,6 +41,7 @@ def test_shows_devices_and_details(app):
     assert "samsung SM-S911B" in shown
     bars = [b.text() for b in window.detail.widget().findChildren(QtWidgets.QProgressBar)]
     assert any("91% used" in t for t in bars)
+    assert "Controller: sec_touchscreen" in shown
 
     window.device_list.setCurrentRow(1)
     shown = labels(window.detail.widget())
@@ -40,8 +49,30 @@ def test_shows_devices_and_details(app):
     assert "Tap Trust" in shown
 
 
-def test_empty_state(app):
-    window = gui.MainWindow()
+def test_empty_state(app, settings):
+    window = gui.MainWindow(settings)
     window.show_reports([], [])
     assert "No devices found" in window.detail.widget().text()
     assert not window.export_action.isEnabled()
+
+
+def test_version_and_github_link(app, settings):
+    window = gui.MainWindow(settings)
+    assert __version__ in window.version_label.text()
+    assert REPOSITORY_URL in window.version_label.text()
+    dialog = gui.SettingsDialog(window, "system")
+    assert REPOSITORY_URL in dialog.github_link.text()
+
+
+def test_theme_is_saved_and_applied(app, settings):
+    window = gui.MainWindow(settings)
+    assert window.theme == "system"
+    dialog = gui.SettingsDialog(window, window.theme)
+    dialog.theme_changed.connect(window.set_theme)
+    dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("dark"))
+    assert settings.value("theme") == "dark"
+    assert theme.is_dark()
+    assert app.palette().window().color().name() == "#2b2b2b"
+    window.set_theme("light")
+    assert not theme.is_dark()
+    assert gui.MainWindow(settings).theme == "light"

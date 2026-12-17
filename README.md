@@ -57,6 +57,8 @@ scripts/install-desktop-entry.sh
 ```
 
 Connect a device and press **Refresh** (F5). **Export JSON** (Ctrl+S) saves the full report.
+**Settings** switches between light, dark and system theme, and links to this repository.
+The version is shown in the bottom-right corner of the window.
 
 ## Command line
 
