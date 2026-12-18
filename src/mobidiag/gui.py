@@ -268,6 +268,8 @@ class DeviceView(QWidget):
             ("Platform", "Android" if report.platform == "android" else "iOS / iPadOS"),
             ("Manufacturer", report.manufacturer),
             ("Model", report.model),
+            ("Model number", report.model_number),
+            ("Codename", report.codename),
             ("Name", report.name),
             ("System", report.os_version),
             ("Build", report.build),
