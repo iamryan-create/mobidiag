@@ -93,8 +93,9 @@ def parse_meminfo(output: str) -> Memory | None:
     return Memory(total_bytes=values["MemTotal"] * 1024, available_bytes=values["MemAvailable"] * 1024)
 
 
-#: Shell commands whose output describes the hardware, by the key parse_components reads.
-COMPONENT_COMMANDS = {
+#: Optional shell commands, by the key build_report and parse_components read.
+EXTRA_COMMANDS = {
+    "device_name": "settings get global device_name",
     "wm_size": "wm size",
     "wm_density": "wm density",
     "getevent": "getevent -pl",
@@ -180,31 +181,62 @@ def parse_components(raw: dict[str, str]) -> list[Component]:
     return components
 
 
+#: Properties where some makers keep the marketing name ("Redmi Note 13") that
+#: ro.product.model lacks ("23129RAA4G"). The first one set wins.
+MARKETING_NAME_PROPS = (
+    "ro.product.marketname",
+    "ro.product.vendor.marketname",
+    "ro.product.odm.marketname",
+    "ro.config.marketing_name",
+    "ro.vendor.oplus.market.name",
+    "ro.vivo.market.name",
+)
+
+
+def marketing_name(props: dict[str, str]) -> str | None:
+    for key in MARKETING_NAME_PROPS:
+        value = props.get(key, "").strip()
+        if value:
+            return value
+    return None
+
+
+def parse_device_name(output: str) -> str | None:
+    """``settings get global device_name`` prints ``null`` when the owner never set one."""
+    name = output.strip()
+    return None if name in ("", "null") else name
+
+
 def build_report(
     serial: str,
     props: dict[str, str],
     battery: str,
     df: str,
     meminfo: str,
-    components: dict[str, str] | None = None,
+    extra: dict[str, str] | None = None,
 ) -> DeviceReport:
     sdk = props.get("ro.build.version.sdk")
     release = props.get("ro.build.version.release")
     os_version = f"Android {release}" if release else None
     if os_version and sdk:
         os_version += f" (SDK {sdk})"
+    extra = extra or {}
+    market = marketing_name(props)
+    code = props.get("ro.product.model")
     report = DeviceReport(
         platform="android",
         serial=serial,
         manufacturer=props.get("ro.product.manufacturer") or None,
-        model=props.get("ro.product.model") or None,
-        name=props.get("ro.product.device") or None,
+        model=market or code or None,
+        model_number=code if market and code and code != market else None,
+        codename=props.get("ro.product.device") or None,
+        name=parse_device_name(extra.get("device_name", "")),
         os_version=os_version,
         build=props.get("ro.build.display.id") or None,
         battery=parse_dumpsys_battery(battery),
         storage=parse_df(df),
         memory=parse_meminfo(meminfo),
-        components=parse_components(components or {}),
+        components=parse_components(extra),
     )
     report.checks = evaluate(report)
     return report
@@ -263,7 +295,7 @@ def collect() -> list[DeviceReport]:
                 device.shell("dumpsys battery"),
                 device.shell("df -k /data"),
                 device.shell("cat /proc/meminfo"),
-                {key: _shell_or_empty(device, cmd) for key, cmd in COMPONENT_COMMANDS.items()},
+                {key: _shell_or_empty(device, cmd) for key, cmd in EXTRA_COMMANDS.items()},
             )
         except AdbError as exc:
             report = DeviceReport(

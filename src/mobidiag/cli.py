@@ -36,6 +36,9 @@ def format_report(report: DeviceReport) -> str:
         lines.append(f"  State       {report.state.value}")
     if report.name:
         lines.append(f"  Name        {report.name}")
+    model_codes = [p for p in (report.model_number, report.codename and f"codename {report.codename}") if p]
+    if model_codes:
+        lines.append(f"  Model       {' · '.join(model_codes)}")
     if report.os_version:
         build = f" · build {report.build}" if report.build else ""
         lines.append(f"  System      {report.os_version}{build}")

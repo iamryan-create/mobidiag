@@ -89,6 +89,11 @@ class DeviceReport:
     state: State = State.READY
     manufacturer: str | None = None
     model: str | None = None
+    #: The maker's code for the model, when ``model`` holds the marketing name.
+    model_number: str | None = None
+    #: Android only: the device's code name (``ro.product.device``).
+    codename: str | None = None
+    #: The name the owner gave the device.
     name: str | None = None
     os_version: str | None = None
     build: str | None = None
@@ -102,6 +107,8 @@ class DeviceReport:
 
     @property
     def title(self) -> str:
+        if self.model and self.manufacturer and self.model.lower().startswith(self.manufacturer.lower()):
+            return self.model  # marketing names often include the brand: "Xiaomi 15"
         parts = [p for p in (self.manufacturer, self.model) if p]
         return " ".join(parts) or self.serial
 

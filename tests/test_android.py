@@ -93,3 +93,30 @@ def test_describe_state(adb_state, state, hint):
     got_state, note = android.describe_state(adb_state)
     assert got_state is state
     assert hint in note
+
+
+XIAOMI_GETPROP = """\
+[ro.product.manufacturer]: [Xiaomi]
+[ro.product.model]: [2510EPC8BG]
+[ro.product.device]: [flourite]
+[ro.product.marketname]: [Xiaomi Test Phone]
+"""
+
+
+def test_marketing_name_codename_and_device_name():
+    report = android.build_report(
+        "abc", android.parse_getprop(XIAOMI_GETPROP), "", "", "", {"device_name": "Telefono di Ryan\n"}
+    )
+    assert report.title == "Xiaomi Test Phone"  # brand not repeated
+    assert report.model_number == "2510EPC8BG"
+    assert report.codename == "flourite"
+    assert report.name == "Telefono di Ryan"
+
+
+def test_without_marketing_name_or_device_name():
+    props = android.parse_getprop(XIAOMI_GETPROP.replace("[ro.product.marketname]: [Xiaomi Test Phone]\n", ""))
+    report = android.build_report("abc", props, "", "", "", {"device_name": "null\n"})
+    assert report.title == "Xiaomi 2510EPC8BG"
+    assert report.model_number is None
+    assert report.codename == "flourite"
+    assert report.name is None
