@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import signal
 import sys
 from datetime import datetime
 
@@ -511,6 +512,8 @@ class MainWindow(QMainWindow):
 
 
 def main() -> int:
+    # Qt's event loop keeps Python from seeing Ctrl+C: let the default handler end the program.
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
     app = QApplication(sys.argv)
     app.setApplicationName("mobidiag")
     app.setApplicationVersion(__version__)
