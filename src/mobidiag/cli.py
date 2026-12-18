@@ -48,8 +48,8 @@ def format_report(report: DeviceReport) -> str:
         parts = []
         if battery.level_percent is not None:
             parts.append(f"{battery.level_percent}%")
-        if battery.charging is not None:
-            parts.append("charging" if battery.charging else "not charging")
+        if battery.power is not None:
+            parts.append(battery.power.value)
         if battery.temperature_c is not None:
             parts.append(f"{battery.temperature_c:.1f} °C")
         if battery.voltage_mv is not None:

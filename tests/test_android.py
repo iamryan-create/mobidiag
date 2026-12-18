@@ -2,7 +2,7 @@ import pytest
 from conftest import DF, DUMPSYS_BATTERY, GETPROP, MEMINFO
 
 from mobidiag import android
-from mobidiag.models import State, Status
+from mobidiag.models import PowerState, State, Status
 
 
 def test_parse_getprop():
@@ -15,6 +15,7 @@ def test_parse_dumpsys_battery():
     battery = android.parse_dumpsys_battery(DUMPSYS_BATTERY)
     assert battery.level_percent == 85
     assert battery.charging is True
+    assert battery.power is PowerState.CHARGING
     assert battery.temperature_c == 28.5
     assert battery.voltage_mv == 4231
     assert battery.health == "good"
@@ -24,6 +25,7 @@ def test_parse_dumpsys_battery_scale_and_bad_health():
     battery = android.parse_dumpsys_battery("  level: 40\n  scale: 50\n  health: 3\n  status: 3\n")
     assert battery.level_percent == 80
     assert battery.charging is False
+    assert battery.power is None  # discharging, and no power source lines
     assert battery.health == "overheat"
 
 
@@ -120,3 +122,18 @@ def test_without_marketing_name_or_device_name():
     assert report.model_number is None
     assert report.codename == "flourite"
     assert report.name is None
+
+
+@pytest.mark.parametrize(
+    ("lines", "power"),
+    [
+        ("status: 5\n  USB powered: true\n", PowerState.FULL),
+        ("status: 4\n  USB powered: true\n", PowerState.NOT_CHARGING),
+        ("status: 3\n  AC powered: false\n  USB powered: true\n", PowerState.NOT_CHARGING),
+        ("status: 3\n  AC powered: false\n  USB powered: false\n", PowerState.ON_BATTERY),
+    ],
+)
+def test_power_state(lines, power):
+    battery = android.parse_dumpsys_battery("  " + lines)
+    assert battery.power is power
+    assert battery.charging is False

@@ -6,10 +6,20 @@ import asyncio
 from typing import Any
 
 from .health import evaluate
-from .models import BackendUnavailable, Battery, Component, DeviceReport, State, Storage
+from .models import BackendUnavailable, Battery, Component, DeviceReport, PowerState, State, Storage
 
 #: Seconds to wait for the user to tap "Trust" on the device.
 PAIR_TIMEOUT = 30
+
+
+def power_state(battery_info: Any) -> PowerState | None:
+    if battery_info.is_charging:
+        return PowerState.CHARGING
+    if battery_info.external_connected:
+        return PowerState.FULL if battery_info.fully_charged else PowerState.NOT_CHARGING
+    if battery_info.external_connected is False:
+        return PowerState.ON_BATTERY
+    return None
 
 
 def build_components(values: dict[str, Any], battery_raw: dict[str, Any] | None) -> list[Component]:
@@ -54,6 +64,7 @@ def build_report(
         battery = Battery(
             level_percent=battery_info.level,
             charging=battery_info.is_charging,
+            power=power_state(battery_info),
             temperature_c=battery_info.temperature,
             voltage_mv=battery_info.voltage,
             cycle_count=battery_info.cycle_count,

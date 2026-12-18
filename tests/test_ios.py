@@ -1,7 +1,8 @@
+import pytest
 from pymobiledevice3.services.diagnostics import BatteryInfo
 
 from mobidiag import ios
-from mobidiag.models import Status
+from mobidiag.models import PowerState, Status
 
 VALUES = {
     "DeviceName": "iPhone di Test",
@@ -57,3 +58,16 @@ def test_components():
     assert components["Logic board"] == {"Model number": "MQ0G3ZD/A", "Board": "D73AP"}
     assert components["Modem"] == {"Firmware": "2.20.03"}
     assert components["Battery"] == {"Serial": "F8Y1234ABCD"}
+
+
+@pytest.mark.parametrize(
+    ("flags", "power"),
+    [
+        ({"IsCharging": True, "ExternalConnected": True}, PowerState.CHARGING),
+        ({"IsCharging": False, "ExternalConnected": True, "FullyCharged": True}, PowerState.FULL),
+        ({"IsCharging": False, "ExternalConnected": True, "FullyCharged": False}, PowerState.NOT_CHARGING),
+        ({"IsCharging": False, "ExternalConnected": False}, PowerState.ON_BATTERY),
+    ],
+)
+def test_power_state(flags, power):
+    assert ios.power_state(BatteryInfo.from_ioregistry(flags)) is power

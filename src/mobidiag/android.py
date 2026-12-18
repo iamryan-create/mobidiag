@@ -6,7 +6,7 @@ import re
 import subprocess
 
 from .health import evaluate
-from .models import BackendUnavailable, Battery, Component, DeviceReport, Memory, State, Storage
+from .models import BackendUnavailable, Battery, Component, DeviceReport, Memory, PowerState, State, Storage
 
 # android.os.BatteryManager constants
 _HEALTH = {
@@ -19,7 +19,9 @@ _HEALTH = {
     7: "cold",
 }
 _STATUS_CHARGING = 2
+_STATUS_NOT_CHARGING = 4
 _STATUS_FULL = 5
+_POWER_SOURCES = ("ac powered", "usb powered", "wireless powered", "dock powered")
 
 _GETPROP_LINE = re.compile(r"^\[(?P<key>[^\]]+)\]: \[(?P<value>.*)\]$")
 
@@ -56,11 +58,25 @@ def parse_dumpsys_battery(output: str) -> Battery:
     health = as_int("health")
     return Battery(
         level_percent=level_percent,
-        charging=None if status is None else status in (_STATUS_CHARGING, _STATUS_FULL),
+        charging=None if status is None else status == _STATUS_CHARGING,
+        power=_power_state(status, values),
         temperature_c=None if temperature is None else temperature / 10,
         voltage_mv=as_int("voltage"),
         health=None if health is None else _HEALTH.get(health, "unknown"),
     )
+
+
+def _power_state(status: int | None, values: dict[str, str]) -> PowerState | None:
+    if status == _STATUS_CHARGING:
+        return PowerState.CHARGING
+    if status == _STATUS_FULL:
+        return PowerState.FULL
+    if status == _STATUS_NOT_CHARGING:
+        return PowerState.NOT_CHARGING
+    plugged = [values[k] == "true" for k in _POWER_SOURCES if k in values]
+    if not plugged:
+        return None
+    return PowerState.NOT_CHARGING if any(plugged) else PowerState.ON_BATTERY
 
 
 def parse_df(output: str) -> Storage | None:

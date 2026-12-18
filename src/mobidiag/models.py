@@ -28,10 +28,20 @@ class State(str, Enum):
     ERROR = "error"
 
 
+class PowerState(str, Enum):
+    CHARGING = "charging"
+    FULL = "full"
+    #: Connected to power without charging: kept below full to protect the battery,
+    #: too little current from the port, or too hot to charge.
+    NOT_CHARGING = "plugged in, not charging"
+    ON_BATTERY = "on battery"
+
+
 @dataclass
 class Battery:
     level_percent: int | None = None
     charging: bool | None = None
+    power: PowerState | None = None
     temperature_c: float | None = None
     voltage_mv: int | None = None
     #: Android only: the health reported by the battery service (good, overheat, dead, ...).
@@ -128,6 +138,8 @@ class DeviceReport:
             check["status"] = check["status"].value
         if self.battery is not None:
             data["battery"]["capacity_percent"] = self.battery.capacity_percent
+            if self.battery.power is not None:
+                data["battery"]["power"] = self.battery.power.value
         if self.storage is not None:
             data["storage"]["used_percent"] = self.storage.used_percent
         return data
