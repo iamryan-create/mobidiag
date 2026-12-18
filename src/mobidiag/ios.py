@@ -78,6 +78,7 @@ def build_report(
         serial=values.get("SerialNumber") or udid,
         manufacturer="Apple",
         model=display_name or values.get("ProductType"),
+        product_type=values.get("ProductType"),
         name=values.get("DeviceName"),
         os_version=f"{'iPadOS' if device_class == 'iPad' else 'iOS'} {version}" if version else None,
         build=values.get("BuildVersion"),

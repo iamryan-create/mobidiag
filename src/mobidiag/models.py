@@ -103,6 +103,10 @@ class DeviceReport:
     model_number: str | None = None
     #: Android only: the device's code name (``ro.product.device``).
     codename: str | None = None
+    #: iOS only: Apple's product type, such as ``iPhone13,3``.
+    product_type: str | None = None
+    #: Android only: physical screen resolution in pixels, (width, height).
+    screen_px: tuple[int, int] | None = None
     #: The name the owner gave the device.
     name: str | None = None
     os_version: str | None = None

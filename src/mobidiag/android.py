@@ -138,6 +138,11 @@ def parse_wm_size(output: str) -> tuple[str | None, str | None]:
     return find("Physical"), find("Override")
 
 
+def parse_screen_px(output: str) -> tuple[int, int] | None:
+    match = re.search(r"Physical size:\s*(\d+)x(\d+)", output)
+    return (int(match[1]), int(match[2])) if match else None
+
+
 def parse_wm_density(output: str) -> str | None:
     match = re.search(r"Physical density:\s*(\d+)", output)
     return match[1] if match else None
@@ -247,6 +252,7 @@ def build_report(
         model_number=code if market and code and code != market else None,
         codename=props.get("ro.product.device") or None,
         name=parse_device_name(extra.get("device_name", "")),
+        screen_px=parse_screen_px(extra.get("wm_size", "")),
         os_version=os_version,
         build=props.get("ro.build.display.id") or None,
         battery=parse_dumpsys_battery(battery),
