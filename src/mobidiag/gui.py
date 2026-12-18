@@ -213,8 +213,8 @@ class DeviceView(QWidget):
             form.addRow("Health", QLabel(battery.health))
         if battery.cycle_count is not None:
             form.addRow("Charge cycles", QLabel(str(battery.cycle_count)))
-        if battery.charging is not None:
-            form.addRow("Charging", QLabel("yes" if battery.charging else "no"))
+        if battery.power is not None:
+            form.addRow("Power", QLabel(battery.power.value))
         if battery.temperature_c is not None:
             form.addRow("Temperature", QLabel(f"{battery.temperature_c:.1f} °C"))
         if battery.voltage_mv is not None:
