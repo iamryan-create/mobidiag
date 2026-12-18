@@ -1,7 +1,8 @@
+import pytest
 from conftest import DF, DUMPSYS_BATTERY, GETPROP, MEMINFO
 
 from mobidiag import android
-from mobidiag.models import Status
+from mobidiag.models import State, Status
 
 
 def test_parse_getprop():
@@ -77,3 +78,18 @@ def test_parse_components_tolerates_missing_output():
     assert android.parse_components({"wm_size": "Physical size: 1080x2340\n"})[0].details == {
         "Resolution": "1080 × 2340 px"
     }
+
+
+@pytest.mark.parametrize(
+    ("adb_state", "state", "hint"),
+    [
+        ("unauthorized", State.UNAUTHORIZED, "Allow USB debugging"),
+        ("no", State.ERROR, "adbusers"),
+        ("offline", State.OFFLINE, "reconnect the cable"),
+        ("recovery", State.OFFLINE, "recovery mode"),
+    ],
+)
+def test_describe_state(adb_state, state, hint):
+    got_state, note = android.describe_state(adb_state)
+    assert got_state is state
+    assert hint in note

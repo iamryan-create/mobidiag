@@ -210,6 +210,24 @@ def build_report(
     return report
 
 
+def describe_state(adb_state: str) -> tuple[State, str]:
+    """Explain an ADB device state other than ``device``.
+
+    adbutils keeps only the first word of the state, so ``no permissions (...)`` arrives as ``no``.
+    """
+    if adb_state == "unauthorized":
+        return State.UNAUTHORIZED, "Unlock the phone and accept the 'Allow USB debugging' prompt."
+    if adb_state in ("no", "no permissions"):
+        return State.ERROR, (
+            "This computer has no permission to use the phone over USB. Install the udev rules for "
+            "Android devices (see README), add your user to their group (adbusers on Arch), "
+            "log out and back in, then reconnect the phone."
+        )
+    if adb_state in ("recovery", "sideload", "bootloader", "rescue"):
+        return State.OFFLINE, f"The phone is in {adb_state} mode. Start Android normally and retry."
+    return State.OFFLINE, f"ADB reports the device as '{adb_state}'. Unlock the phone, reconnect the cable and retry."
+
+
 def _shell_or_empty(device, command: str) -> str:
     """Run a command whose output is optional: some devices or Android versions refuse it."""
     from adbutils.errors import AdbError
@@ -232,25 +250,9 @@ def collect() -> list[DeviceReport]:
 
     reports = []
     for info in infos:
-        if info.state == "unauthorized":
-            reports.append(
-                DeviceReport(
-                    platform="android",
-                    serial=info.serial,
-                    state=State.UNAUTHORIZED,
-                    notes=["Unlock the phone and accept the 'Allow USB debugging' prompt."],
-                )
-            )
-            continue
         if info.state != "device":
-            reports.append(
-                DeviceReport(
-                    platform="android",
-                    serial=info.serial,
-                    state=State.OFFLINE,
-                    notes=[f"ADB reports the device as '{info.state}'. Reconnect the cable and retry."],
-                )
-            )
+            state, note = describe_state(info.state)
+            reports.append(DeviceReport(platform="android", serial=info.serial, state=state, notes=[note]))
             continue
 
         device = adb.device(serial=info.serial)
