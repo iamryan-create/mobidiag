@@ -76,3 +76,17 @@ def test_theme_is_saved_and_applied(app, settings):
     window.set_theme("light")
     assert not theme.is_dark()
     assert gui.MainWindow(settings).theme == "light"
+
+
+def test_device_figure(app):
+    from mobidiag.devicefigure import DeviceFigure
+    from mobidiag.models import Battery
+
+    iphone = DeviceFigure(DeviceReport(platform="ios", serial="x", product_type="iPhone13,3", battery=Battery(level_percent=91)))
+    assert iphone.shape is not None and not iphone.shape.approximate
+    assert abs((iphone.height() - 2 * iphone.MARGIN) / (iphone.width() - 2 * iphone.MARGIN) - 146.7 / 71.5) < 0.03
+    assert not iphone.grab().isNull()
+    assert "to scale" in iphone.toolTip()
+
+    unknown = DeviceFigure(DeviceReport(platform="android", serial="x"))
+    assert unknown.shape is None and unknown.isHidden()

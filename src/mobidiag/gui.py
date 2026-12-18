@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 
 from . import REPOSITORY_URL, __version__, core
 from .core import format_gb
+from .devicefigure import DeviceFigure
 from .models import DeviceReport, State, Status
 from .theme import DEFAULT_THEME, THEMES, apply_theme, is_dark
 
@@ -149,19 +150,21 @@ class DeviceView(QWidget):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
 
+        heading = QVBoxLayout()
+        heading.setSpacing(8)
         title = QLabel(report.title)
         font = title.font()
         font.setPointSizeF(font.pointSizeF() * 1.6)
         font.setBold(True)
         title.setFont(font)
         title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(title)
+        heading.addWidget(title)
 
         subtitle = " · ".join(
             p for p in (report.name, report.os_version, report.build and f"build {report.build}") if p
         )
         if subtitle:
-            layout.addWidget(QLabel(subtitle))
+            heading.addWidget(QLabel(subtitle))
 
         status = device_status(report)
         text = STATE_LABEL.get(report.state) or STATUS_LABEL[status]
@@ -172,7 +175,16 @@ class DeviceView(QWidget):
         row = QHBoxLayout()
         row.addWidget(badge)
         row.addStretch()
-        layout.addLayout(row)
+        heading.addLayout(row)
+        heading.addStretch()
+
+        header = QHBoxLayout()
+        header.setSpacing(20)
+        figure = DeviceFigure(report)
+        if figure.shape is not None:
+            header.addWidget(figure, 0, Qt.AlignmentFlag.AlignTop)
+        header.addLayout(heading, 1)
+        layout.addLayout(header)
 
         for note in report.notes:
             label = QLabel(note)
