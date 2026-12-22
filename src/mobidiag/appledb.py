@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
@@ -48,31 +48,6 @@ class Firmware:
     #: Algorithm and digest, or None when the source publishes none.
     checksum: tuple[str, str] | None = None
     beta: bool = False
-
-
-@dataclass
-class DeviceInfo:
-    name: str
-    chip: str | None = None
-    released: str | None = None
-    #: Name and #rrggbb of the colours it was sold in.
-    colors: list[tuple[str, str]] = field(default_factory=list)
-
-
-def device_info(product_type: str) -> DeviceInfo:
-    data = _fetch(f"device/{product_type}.json", 7 * DAY)
-    released = data.get("released")
-    colors = [
-        (str(color["name"]), f"#{color['hex']}")
-        for color in data.get("colors") or []
-        if re.fullmatch(r"[0-9A-Fa-f]{6}", str(color.get("hex", "")))
-    ]
-    return DeviceInfo(
-        name=data.get("name") or product_type,
-        chip=data.get("soc") if isinstance(data.get("soc"), str) else None,
-        released=min(released) if isinstance(released, list) and released else released or None,
-        colors=colors,
-    )
 
 
 def _link(info: dict[str, Any], key: str) -> str | None:
