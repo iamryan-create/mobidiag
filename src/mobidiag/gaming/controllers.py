@@ -67,7 +67,7 @@ MODELS: dict[tuple[int, int], PadModel] = {
     (NINTENDO_ID, 0x2009): PadModel("Switch Pro Controller", "switch-pro", NINTENDO),
     (NINTENDO_ID, 0x200E): PadModel("Joy-Con Charging Grip", "joycon-pair", NINTENDO),
     (NINTENDO_ID, 0x2069): PadModel("Switch 2 Pro Controller", "switch2-pro", NINTENDO),
-    (VALVE, 0x1205): PadModel("Steam Deck controls", "generic", STEAM),
+    (VALVE, 0x1205): PadModel("Steam Deck controls", "deck", STEAM),
 }
 #: Steam's virtual controller repeats a real one.
 VIRTUAL = {(VALVE, 0x11FF)}

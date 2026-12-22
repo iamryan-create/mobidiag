@@ -127,6 +127,8 @@ class Range:
         shortest, longest = min(tried), max(tried)
         missing = "" if self.complete else " Part of the way round was not reached: roll it once more to be sure."
         seen = f"It reaches between {shortest:.0%} and {longest:.0%} of full travel."
+        if f"{shortest:.0%}" == f"{longest:.0%}":
+            seen = f"It reaches {shortest:.0%} of full travel in every direction."
         if shortest < EDGE_CRITICAL:
             return Verdict(Status.CRITICAL, "It stops short of the edge", seen + missing)
         if shortest < EDGE_WARNING or not self.complete:
