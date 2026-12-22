@@ -68,7 +68,8 @@ def test_models_are_compared_at_the_same_scale(qt):  # noqa: F811
 
 
 def test_a_console_is_shown_in_a_photo_or_drawn(qt, tmp_path, monkeypatch):  # noqa: F811
-    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    for name in ("XDG_CACHE_HOME", "XDG_DATA_HOME"):
+        monkeypatch.setenv(name, str(tmp_path))
     figure = consoles_art.ConsoleFigure()
     figure.model = "ps5"
     photo = picture(figure)

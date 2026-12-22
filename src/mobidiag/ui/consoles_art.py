@@ -779,8 +779,9 @@ class ConsoleFigure(QQuickPaintedItem):
             return
         painter.setRenderHint(painter.RenderHint.Antialiasing)
         if (picture := self._picture()) is not None:
-            if self._shown != self._model:
-                self._shown, self._photo = self._model, _trimmed(QImage(str(picture.path)))
+            if self._shown != str(picture.path):
+                self._shown = str(picture.path)
+                self._photo = _trimmed(QImage(self._shown))
             if not self._photo.isNull():
                 self._paint_photo(painter, model)
                 return
