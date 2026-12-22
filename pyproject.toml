@@ -16,6 +16,8 @@ dependencies = [
     "PySide6-Essentials>=6.8,<7",
     "av>=14",
     "requests>=2.31",
+    "pyusb>=1.2",
+    "ifaddr>=0.2",
 ]
 classifiers = [
     "Environment :: Console",
