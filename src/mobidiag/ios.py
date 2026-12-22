@@ -6,7 +6,8 @@ import asyncio
 from typing import Any
 
 from .health import evaluate
-from .models import BackendUnavailable, Battery, Component, DeviceReport, PowerState, State, Storage
+from .ios_details import DOMAINS, battery_value, build_components, build_storage, screen_px
+from .models import BackendUnavailable, Battery, DeviceReport, PowerState, State
 
 #: Seconds to wait for the user to tap "Trust" on the device.
 PAIR_TIMEOUT = 30
@@ -22,26 +23,6 @@ def power_state(battery_info: Any) -> PowerState | None:
     return None
 
 
-def build_components(values: dict[str, Any], battery_raw: dict[str, Any] | None) -> list[Component]:
-    components = []
-    model: dict[str, str] = {}
-    if values.get("ModelNumber"):
-        model["Model number"] = f"{values['ModelNumber']}{values.get('RegionInfo') or ''}"
-    if values.get("HardwareModel"):
-        model["Board"] = str(values["HardwareModel"])
-    if values.get("FirmwareVersion"):
-        model["Boot firmware"] = str(values["FirmwareVersion"])
-    if model:
-        components.append(Component("Logic board", model))
-    if values.get("BasebandVersion"):
-        components.append(Component("Modem", {"Firmware": str(values["BasebandVersion"])}))
-    if battery_raw:
-        serial = battery_raw.get("Serial") or (battery_raw.get("BatteryData") or {}).get("Serial")
-        if serial:
-            components.append(Component("Battery", {"Serial": str(serial)}))
-    return components
-
-
 def build_report(
     udid: str,
     values: dict[str, Any],
@@ -49,16 +30,10 @@ def build_report(
     disk_usage: dict[str, Any] | None,
     battery_info: Any | None,
     battery_raw: dict[str, Any] | None = None,
+    domains: dict[str, dict[str, Any]] | None = None,
 ) -> DeviceReport:
     """Build a report from lockdown values, ``com.apple.disk_usage`` and a pymobiledevice3 ``BatteryInfo``."""
     version = values.get("ProductVersion")
-    storage = None
-    if disk_usage:
-        total = disk_usage.get("TotalDataCapacity") or disk_usage.get("TotalDiskCapacity")
-        free = disk_usage.get("TotalDataAvailable") or disk_usage.get("AmountDataAvailable")
-        if total and free is not None:
-            storage = Storage(total_bytes=int(total), free_bytes=int(free))
-
     battery = None
     if battery_info is not None:
         battery = Battery(
@@ -70,12 +45,15 @@ def build_report(
             cycle_count=battery_info.cycle_count,
             design_capacity_mah=battery_info.design_capacity,
             full_charge_capacity_mah=battery_info.full_charge_capacity,
+            nominal_capacity_mah=battery_value(battery_raw or {}, "NominalChargeCapacity"),
+            current_ma=battery_info.instant_amperage,
         )
 
     device_class = values.get("DeviceClass")
     report = DeviceReport(
         platform="ios",
         serial=values.get("SerialNumber") or udid,
+        udid=udid,
         manufacturer="Apple",
         model=display_name or values.get("ProductType"),
         product_type=values.get("ProductType"),
@@ -83,8 +61,9 @@ def build_report(
         os_version=f"{'iPadOS' if device_class == 'iPad' else 'iOS'} {version}" if version else None,
         build=values.get("BuildVersion"),
         battery=battery,
-        storage=storage,
-        components=build_components(values, battery_raw),
+        storage=build_storage(disk_usage),
+        screen_px=screen_px(domains),
+        components=build_components(udid, values, battery_raw, domains),
     )
     report.checks = evaluate(report)
     return report
@@ -102,7 +81,7 @@ async def _collect_device(udid: str) -> DeviceReport:
     from pymobiledevice3.services.diagnostics import BatteryInfo, DiagnosticsService
 
     def failed(state: State, note: str) -> DeviceReport:
-        return DeviceReport(platform="ios", serial=udid, manufacturer="Apple", state=state, notes=[note])
+        return DeviceReport(platform="ios", serial=udid, udid=udid, manufacturer="Apple", state=state, notes=[note])
 
     try:
         lockdown = await create_using_usbmux(serial=udid, pair_timeout=PAIR_TIMEOUT)
@@ -135,7 +114,15 @@ async def _collect_device(udid: str) -> DeviceReport:
         else:
             if battery_info is None:
                 notes.append("Battery data not reported by this device (common on old iOS versions).")
-        report = build_report(udid, values, lockdown.display_name, disk_usage, battery_info, battery_raw)
+        domains = {}
+        for key, domain in DOMAINS.items():
+            try:
+                found = await lockdown.get_value(domain=domain)
+            except (PyMobileDevice3Exception, OSError):
+                continue  # not every iOS version answers every domain
+            if isinstance(found, dict):
+                domains[key] = found
+        report = build_report(udid, values, lockdown.display_name, disk_usage, battery_info, battery_raw, domains)
     report.notes.extend(notes)
     return report
 

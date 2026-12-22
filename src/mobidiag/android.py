@@ -5,6 +5,16 @@ from __future__ import annotations
 import re
 import subprocess
 
+from .android_details import (
+    DETAIL_COMMANDS,
+    add_usage,
+    detail_components,
+    parse_battery_sys,
+    parse_cameras,
+    parse_capacity,
+    parse_display_details,
+    parse_geometry,
+)
 from .health import evaluate
 from .models import BackendUnavailable, Battery, Component, DeviceReport, Memory, PowerState, State, Storage
 
@@ -184,6 +194,7 @@ def parse_components(raw: dict[str, str]) -> list[Component]:
         display["Scaled to"] = f"{override} px"
     if density:
         display["Density"] = f"{density} dpi"
+    display.update(parse_display_details(raw.get("display", "")))
     if display:
         components.append(Component("Display", display))
 
@@ -193,7 +204,9 @@ def parse_components(raw: dict[str, str]) -> list[Component]:
 
     cameras = parse_camera_count(raw.get("camera", ""))
     if cameras is not None:
-        components.append(Component("Cameras", {"Count": str(cameras)}))
+        components.append(
+            Component("Cameras", {"Count": str(cameras), **parse_cameras(raw.get("media_camera", ""))})
+        )
 
     if raw.get("features"):
         features = parse_features(raw["features"])
@@ -228,6 +241,25 @@ def parse_device_name(output: str) -> str | None:
     return None if name in ("", "null") else name
 
 
+def add_capacity(battery: Battery, raw: dict[str, str]) -> None:
+    """Fill in what sysfs and batterystats know about wear, when the phone lets the shell read it."""
+    sysfs = parse_battery_sys(raw.get("battery_sys", ""))
+    if sysfs.get("cycle_count", 0) > 0:
+        battery.cycle_count = sysfs["cycle_count"]
+    # Linux reports microampere-hours here; a few drivers use milliampere-hours.
+    full, design = sysfs.get("charge_full", 0), sysfs.get("charge_full_design", 0)
+    if full > 0 and design > 0:
+        scale = 1000 if design > 100_000 else 1
+        battery.full_charge_capacity_mah = full // scale
+        battery.design_capacity_mah = design // scale
+    else:
+        design_mah, learned = parse_capacity(raw.get("capacity", ""))
+        if design_mah and learned:
+            battery.design_capacity_mah = design_mah
+            battery.full_charge_capacity_mah = learned
+            battery.capacity_estimated = True
+
+
 def build_report(
     serial: str,
     props: dict[str, str],
@@ -253,13 +285,17 @@ def build_report(
         codename=props.get("ro.product.device") or None,
         name=parse_device_name(extra.get("device_name", "")),
         screen_px=parse_screen_px(extra.get("wm_size", "")),
+        screen=parse_geometry(extra.get("display", "")),
         os_version=os_version,
         build=props.get("ro.build.display.id") or None,
         battery=parse_dumpsys_battery(battery),
         storage=parse_df(df),
         memory=parse_meminfo(meminfo),
-        components=parse_components(extra),
+        components=parse_components(extra) + detail_components(props, extra),
     )
+    if report.battery is not None:
+        add_capacity(report.battery, extra)
+    add_usage(report.storage, extra)
     report.checks = evaluate(report)
     return report
 
@@ -317,7 +353,7 @@ def collect() -> list[DeviceReport]:
                 device.shell("dumpsys battery"),
                 device.shell("df -k /data"),
                 device.shell("cat /proc/meminfo"),
-                {key: _shell_or_empty(device, cmd) for key, cmd in EXTRA_COMMANDS.items()},
+                {key: _shell_or_empty(device, cmd) for key, cmd in {**EXTRA_COMMANDS, **DETAIL_COMMANDS}.items()},
             )
         except AdbError as exc:
             report = DeviceReport(

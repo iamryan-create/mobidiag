@@ -34,7 +34,8 @@ def evaluate(report: DeviceReport) -> list[Check]:
         capacity = battery.capacity_percent
         if capacity is not None:
             status = Status.OK if capacity >= BATTERY_CAPACITY_WARNING else Status.WARNING
-            message = f"{capacity:.0f}% of design capacity"
+            estimate = " (phone's own estimate)" if battery.capacity_estimated else ""
+            message = f"{capacity:.0f}% of design capacity{estimate}"
             if battery.cycle_count is not None:
                 message += f", {battery.cycle_count} cycles"
             checks.append(Check("Battery capacity", status, message))

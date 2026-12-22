@@ -5,7 +5,7 @@ import pytest
 from conftest import COMPONENTS, DF, DUMPSYS_BATTERY, GETPROP, MEMINFO
 
 from mobidiag import android, cli, core
-from mobidiag.models import BackendUnavailable, DeviceReport, State
+from mobidiag.models import BackendUnavailable, Component, DeviceReport, State, Storage
 
 
 @pytest.fixture
@@ -70,3 +70,16 @@ def test_list_and_serial_filter(fake_backends):
     code, out, _ = run(["report", "--serial", "XYZ"])
     assert "samsung" not in out
     assert "Note        accept" in out
+
+
+def test_identifiers_are_shown_only_on_request():
+    report = DeviceReport("ios", "S", components=[Component("Identifiers", {"IMEI": "123"}, private=True)])
+    assert "123" not in cli.format_report(report)
+    assert "123" in cli.format_report(report, private=True)
+
+
+def test_purgeable_space_and_usage():
+    report = DeviceReport("ios", "S", storage=Storage(512 * 10**9, 180 * 10**9, 200 * 10**9, {"Photos": 90 * 10**9}))
+    text = cli.format_report(report)
+    assert "Purgeable   200.0 GB" in text
+    assert "Used by     Photos 90.0 GB" in text

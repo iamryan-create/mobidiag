@@ -30,7 +30,7 @@ def gather(platform: str, serial: str | None, err: TextIO) -> list[DeviceReport]
     return reports
 
 
-def format_report(report: DeviceReport) -> str:
+def format_report(report: DeviceReport, private: bool = False) -> str:
     lines = [f"● {report.platform.upper()} · {report.title} · serial {report.serial}"]
     if report.state is not State.READY:
         lines.append(f"  State       {report.state.value}")
@@ -57,13 +57,23 @@ def format_report(report: DeviceReport) -> str:
         if battery.cycle_count is not None:
             parts.append(f"{battery.cycle_count} cycles")
         if battery.capacity_percent is not None:
-            parts.append(f"capacity {battery.capacity_percent:.0f}%")
+            kind = " (phone's own estimate)" if battery.capacity_estimated else ""
+            parts.append(f"capacity {battery.capacity_percent:.0f}%{kind}")
+        if battery.nominal_percent is not None:
+            parts.append(f"nominal capacity {battery.nominal_percent:.0f}%")
+        if battery.power_w is not None:
+            parts.append(f"{battery.power_w:+.1f} W")
         if parts:
             lines.append("  Battery     " + " · ".join(parts))
 
     if report.storage is not None:
         s = report.storage
         lines.append(f"  Storage     {_gb(s.free_bytes)} free of {_gb(s.total_bytes)} ({s.used_percent:.0f}% used)")
+        if s.purgeable_bytes:
+            lines.append(f"  Purgeable   {_gb(s.purgeable_bytes)} more that the system can clear by itself")
+        if s.usage:
+            largest = sorted(s.usage.items(), key=lambda item: item[1], reverse=True)
+            lines.append("  Used by     " + " · ".join(f"{label} {_gb(size)}" for label, size in largest))
     if report.memory is not None:
         m = report.memory
         lines.append(f"  Memory      {_gb(m.available_bytes)} available of {_gb(m.total_bytes)}")
@@ -71,6 +81,8 @@ def format_report(report: DeviceReport) -> str:
     if report.components:
         lines.append("  Components")
         for component in report.components:
+            if component.private and not private:
+                continue
             details = " · ".join(f"{k}: {v}" for k, v in component.details.items())
             lines.append(f"    {component.name:20} {details}")
     if report.checks:
@@ -103,6 +115,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("list", parents=[common], help="list connected devices")
     report = sub.add_parser("report", parents=[common], help="full diagnosis (default)")
     report.add_argument("--serial", help="only the device with this serial number")
+    report.add_argument(
+        "--identifiers", action="store_true", help="include IMEI, phone number, ECID and addresses"
+    )
     report.add_argument("--json", action="store_true", help="print JSON instead of text")
     report.add_argument("-o", "--output", help="also write the JSON report to this file")
     return parser
@@ -126,7 +141,8 @@ def main(argv: list[str] | None = None, out: TextIO | None = None, err: TextIO |
             print(f"{r.platform:8} {r.serial:28} {r.state.value:13} {r.title}", file=out)
         return EXIT_OK
 
-    data = [r.to_dict() for r in reports]
+    private = getattr(args, "identifiers", False)
+    data = [r.to_dict(private) for r in reports]
     if getattr(args, "output", None):
         with open(args.output, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=2, ensure_ascii=False)
@@ -134,7 +150,7 @@ def main(argv: list[str] | None = None, out: TextIO | None = None, err: TextIO |
         json.dump(data, out, indent=2, ensure_ascii=False)
         out.write("\n")
     else:
-        print("\n\n".join(format_report(r) for r in reports), file=out)
+        print("\n\n".join(format_report(r, private) for r in reports), file=out)
     return _exit_code(reports)
 
 

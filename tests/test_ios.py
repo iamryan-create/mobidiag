@@ -55,9 +55,13 @@ def test_components():
     raw = dict(IOREG, BatteryData={"Serial": "F8Y1234ABCD"})
     report = ios.build_report("udid", VALUES, "iPhone 14 Pro", None, BatteryInfo.from_ioregistry(raw), raw)
     components = {c.name: c.details for c in report.components}
-    assert components["Logic board"] == {"Model number": "MQ0G3ZD/A", "Board": "D73AP"}
+    assert components["Logic board"] == {
+        "Model number": "MQ0G3ZD/A",
+        "Unit": "retail unit",
+        "Board": "D73AP",
+    }
     assert components["Modem"] == {"Firmware": "2.20.03"}
-    assert components["Battery"] == {"Serial": "F8Y1234ABCD"}
+    assert components["Battery"] == {"Serial": "F8Y1234ABCD", "Design capacity": "3200 mAh"}
 
 
 @pytest.mark.parametrize(
@@ -71,3 +75,29 @@ def test_components():
 )
 def test_power_state(flags, power):
     assert ios.power_state(BatteryInfo.from_ioregistry(flags)) is power
+
+
+def test_storage_counts_purgeable_space_apart():
+    storage = ios.build_storage(
+        {"TotalDataCapacity": 494_000, "TotalDataAvailable": 380_000, "AmountDataAvailable": 190_000, "PhotoUsage": 9}
+    )
+    assert (storage.free_bytes, storage.purgeable_bytes, storage.usage) == (190_000, 190_000, {"Photos": 9})
+
+
+def test_storage_without_the_newer_value():
+    storage = ios.build_storage({"TotalDataCapacity": 100, "TotalDataAvailable": 40})
+    assert (storage.free_bytes, storage.purgeable_bytes) == (40, None)
+
+
+def test_domains_become_details_and_identifiers_stay_private():
+    domains = {
+        "find_my": {"IsAssociated": True},
+        "itunes": {"ScreenWidth": 1170, "ScreenHeight": 2532, "ScreenScaleFactor": 3.0},
+    }
+    report = ios.build_report("udid", dict(VALUES, PasswordProtected=True), None, None, None, None, domains)
+    components = {c.name: c for c in report.components}
+    assert components["Security"].details["Find My"] == "on"
+    assert components["Display"].details == {"Resolution": "1170 × 2532 px", "Scale": "3×"}
+    assert report.screen_px == (1170, 2532)
+    assert components["Identifiers"].private
+    assert "Identifiers" not in [c["name"] for c in report.to_dict()["components"]]
