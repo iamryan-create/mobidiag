@@ -5,9 +5,10 @@ Game controllers and consoles too.
 
 ![mobidiag window with demo data](docs/screenshot.webp)
 
-Status: in development (0.3). Reading a device is the part tried on real phones. Firmware, backups,
-ringtones, apps and the live tests are new and so far tested only with simulated devices, and so are
-controllers and consoles: read [Before you change anything](#before-you-change-anything).
+Version 1.0. Reading a phone is the part tried on real devices. Firmware, backups, ringtones, apps, the live
+tests, controllers and consoles are new and so far tested only with simulated devices: read
+[Before you change anything](#before-you-change-anything), and please
+[report](https://github.com/iamryan-create/mobidiag/issues) what does not work.
 
 ## What it does
 
@@ -85,6 +86,8 @@ cd mobidiag
 python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
+
+To update it later, run `git pull` and then the last command again: a new version can need new packages.
 
 To add mobidiag to your application menu:
 
