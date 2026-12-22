@@ -43,6 +43,8 @@ class Layout:
     shoulders: dict[str, Callable[[], QPainterPath]] = field(default_factory=dict)
     #: Room above the body for them.
     lift: float = 0
+    #: Where a finger can slide. Their clicks are the controls "lpad" and "rpad".
+    trackpads: dict[str, Control] = field(default_factory=dict)
 
 
 def _round(x: float, y: float, size: float) -> Control:
@@ -452,6 +454,79 @@ def _joycon_pair(s: Sketch, layout: Layout, color: QColor) -> None:
         s.circle(62.5 + i * 5, 70, 0.9, QColor("#6fd36a") if i == 0 else QColor("#17181b"))
 
 
+# --- Valve ---
+
+_STEAM_2015 = [
+    (76, 6), (60, 5), (44, 4), (28, 6), (14, 14), (6, 28), (3, 46), (2, 66), (1, 84), (4, 100), (12, 107.4),
+    (22, 105), (31, 96), (42, 89.6), (58, 87), (76, 86.6),
+]  # fmt: skip
+_STEAM_2015_FACE = [
+    (76, 11), (58, 10.4), (40, 12), (24, 17), (15, 28), (13, 42), (18, 56), (30, 66), (40, 78), (54, 83), (76, 83),
+]  # fmt: skip
+_STEAM_2026 = [
+    (79.5, 5), (60, 4.6), (42, 4), (26, 4.6), (13, 10), (5, 24), (2, 44), (1, 66), (1.4, 86), (6, 102), (15, 109.4),
+    (26, 106), (34, 99), (46, 96), (62, 95), (79.5, 95),
+]  # fmt: skip
+
+
+def _back_buttons(s: Sketch, layout: Layout, color: QColor) -> None:
+    """The buttons under the grips, as outlines: they are on the other side."""
+    for name in ("p1", "p2", "p3", "p4"):
+        if name in layout.controls:
+            c = layout.controls[name]
+            s.p.save()
+            s.p.translate(c.x, c.y)
+            s.p.rotate(c.angle)
+            path = QPainterPath()
+            path.addRoundedRect(QRectF(-c.w / 2, -c.h / 2, c.w, c.h), c.r, c.r)
+            s.stroke(path, shade(color, 1.7), 0.45)
+            s.p.restore()
+
+
+def _steam_middle(s: Sketch, layout: Layout) -> None:
+    c = layout.controls["home"]
+    s.button(c.x, c.y, c.w / 2, QColor("#17181b"))
+    ring = QPainterPath()
+    ring.addEllipse(QPointF(c.x, c.y), c.w * 0.24, c.w * 0.24)
+    s.stroke(ring, QColor("#9aa0a7"), 0.7)
+    for name in ("select", "start", "quick"):
+        if name in layout.controls:
+            c = layout.controls[name]
+            s.pill(c.x, c.y, c.w, c.h, QColor("#4a4d52"))
+
+
+def _steam_2015(s: Sketch, layout: Layout, color: QColor) -> None:
+    s.body(mirrored(_STEAM_2015_FACE, 152), shade(color, 0.72), 0.6)
+    for name, c in layout.trackpads.items():
+        s.circle(c.x, c.y, c.w / 2 + 1.4, QColor("#0b0c0e"))
+        s.button(c.x, c.y, c.w / 2, QColor("#2b2d31"))
+        s.circle(c.x, c.y, c.w / 2 - 1.6, QColor("#1d1f22"))
+        if name == "left":  # the cross pressed into it
+            s.cross(c.x, c.y, c.w * 0.72, 9, QColor("#24262a"))
+    _steam_middle(s, layout)
+    _draw_faces(s, layout, QColor("#17181b"))
+    tints = [QColor("#e6b422"), QColor("#5fae3e"), QColor("#3f7fd6"), QColor("#d8453e")]
+    _letters(s, layout, "YAXB", tints)
+    _back_buttons(s, layout, color)
+
+
+def _steam_2026(s: Sketch, layout: Layout, color: QColor) -> None:
+    for c in layout.trackpads.values():
+        s.p.save()
+        s.p.translate(c.x, c.y)
+        s.p.rotate(c.angle)
+        half = c.w / 2
+        s.rounded(-half - 1, -half - 1, c.w + 2, c.w + 2, 4, QColor("#0b0c0e"))
+        s.body(corners(-half, -half, c.w, c.w, 3.4, 3.4, 3.4, 3.4), shade(color, 0.86), 0.5, 1.1)
+        s.p.restore()
+    c = layout.controls
+    s.cross(c["up"].x, c["left"].y, 21, 7, QColor("#17181b"))
+    _draw_faces(s, layout, QColor("#17181b"))
+    _letters(s, layout, "YAXB", [QColor("#d5d8dc")] * 4)
+    _steam_middle(s, layout)
+    _back_buttons(s, layout, color)
+
+
 # --- others ---
 
 
@@ -578,6 +653,25 @@ LAYOUTS: dict[str, Layout] = {
                    "l1": _joycon_shoulder(0, 0, 102, False, False), "r1": _joycon_shoulder(104.1, 0, 102, True, False)},
         lift=7,
     ),
+    "steam-2015": Layout(
+        152, 109, "#2f3136", lambda: mirrored(_STEAM_2015, 152),
+        {**pad(38, 38, 28, 9), **faces(96, 72.5, 7.4, 7.6), "home": _round(76, 34, 10),
+         "select": Control(65.4, 34, 5.4, 3, 1.5), "start": Control(86.6, 34, 5.4, 3, 1.5),
+         "p1": Control(12, 80, 5, 24, 2.5, 4), "p2": Control(140, 80, 5, 24, 2.5, -4), "rpad": _round(114, 38, 40)},
+        {"left": (56, 72.5, 9)}, _steam_2015, "#26282c", _xbox_shoulders(152, 8), 5,
+        {"left": _round(38, 38, 40), "right": _round(114, 38, 40)},
+    ),
+    "steam-2026": Layout(
+        159, 111, "#24262a", lambda: mirrored(_STEAM_2026, 159),
+        {**pad(27, 30, 21, 7), **faces(132, 30, 8.2, 8), "home": _round(79.5, 40, 10),
+         "select": Control(70, 19, 6, 3, 1.5), "start": Control(89, 19, 6, 3, 1.5),
+         "quick": Control(79.5, 62, 7, 3, 1.5),
+         "p1": Control(13, 62, 5, 13, 2.5, 4), "p2": Control(146, 62, 5, 13, 2.5, -4),
+         "p3": Control(13.6, 80, 5, 13, 2.5, 2), "p4": Control(145.4, 80, 5, 13, 2.5, -2),
+         "lpad": Control(53, 74, 32, 32, 3.4, 8), "rpad": Control(106, 74, 32, 32, 3.4, -8)},
+        {"left": (53, 39, 9.2), "right": (106, 39, 9.2)}, _steam_2026, "#1b1c1f", _xbox_shoulders(159, 8), 5,
+        {"left": Control(53, 74, 32, 32, 3.4, 8), "right": Control(106, 74, 32, 32, 3.4, -8)},
+    ),
     "generic": Layout(
         156, 104, "#5b6068", lambda: mirrored(_XBOX_360, 154).translated(1, 0),
         _sony(33, 34, 156, (63, 33, 7, 3.4), (78, 22)) | pad(33, 34, 23, 7.6),
@@ -687,7 +781,7 @@ class PadFigure(QQuickPaintedItem):
         x = (self.width() - layout.width * scale) / 2
         return scale, x, (self.height() - height * scale) / 2 + layout.lift * scale
 
-    def _controls(self) -> list[dict]:
+    def _places(self, controls: dict[str, Control]) -> list[dict]:
         scale, x, y = self._scale()
         return [
             {
@@ -699,7 +793,7 @@ class PadFigure(QQuickPaintedItem):
                 "r": c.r * scale,
                 "angle": c.angle,
             }
-            for name, c in self._layout.controls.items()
+            for name, c in controls.items()
         ]
 
     def _sticks(self) -> dict:
@@ -709,7 +803,8 @@ class PadFigure(QQuickPaintedItem):
         }
 
     #: Where the buttons and the sticks are, in the item's own coordinates.
-    controls = Property("QVariantList", _controls, notify=changed)
+    controls = Property("QVariantList", lambda self: self._places(self._layout.controls), notify=changed)
+    trackpads = Property("QVariantList", lambda self: self._places(self._layout.trackpads), notify=changed)
     sticks = Property("QVariantMap", _sticks, notify=changed)
     ratio = Property(
         float, lambda self: self._layout.width / (self._layout.height + self._layout.lift), notify=figureChanged

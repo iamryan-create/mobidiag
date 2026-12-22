@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ..gaming import cards, deck
 from ..gaming import evdev as ev
-from ..gaming.controllers import MICROSOFT, MODELS, NINTENDO_ID, SONY, Pad, PadState
+from ..gaming.controllers import MICROSOFT, MODELS, NINTENDO_ID, SONY, VALVE, Pad, PadState, Unread
 from ..gaming.models import Console
 from ..net import Cancelled
 from ..tools import ToolError
@@ -64,7 +64,14 @@ class DemoGaming:
             Pad("demo3", NINTENDO_ID, 0x2006, MODELS[NINTENDO_ID, 0x2006], "02:00:00:00:00:13", "nintendo", True,
                 {ev.BTN_TL, ev.BTN_TL2, ev.BTN_TR, ev.BTN_TR2, ev.BTN_SELECT, ev.BTN_THUMBL, ev.BTN_Z,
                  *range(ev.BTN_DPAD_UP, ev.BTN_DPAD_RIGHT + 1)}, {ev.ABS_X, ev.ABS_Y}, True, None, "High"),
+            Pad("demo4", VALVE, 0x1304, MODELS[VALVE, 0x1304], "02:00:00:00:00:14", "hid-steam", False,
+                {*_KEYS, ev.BTN_THUMB, ev.BTN_THUMB2, ev.BTN_BASE, *range(ev.BTN_DPAD_UP, ev.BTN_GRIPR2 + 1)},
+                {ev.ABS_X, ev.ABS_Y, ev.ABS_RX, ev.ABS_RY, *range(ev.ABS_HAT0X, ev.ABS_HAT2Y + 1)}, True, 88, "",
+                False, "", "demo4m"),
         ]  # fmt: skip
+
+    def unread_controllers(self, pads: list[Pad]) -> list[Unread]:
+        return []
 
     def controller_test(self, phase: str) -> None:
         self._phase = phase
@@ -77,7 +84,7 @@ class DemoGaming:
             now = (time.monotonic() - started) / (self.pace or 0.05)
             sticks = {}
             for index, name in enumerate(pad.stick_axes):
-                drift = (-0.082, 0.021) if name == "left" else (0.008, -0.004)
+                drift = (-0.082, 0.021) if name == "left" and not pad.sensor else (0.008, -0.004)
                 x, y = (d + 0.004 * math.sin(now * (31 + 7 * i)) for i, d in enumerate(drift))
                 if self._phase == "range":
                     angle = now * (2.6 if index == 0 else -2.2)
@@ -89,6 +96,10 @@ class DemoGaming:
             step = now / 0.45
             held = names[int(step) % len(names)] if step % 1 < 0.6 and not self._phase else ""
             state = PadState(sticks, triggers, frozenset({held} - {"", *triggers}))
+            for index, name in enumerate(pad.trackpad_axes):  # a finger that goes over it line by line
+                line = now * 0.5 + index * 0.35
+                across = 1 - abs(line % 2 - 1) * 2
+                state.trackpads[name] = (0.95 * across, -0.95 + 1.9 * (line / 8 % 1))
             if pad.motion:
                 state.rotation = (0.4 * math.sin(now * 5), 0.3 * math.cos(now * 4), 0.1)
                 state.acceleration = (0.01, 0.99, 0.06)

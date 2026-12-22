@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QPainterPath, QTransform
 from PySide6.QtQuick import QQuickPaintedItem
 
 from ..gaming.models import MODELS, Model
-from .pads_art import LAYOUTS, Layout, faces, joycon, pad
+from .pads_art import LAYOUTS, Control, Layout, faces, joycon, pad
 from .sketch import BLACK, INK, NOTHING, Sketch, corners, mirrored, polygon, shade
 
 GLOSS = QColor("#0d0e11")
@@ -649,8 +649,11 @@ def _handheld(s: Sketch, model: Model, color: QColor, _: QColor) -> None:
 
 
 # The controls of a Steam Deck, for the page about controllers.
+_DECK_PADS = {"lpad": Control(43, 62, 32.8, 32.8, 3, 6), "rpad": Control(255, 62, 32.8, 32.8, 3, -6)}
 LAYOUTS["deck"] = Layout(
-    298, 117, "#24272c", QPainterPath, pad(21, 25, 21, 7) | faces(277, 25, 7.6, 7.8),
+    298, 117, "#24272c", QPainterPath,
+    {**pad(21, 25, 21, 7), **faces(277, 25, 7.6, 7.8), "home": Control(55, 88, 9, 2.6, 1.3),
+     "quick": Control(243, 88, 9, 2.6, 1.3), **_DECK_PADS},
     {"left": (47, 26, 8.6), "right": (251, 26, 8.6)},
     lambda s, _, color: _deck(s, MODELS["deck-lcd"], color, color, sticks=False), "#3d4147",
     shoulders={
@@ -658,6 +661,7 @@ LAYOUTS["deck"] = Layout(
         "l1": lambda: corners(14, -2.6, 56, 26, 18, 3, 0, 0), "r1": lambda: corners(228, -2.6, 56, 26, 3, 18, 0, 0),
     },
     lift=10,
+    trackpads={"left": _DECK_PADS["lpad"], "right": _DECK_PADS["rpad"]},
 )  # fmt: skip
 
 

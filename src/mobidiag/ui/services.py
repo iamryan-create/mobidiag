@@ -130,6 +130,9 @@ class Services:
     def controllers(self) -> list[controllers.Pad]:
         return controllers.find()
 
+    def unread_controllers(self, pads: list[controllers.Pad]) -> list[controllers.Unread]:
+        return controllers.unread(pads)
+
     def watch_controller(
         self, pad: controllers.Pad, emit: Callable[[controllers.PadState], None], stop: threading.Event
     ) -> None:

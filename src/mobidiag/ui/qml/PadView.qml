@@ -9,6 +9,7 @@ Item {
     property var page: null
     readonly property var pressed: page ? page.pressed : []
     readonly property var sticks: page ? page.sticks : ({})
+    readonly property var fingers: page ? page.trackpads : ({})
     readonly property real ratio: body.ratio
 
     PadFigure {
@@ -37,6 +38,25 @@ Item {
                 color: "transparent"
                 border { width: 2; color: Theme.accent }
                 opacity: 0.5
+            }
+        }
+    }
+    // Where a finger is on a trackpad.
+    Repeater {
+        model: root.page ? body.trackpads : []
+        Item {
+            id: surface
+            required property var modelData
+            readonly property var at: root.fingers[modelData.name] || []
+            x: modelData.x; y: modelData.y
+            width: modelData.w; height: modelData.h
+            rotation: modelData.angle
+            Rectangle {
+                visible: surface.at.length === 2
+                width: Math.max(12, surface.width * 0.2); height: width; radius: width / 2
+                x: visible ? (surface.at[0] + 1) / 2 * (surface.width - width) : 0
+                y: visible ? (surface.at[1] + 1) / 2 * (surface.height - height) : 0
+                color: Theme.accent
             }
         }
     }

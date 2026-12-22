@@ -12,7 +12,7 @@ from test_gui import backend, items, qt, services, shown_text, until, window  # 
 
 from mobidiag.gaming import cards  # noqa: E402
 from mobidiag.gaming.controllers import MODELS as PADS  # noqa: E402
-from mobidiag.gaming.controllers import PadState  # noqa: E402
+from mobidiag.gaming.controllers import PadState, Unread  # noqa: E402
 from mobidiag.gaming.models import FAMILIES, MODELS, Console  # noqa: E402
 from mobidiag.tools import ToolError  # noqa: E402
 from mobidiag.ui import consoles_art, pads_art  # noqa: E402
@@ -103,7 +103,8 @@ def pads(backend):  # noqa: F811
 
 
 def test_controllers_are_read_while_the_page_is_open(pads, backend):  # noqa: F811
-    assert [pad["name"] for pad in pads.pads] == ["DualSense", "Xbox Series X|S Controller", "Joy-Con (L)"]
+    assert [pad["name"] for pad in pads.pads] == ["DualSense", "Xbox Series X|S Controller", "Joy-Con (L)",
+                                               "Steam Controller (2026)"]  # fmt: skip
     assert pads.pad["name"] == "DualSense"
     pads.choose("nothing like this")
     assert pads.pad["name"] == "DualSense"
@@ -136,6 +137,51 @@ def test_a_drifting_stick_is_found(pads, monkeypatch):
         "Right stick: it stops a little short": "warning",
     }
     assert set(pads.centers) == {"left", "right"}
+
+
+def test_the_trackpads_of_a_steam_controller(pads):
+    pads.choose(pads.pads[3]["key"])
+    assert pads.pad["magnets"] == "TMR" and pads.pad["sensorKnown"]
+    until(lambda: pads.trackpads and all(surface["coverage"] > 0.9 for surface in pads.trackpadList))
+    assert [surface["label"] for surface in pads.trackpadList] == ["Left", "Right"]
+    pads.startOver()
+    assert all(surface["coverage"] < 0.5 for surface in pads.trackpadList)
+
+
+def test_a_controller_that_still_works_as_a_mouse(pads, services):  # noqa: F811
+    def silent(pad, emit, stop):
+        while not stop.wait(0.01):
+            emit(PadState(dict.fromkeys(pad.stick_axes, (0.0, 0.0)), {"l2": 0.0, "r2": 0.0}))
+
+    services.watch_controller = silent
+    pads.choose(pads.pads[3]["key"])
+    until(lambda: pads.sticks)
+    assert pads.asleep and not pads.live  # a test of the sticks would find them perfect
+    pads._on_state(pads.selected, PadState({"left": (0.0, 0.0)}, {}, frozenset({"south"})))
+    assert not pads.asleep and pads.live
+
+
+def test_the_user_says_that_the_sticks_are_magnetic(pads, backend):  # noqa: F811
+    assert pads.pad["magnets"] == "" and not pads.pad["sensorKnown"]
+    pads.setMagnetic(True)
+    assert pads.pad["magnets"] == "Magnetic" and not pads.pad["sensorKnown"]
+    assert {"label": "Stick sensors", "value": "Magnetic"} in pads.pad["details"]
+    pads.choose(pads.pads[1]["key"])
+    assert pads.pad["magnets"] == ""
+    pads.choose(pads.pads[0]["key"])
+    pads.setMagnetic(False)
+    assert pads.pad["magnets"] == ""
+
+
+def test_a_controller_held_by_steam_is_shown_with_the_reason(backend, services):  # noqa: F811
+    model = PADS[0x28DE, 0x1102]
+    services.controllers = lambda: []
+    services.unread_controllers = lambda pads: [Unread(model, "Close Steam.")]
+    page = backend.controllers
+    page.active = True
+    until(lambda: page.looked)
+    assert page.unread == [{"name": model.name, "figure": "steam-2015", "reason": "Close Steam."}]
+    page.active = False
 
 
 def test_a_controller_that_cannot_be_read_says_why(backend, services):  # noqa: F811

@@ -9,6 +9,20 @@ Item {
     readonly property var pad: page.pad
     readonly property bool found: pad.key !== undefined
     onActiveChanged: page.active = active
+    // A controller that is connected but cannot be read, and what to do about it.
+    component Waiting: Row {
+        id: waiting
+        property var pad: ({})
+        spacing: 18
+        PadView { id: waitingPicture; figure: waiting.pad.figure || "generic"; width: 92; height: 68; opacity: 0.75 }
+        Column {
+            width: waiting.width - waitingPicture.width - waiting.spacing
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Label { width: parent.width; text: waiting.pad.name || ""; strong: true }
+            Label { width: parent.width; text: waiting.pad.reason || ""; wrapMode: Text.Wrap; color: Theme.ink2 }
+        }
+    }
     // Never "-0".
     function number(value, digits) { return (Math.round(value * Math.pow(10, digits)) / Math.pow(10, digits) + 0).toFixed(digits) }
     Component.onDestruction: if (root.page) root.page.active = false
@@ -56,6 +70,15 @@ Item {
             }
         }
 
+        Repeater {
+            model: root.page.unread
+            Pane {
+                required property var modelData
+                width: parent ? parent.width : 0
+                Waiting { pad: parent.parent.modelData ?? ({}); width: parent.width }
+            }
+        }
+
         Pane {
             width: parent.width
             padding: 24
@@ -78,6 +101,15 @@ Item {
                     spacing: 14
                     Label { text: root.pad.name || ""; strong: true; font.pixelSize: 24; width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.1 }
                     Rows { width: parent.width; rows: root.pad.details || []; labelWidth: 104 }
+                    StatusLine {
+                        visible: Boolean(root.pad.magnets)
+                        width: parent.width
+                        check: ({
+                            status: "ok",
+                            name: (root.pad.magnets || "") + " sticks: no drift from wear",
+                            message: "A sensor reads a magnet without touching it, so there is no contact that wears out."
+                        })
+                    }
                     Flow {
                         width: parent.width
                         spacing: 10
@@ -96,6 +128,18 @@ Item {
                             onClicked: root.page.shake()
                         }
                     }
+                }
+            }
+            Row {
+                visible: root.page.asleep
+                width: parent.width
+                spacing: 12
+                Icon { y: 1; name: "info"; color: Theme.accent }
+                Label {
+                    width: parent.width - 30
+                    text: "Nothing moves? It still works as a mouse. Hold its Menu button (☰) for half a second: it vibrates and becomes a controller. Hold it again to go back."
+                    wrapMode: Text.Wrap
+                    color: Theme.ink2
                 }
             }
             Row {
@@ -174,6 +218,31 @@ Item {
                 wrapMode: Text.Wrap
                 color: Theme.ink2
                 text: "Let go of the sticks: the dot should stay in the middle. The test measures how far it drifts and whether the stick reaches the edge in every direction."
+            }
+            Item {
+                visible: root.found && !root.pad.sensorKnown && !root.page.phase
+                width: parent.width
+                height: magnetTexts.height
+                Column {
+                    id: magnetTexts
+                    width: parent.width - magnetSwitch.width - 20
+                    spacing: 2
+                    Label { width: parent.width; text: "Hall effect or TMR sticks"; font.weight: Font.Medium }
+                    Label {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        color: Theme.ink3
+                        font.pixelSize: Theme.small
+                        text: "Linux cannot tell which sensors a stick has. Turn this on if yours are magnetic: the test then knows that they cannot wear."
+                    }
+                }
+                Toggle {
+                    id: magnetSwitch
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    label: "Hall effect or TMR sticks"
+                    checked: Boolean(root.pad.magnets)
+                    onToggled: value => root.page.setMagnetic(value)
+                }
             }
             Grid {
                 id: verdicts
@@ -264,6 +333,57 @@ Item {
         }
 
         Pane {
+            id: surfaces
+            width: parent.width
+            title: "Trackpads"
+            icon: "touchpad"
+            visible: root.page.trackpadList.length > 0
+            spacing: 16
+            Row {
+                width: parent.width
+                spacing: 30
+                Repeater {
+                    model: root.page.trackpadList
+                    Row {
+                        id: surface
+                        required property var modelData
+                        width: (surfaces.width - surfaces.padding * 2 - 30) / 2
+                        spacing: 22
+                        Item {
+                            id: field
+                            readonly property real cell: width / 8
+                            width: Math.min(168, surface.width * 0.55); height: width
+                            Repeater {
+                                model: surface.modelData.cells
+                                Rectangle {
+                                    required property int modelData
+                                    x: (modelData % 8) * field.cell + 1.5; y: Math.floor(modelData / 8) * field.cell + 1.5
+                                    width: field.cell - 3; height: width; radius: 4
+                                    color: surface.modelData.touched.indexOf(modelData) >= 0 ? Theme.accent : Theme.well
+                                    border { width: surface.modelData.touched.indexOf(modelData) >= 0 ? 0 : 1; color: Theme.hairline }
+                                }
+                            }
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Label { text: surface.modelData.label; color: Theme.ink3; font.pixelSize: Theme.small }
+                            Label { text: Math.round(surface.modelData.coverage * 100) + "%"; font.pixelSize: 26; font.weight: Font.Medium }
+                            Label { text: "answered"; color: Theme.ink2; font.pixelSize: Theme.small }
+                        }
+                    }
+                }
+            }
+            Label {
+                width: parent.width
+                wrapMode: Text.Wrap
+                color: Theme.ink3
+                font.pixelSize: Theme.small
+                text: "Slide a finger over the whole of each trackpad. A square that stays dark does not feel it."
+            }
+        }
+
+        Pane {
             width: parent.width
             visible: root.pad.hasMotion === true
             title: "Motion sensors"
@@ -303,7 +423,23 @@ Item {
     }
 
     GlassPane {
-        visible: !root.found && root.page.looked
+        visible: !root.found && root.page.looked && root.page.unread.length > 0
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 56, 640)
+        height: waitingList.height + 60
+        Column {
+            id: waitingList
+            anchors.centerIn: parent
+            width: parent.width - 60
+            spacing: 22
+            Repeater {
+                model: root.page.unread
+                Waiting { required property var modelData; pad: modelData; width: waitingList.width }
+            }
+        }
+    }
+    GlassPane {
+        visible: !root.found && root.page.looked && root.page.unread.length === 0
         anchors.centerIn: parent
         width: Math.min(parent.width - 56, 560)
         height: none.height + 64
@@ -316,7 +452,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 16
                 Repeater {
-                    model: ["dualsense", "xbox-series", "switch-pro", "ds4"]
+                    model: ["dualsense", "xbox-series", "switch-pro", "steam-2026"]
                     PadView { required property string modelData; figure: modelData; width: 96; height: 72 }
                 }
             }
@@ -326,7 +462,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 color: Theme.ink2
-                text: "Plug it in with a USB cable, or pair it in the Bluetooth settings of the system. PlayStation, Xbox and Nintendo controllers are recognised by model; any other gamepad works too."
+                text: "Plug it in with a USB cable, or pair it in the Bluetooth settings of the system. PlayStation, Xbox, Nintendo and Steam controllers are recognised by model; any other gamepad works too."
             }
         }
     }
