@@ -49,6 +49,42 @@ def shade(color: QColor, factor: float) -> QColor:
     return QColor.fromRgbF(color.redF() * factor, color.greenF() * factor, color.blueF() * factor)
 
 
+def wallpaper(p: QPainter, screen: QRectF, radius: float, color: QColor) -> None:
+    """Something to show on a screen, in the colours of the device."""
+    base = color if color.hslSaturationF() > 0.12 else QColor("#2f6f73")
+    hue = base.hslHueF()
+    saturation = min(max(base.hslSaturationF(), 0.35), 0.6)
+
+    def tone(shift: float, lightness: float, alpha: float = 1) -> QColor:
+        return QColor.fromHslF((hue + shift) % 1, saturation, lightness, alpha)
+
+    p.save()
+    p.setClipPath(continuous_path(screen, radius))
+    ground = QLinearGradient(screen.topLeft(), screen.bottomRight())
+    ground.setColorAt(0, tone(0.02, 0.16))
+    ground.setColorAt(1, tone(-0.03, 0.07))
+    p.fillRect(screen, ground)
+    w, h = screen.width(), screen.height()
+    # Overlapping sheets, each lit along its upper edge.
+    for index, (y, shift, lightness) in enumerate(((0.40, 0.03, 0.30), (0.56, 0.0, 0.40), (0.74, -0.04, 0.52))):
+        sheet = QPainterPath()
+        top = screen.top() + h * y
+        sheet.moveTo(screen.left(), top + h * 0.10)
+        sheet.cubicTo(
+            screen.left() + w * 0.35, top - h * (0.12 - index * 0.02),
+            screen.left() + w * 0.6, top + h * 0.16,
+            screen.right(), top - h * 0.05,
+        )  # fmt: skip
+        sheet.lineTo(screen.bottomRight())
+        sheet.lineTo(screen.bottomLeft())
+        fill = QLinearGradient(0, top - h * 0.05, 0, screen.bottom())
+        fill.setColorAt(0, tone(shift, lightness, 0.95))
+        fill.setColorAt(0.45, tone(shift, lightness * 0.45, 0.95))
+        fill.setColorAt(1, tone(shift, 0.05, 0.95))
+        p.fillPath(sheet, fill)
+    p.restore()
+
+
 class Artist:
     def __init__(self, p: QPainter, shape: DeviceShape, color: QColor, body: QRectF, android: bool) -> None:
         self.p = p
@@ -162,39 +198,7 @@ class Artist:
         self._reflection(glass)
 
     def _wallpaper(self) -> None:
-        p, screen = self.p, self.screen
-        base = self.color if self.color.hslSaturationF() > 0.12 else QColor("#2f6f73")
-        hue = base.hslHueF()
-        saturation = min(max(base.hslSaturationF(), 0.35), 0.6)
-
-        def tone(shift: float, lightness: float, alpha: float = 1) -> QColor:
-            return QColor.fromHslF((hue + shift) % 1, saturation, lightness, alpha)
-
-        p.save()
-        p.setClipPath(continuous_path(screen, self.shape.screen_radius_mm * self.mm))
-        ground = QLinearGradient(screen.topLeft(), screen.bottomRight())
-        ground.setColorAt(0, tone(0.02, 0.16))
-        ground.setColorAt(1, tone(-0.03, 0.07))
-        p.fillRect(screen, ground)
-        w, h = screen.width(), screen.height()
-        # Overlapping sheets, each lit along its upper edge.
-        for index, (y, shift, lightness) in enumerate(((0.40, 0.03, 0.30), (0.56, 0.0, 0.40), (0.74, -0.04, 0.52))):
-            sheet = QPainterPath()
-            top = screen.top() + h * y
-            sheet.moveTo(screen.left(), top + h * 0.10)
-            sheet.cubicTo(
-                screen.left() + w * 0.35, top - h * (0.12 - index * 0.02),
-                screen.left() + w * 0.6, top + h * 0.16,
-                screen.right(), top - h * 0.05,
-            )  # fmt: skip
-            sheet.lineTo(screen.bottomRight())
-            sheet.lineTo(screen.bottomLeft())
-            fill = QLinearGradient(0, top - h * 0.05, 0, screen.bottom())
-            fill.setColorAt(0, tone(shift, lightness, 0.95))
-            fill.setColorAt(0.45, tone(shift, lightness * 0.45, 0.95))
-            fill.setColorAt(1, tone(shift, 0.05, 0.95))
-            p.fillPath(sheet, fill)
-        p.restore()
+        wallpaper(self.p, self.screen, self.shape.screen_radius_mm * self.mm, self.color)
 
     def _home_details(self, white: bool) -> None:
         p, body, screen, mm = self.p, self.body, self.screen, self.mm
