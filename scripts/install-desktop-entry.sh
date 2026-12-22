@@ -10,14 +10,16 @@ if [[ ! -x "$exe" ]]; then
 fi
 
 target="${XDG_DATA_HOME:-$HOME/.local/share}/applications/mobidiag.desktop"
-mkdir -p "$(dirname "$target")"
+icon="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/mobidiag.svg"
+mkdir -p "$(dirname "$target")" "$(dirname "$icon")"
+cp "$root/src/mobidiag/ui/mobidiag.svg" "$icon"
 cat > "$target" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=mobidiag
-Comment=Diagnose Android and iOS devices connected over USB
+Comment=Check and manage Android and iOS devices connected over USB
 Exec=$exe
-Icon=phone
+Icon=mobidiag
 Terminal=false
 Categories=Utility;System;
 DESKTOP

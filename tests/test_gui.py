@@ -1,92 +1,379 @@
-import os
+"""The interface with the demo devices, drawn by the software renderer without a screen."""
+
+import array
+import re
+import threading
+import time
+from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-QtWidgets = pytest.importorskip("PySide6.QtWidgets")
+pytest.importorskip("PySide6.QtQuick")
 
-from conftest import COMPONENTS, DF, DUMPSYS_BATTERY, GETPROP, MEMINFO  # noqa: E402
-from PySide6.QtCore import QSettings  # noqa: E402
+import shiboken6  # noqa: E402
+from PySide6.QtCore import QEventLoop, QSettings, Qt, QTimer, QUrl  # noqa: E402
+from PySide6.QtGui import QGuiApplication  # noqa: E402
 
-from mobidiag import REPOSITORY_URL, __version__, android, gui, theme  # noqa: E402
-from mobidiag.models import DeviceReport, State  # noqa: E402
+from mobidiag import audio, ringtones  # noqa: E402
+from mobidiag.firmware import RecoveryDevice  # noqa: E402
+from mobidiag.ui import app as ui  # noqa: E402
+from mobidiag.ui.backend import Backend  # noqa: E402
+from mobidiag.ui.demo import DemoServices, iphone, waiting, xiaomi  # noqa: E402
+from mobidiag.ui.services import Found  # noqa: E402
+from mobidiag.ui.viewmodel import device_view, gb, storage_view  # noqa: E402
+
+UI = Path(ui.__file__).parent
 
 
-@pytest.fixture(scope="module")
-def app():
-    return QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+@pytest.fixture(scope="session")
+def qt():
+    import os
+
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    os.environ["QT_QUICK_BACKEND"] = "software"
+    return QGuiApplication.instance() or QGuiApplication([])
+
+
+def until(condition, seconds=8.0):
+    """Run the event loop until ``condition()`` holds."""
+    end = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < end, "nothing happened in time"
+        loop = QEventLoop()
+        QTimer.singleShot(5, loop.quit)
+        loop.exec()
 
 
 @pytest.fixture
-def settings(tmp_path):
-    return QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+def services():
+    made = DemoServices()
+    made.pace = 0
+    return made
 
 
-def labels(widget):
-    return [w.text() for w in widget.findChildren(QtWidgets.QLabel)]
+@pytest.fixture
+def backend(qt, services, tmp_path, monkeypatch):
+    for name in ("XDG_CACHE_HOME", "XDG_DATA_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / name))
+    made = Backend(services, QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat))
+    made.said = []
+    made.notice.connect(lambda kind, text: made.said.append((kind, text)))
+    made.refresh()
+    until(lambda: made.loaded and not made.loading)
+    yield made
+    made.close()
 
 
-def test_shows_devices_and_details(app, settings):
-    window = gui.MainWindow(settings)
-    report = android.build_report(
-        "R5CW1234", android.parse_getprop(GETPROP), DUMPSYS_BATTERY, DF, MEMINFO, COMPONENTS
+# --- values for the pages ---
+
+
+def test_sizes_use_decimal_units():
+    assert [gb(n) for n in (999e3, 5e6, 61e9, 256e9, 1.5e12)] == ["999 KB", "5 MB", "61.0 GB", "256 GB", "1.50 TB"]
+
+
+def test_storage_parts_add_up_to_what_is_used():
+    report = iphone()
+    view = storage_view(report.storage)
+    used = (report.storage.total_bytes - report.storage.free_bytes) / report.storage.total_bytes
+    assert sum(part["share"] for part in view["segments"]) == pytest.approx(used)
+
+
+def test_battery_is_judged_by_the_figure_ios_uses():
+    battery = device_view(iphone())["battery"]
+    assert round(battery["capacity"]) == 91
+    assert {"label": "Raw reading", "value": "94%"} in battery["facts"]
+
+
+def test_private_sections_are_marked():
+    private = [s["name"] for s in device_view(iphone())["sections"] if s["private"]]
+    assert private == ["Identifiers"]
+
+
+def test_every_icon_named_in_the_interface_exists():
+    text = "\n".join(p.read_text() for p in [*UI.glob("qml/**/*.qml"), *UI.glob("*.py"), *UI.glob("pages/*.py")])
+    named = set(re.findall(r'(?:icon|Icon\w*|name): "([a-z0-9-]+)"', text))
+    for pair in re.findall(r'(?:icon|name): [^\n"]*\? "([a-z0-9-]+)" : "([a-z0-9-]+)"', text):
+        named |= set(pair)
+    from mobidiag.ui.viewmodel import SECTION_ICONS
+
+    named |= set(SECTION_ICONS.values())
+    have = {path.stem for path in (UI / "icons").glob("*.svg")}
+    assert len(named) > 30
+    assert named - have == set()
+
+
+def test_every_shader_named_in_the_interface_is_compiled():
+    named = set(re.findall(r"shaders/([a-z]+\.frag\.qsb)", "\n".join(p.read_text() for p in UI.glob("qml/**/*.qml"))))
+    assert named == {path.name for path in (UI / "shaders").glob("*.qsb")}
+    assert named == {path.name + ".qsb" for path in (UI / "shaders").glob("*.frag")}
+
+
+# --- the backend ---
+
+
+def test_first_device_is_selected_and_colours_are_remembered(backend):
+    assert backend.device["title"] == "Apple iPhone 12 Pro"
+    assert len(backend.colors) > 1
+    wanted = backend.colors[0]["value"]
+    backend.pickColor(wanted)
+    assert backend.bodyColor.name() == wanted.lower()
+
+
+def test_a_device_waiting_for_permission_gives_the_pages_nothing(backend, services):
+    services.collect = lambda: Found([waiting()])
+    backend.refresh()
+    until(lambda: not backend.loading)
+    assert backend.device["ready"] is False
+    assert backend.ready_report() is None
+    backend.apps.open()
+    assert backend.apps.loading is False
+
+
+def test_answers_about_a_device_no_longer_selected_are_dropped(backend, services):
+    gate = threading.Event()
+    real = services.apps
+    services.apps = lambda report: gate.wait(5) and real(report)
+    backend.apps.open()
+    backend.selected = backend.devices[1]["key"]
+    gate.set()
+    until(lambda: not backend.jobs._running)
+    assert backend.apps.items == []
+
+
+def test_apps_are_filtered_and_removed(backend):
+    backend.apps.open()
+    until(lambda: backend.apps.items)
+    assert not any(item["system"] for item in backend.apps.items)
+    backend.apps.query = "chess"
+    (chess,) = backend.apps.items
+    backend.apps.uninstall(chess["id"], chess["name"])
+    until(lambda: backend.said)
+    assert backend.said == [("ok", "Chess was uninstalled.")]
+    assert backend.apps.items == []
+
+
+def test_only_files_for_the_platform_are_installed(backend, tmp_path):
+    backend.apps.install([QUrl.fromLocalFile(str(tmp_path / "app.apk"))])
+    assert backend.said == [("warning", "Choose .ipa files for this device.")]
+
+
+def test_one_long_operation_at_a_time(backend, services):
+    gate = threading.Event()
+    services.power = lambda report, action: gate.wait(5)
+    backend.power("restart")
+    backend.power("shutdown")
+    assert backend.said == [("warning", "Wait for “Restarting” to finish first.")]
+    gate.set()
+    until(lambda: not backend.activity.running)
+
+
+def test_photos_can_be_stopped(backend, services, tmp_path):
+    services.pace = 1
+    backend.copies.setFolder("photos", QUrl.fromLocalFile(str(tmp_path)))
+    backend.copies.copyPhotos()
+    until(lambda: backend.activity.progress > 0)
+    backend.activity.cancel()
+    until(lambda: not backend.activity.running)
+    assert backend.said == [("neutral", "Stopped: Copying photos and videos")]
+
+
+def test_an_iphone_is_backed_up_and_an_android_phone_is_not(backend, services, tmp_path):
+    page = backend.copies
+    page.setFolder("backup", QUrl.fromLocalFile(str(tmp_path)))
+    assert page.backupFolder == str(tmp_path)
+    assert page.encrypted is True
+    page.backUp()
+    until(lambda: backend.said)
+    assert backend.said == [("ok", "The backup is complete.")]
+    backend.selected = backend.devices[1]["key"]
+    page.backUp()
+    assert not backend.activity.running
+
+
+def test_own_sound_is_cut_and_put_on_the_phone(backend, tmp_path):
+    path = audio.save(array.array("h", [900, -900] * (audio.RATE * 50)), tmp_path / "My song.wav")
+    page = backend.ringtones
+    page.chooseFile(QUrl.fromLocalFile(str(path)))
+    until(lambda: page.ready)
+    assert page.current["title"] == "My song"
+    assert page.trimEnd == audio.IPHONE_LIMIT  # an iPhone takes no longer ringtone
+    page.trim(10.0, 25.0)
+    seen = {}
+    backend.services.install_tone = lambda report, ready, title, kind, seconds, default, restart: (
+        seen.update(path=ready, seconds=seconds, restart=restart) or "Done"
     )
-    pending = DeviceReport(platform="ios", serial="abc", state=State.UNPAIRED, notes=["Tap Trust"])
-    window.show_reports([report, pending], ["iOS: usbmuxd not reachable"])
-
-    assert window.device_list.count() == 2
-    assert window.export_action.isEnabled()
-    assert "usbmuxd" in window.problems_label.text()
-    shown = labels(window.detail.widget())
-    assert "samsung SM-S911B" in shown
-    bars = [b.text() for b in window.detail.widget().findChildren(QtWidgets.QProgressBar)]
-    assert any("91% used" in t for t in bars)
-    assert "Controller: sec_touchscreen" in shown
-
-    window.device_list.setCurrentRow(1)
-    shown = labels(window.detail.widget())
-    assert "Not paired" in shown
-    assert "Tap Trust" in shown
+    page.install("My song", "ringtone", False, True)
+    until(lambda: backend.said)
+    assert backend.said == [("ok", "Done")]
+    assert seen["path"].suffix == ".m4r"
+    assert seen["seconds"] == pytest.approx(15, abs=0.1)
+    assert seen["restart"] is True
 
 
-def test_empty_state(app, settings):
-    window = gui.MainWindow(settings)
-    window.show_reports([], [])
-    assert "No devices found" in window.detail.widget().text()
-    assert not window.export_action.isEnabled()
+def test_catalogue_is_searched_by_every_word(backend):
+    page = backend.ringtones
+    page.kind = "all"
+    assert len(page.sounds) == len(ringtones.catalog())
+    first = ringtones.catalog()[0]
+    page.query = f"{first.title} {first.source}"
+    assert first.title in [sound["title"] for sound in page.sounds]
 
 
-def test_version_and_github_link(app, settings):
-    window = gui.MainWindow(settings)
-    assert __version__ in window.version_label.text()
-    assert REPOSITORY_URL in window.version_label.text()
-    dialog = gui.SettingsDialog(window, "system")
-    assert REPOSITORY_URL in dialog.github_link.text()
+def test_firmware_is_downloaded_checked_and_installed(backend):
+    page = backend.firmware
+    page.open()
+    until(lambda: page.versions and page.jailbreakState != "loading")
+    assert page.updateState == "27.3.1"
+    assert page.jailbreakState == "none"
+    page.download("24C101")
+    until(lambda: page.file)
+    assert page.file["version"] == "27.3.1"
+    assert page.plan(False)["problems"] == []
+    lines = []
+    page.logAdded.connect(lines.append)
+    page.start(False)
+    assert page.restoring
+    until(lambda: not page.restoring)
+    assert lines
+    assert backend.said[-1] == ("ok", "Version 27.3.1 is installed. The device is starting up.")
 
 
-def test_theme_is_saved_and_applied(app, settings):
-    window = gui.MainWindow(settings)
-    assert window.theme == "system"
-    dialog = gui.SettingsDialog(window, window.theme)
-    dialog.theme_changed.connect(window.set_theme)
-    dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("dark"))
-    assert settings.value("theme") == "dark"
-    assert theme.is_dark()
-    assert app.palette().window().color().name() == "#2b2b2b"
-    window.set_theme("light")
-    assert not theme.is_dark()
-    assert gui.MainWindow(settings).theme == "light"
+def test_an_unsigned_or_foreign_file_cannot_be_installed(backend, services):
+    page = backend.firmware
+    page.open()
+    until(lambda: page.versions)
+    page.download("24B119")  # not signed any more
+    until(lambda: page.file)
+    assert page.plan(False)["problems"]
+    services.restore = lambda *args: pytest.fail("must not start")
+    page.start(False)
+    assert not page.restoring
 
 
-def test_device_figure(app):
-    from mobidiag.devicefigure import DeviceFigure
-    from mobidiag.models import Battery
+def test_a_phone_in_recovery_mode_can_be_worked_on(backend, services):
+    device = RecoveryDevice("recovery", 0x1234, "iPhone13,3", "iPhone 12 Pro", "/dev/null")
+    services.collect = lambda: Found([], [], [device])
+    backend.refresh()
+    until(lambda: not backend.loading)
+    assert backend.recovery["name"] == "iPhone 12 Pro"
+    page = backend.firmware
+    page.open()
+    until(lambda: page.versions)
+    page.download("24C101")
+    until(lambda: page.file)
+    assert page.plan(True)["problems"] == []
 
-    iphone = DeviceFigure(DeviceReport(platform="ios", serial="x", product_type="iPhone13,3", battery=Battery(level_percent=91)))
-    assert iphone.shape is not None and not iphone.shape.approximate
-    assert abs((iphone.height() - 2 * iphone.MARGIN) / (iphone.width() - 2 * iphone.MARGIN) - 146.7 / 71.5) < 0.03
-    assert not iphone.grab().isNull()
-    assert "to scale" in iphone.toolTip()
 
-    unknown = DeviceFigure(DeviceReport(platform="android", serial="x"))
-    assert unknown.shape is None and unknown.isHidden()
+def test_log_is_filtered_and_saved(backend, tmp_path):
+    page = backend.logs
+    page.start()
+    until(lambda: page.count > 20)
+    page.query = "wifid"
+    assert page.model.lines
+    assert all("wifid" in line for line in page.model.lines)
+    page.stop()
+    until(lambda: not page.running)
+    page.save(QUrl.fromLocalFile(str(tmp_path / "log.txt")))
+    assert len((tmp_path / "log.txt").read_text().splitlines()) == page.count
+
+
+def test_live_battery_and_touch_test(backend, services):
+    services.collect = lambda: Found([xiaomi()])
+    backend.refresh()
+    until(lambda: not backend.loading)
+    page = backend.live
+    page.startBattery()
+    until(lambda: len(page.samples) > 3)
+    assert page.samples[-1]["watts"] < 0
+    page.startTest()
+    until(lambda: page.coverage > 0.1 and any(b["pressed"] for b in page.buttons))
+    page.stopTest()
+    page.stopBattery()
+    until(lambda: not page.testing and not page.watching)
+
+
+def test_export_leaves_out_private_identifiers(backend, tmp_path):
+    path = tmp_path / "report.json"
+    backend.exportReport(QUrl.fromLocalFile(str(path)))
+    text = path.read_text()
+    assert "iPhone 12 Pro" in text
+    assert "350000000000006" not in text
+
+
+# --- the window ---
+
+
+@pytest.fixture
+def window(backend, capfd):
+    engine = ui.create(backend)
+    window = engine.rootObjects()[0]
+    until(lambda: window.isExposed())
+    yield window
+    window.close()
+    shiboken6.delete(engine)  # before the backend that its bindings read
+
+
+def items(root):
+    """Every item drawn below ``root``."""
+    for child in root.childItems():
+        yield child
+        yield from items(child)
+
+
+def shown_text(window):
+    texts = (item.property("text") for item in items(window.contentItem()) if item.isVisible())
+    return [text for text in texts if isinstance(text, str) and text]
+
+
+@pytest.mark.parametrize("reports", [[iphone], [xiaomi], [waiting], []], ids=["iphone", "android", "waiting", "none"])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_every_page_loads_without_warnings(window, backend, services, capfd, reports, theme):
+    services.collect = lambda: Found([make() for make in reports])
+    backend.prefs.theme = theme
+    backend.refresh()
+    until(lambda: not backend.loading)
+    for tab in ("overview", "diagnosis", "apps", "backup", "ringtones", "firmware", "logs"):
+        window.setProperty("tab", tab)
+        until(lambda: not backend.jobs._running)
+        assert not window.grabWindow().isNull()
+    problems = [line for line in capfd.readouterr().err.splitlines() if ".qml" in line or "no icon" in line]
+    assert problems == []
+
+
+def test_window_shows_the_device_and_what_to_do_without_one(window, backend, services):
+    assert "Apple iPhone 12 Pro" in shown_text(window)
+    services.collect = lambda: Found()
+    backend.refresh()
+    until(lambda: not backend.loading)
+    assert "Connect a phone with a USB cable" in shown_text(window)
+
+
+def test_erasing_needs_the_typed_word(window, backend):
+    from PySide6.QtTest import QTest
+
+    window.setProperty("tab", "firmware")
+    page = backend.firmware
+    until(lambda: page.versions)
+    page.download("24C101")
+    until(lambda: page.file)
+    sheet = next(
+        item
+        for item in items(window.contentItem())
+        if item.property("typed") is not None and item.property("confirm") == "Update"
+    )
+    sheet.setProperty("erase", True)
+    sheet.setProperty("open", True)
+    until(lambda: sheet.isVisible())
+    confirm = next(
+        item
+        for item in items(sheet)
+        if item.property("text") == "Erase and install" and item.property("kind") == "danger"
+    )
+    assert confirm.isEnabled() is False
+    field = next(item for item in items(sheet) if item.property("placeholder") is not None)
+    for word, enabled in (("erase", False), ("ERASE", True)):
+        field.setProperty("text", word)
+        assert confirm.isEnabled() is enabled
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    until(lambda: not sheet.property("open"))
+    assert not page.restoring
