@@ -5,16 +5,24 @@ Game controllers and consoles too.
 
 ![mobidiag window with demo data](docs/screenshot.webp)
 
-Version 1.0. Reading a phone is the part tried on real devices. Firmware, backups, ringtones, apps, the live
-tests, controllers and consoles are new and so far tested only with simulated devices: read
-[Before you change anything](#before-you-change-anything), and please
-[report](https://github.com/iamryan-create/mobidiag/issues) what does not work.
+Made by [TheOneThatExists](https://github.com/iamryan-create).
+
+## Tested on
+
+| Device | What was tried |
+|---|---|
+| Android 17 | reading the phone |
+| iPhone 12 Pro | reading the phone |
+
+Everything else is so far tested only with simulated devices: firmware, backups, ringtones, apps, the live tests,
+controllers and consoles. Read [Before you change anything](#before-you-change-anything), and please
+[report](https://github.com/iamryan-create/mobidiag/issues) what works and what does not.
 
 ## What it does
 
 | Page | Android | iPhone, iPad, iPod touch |
 |---|---|---|
-| **Overview** | outline drawn from the display's own geometry, battery, storage by kind, memory | outline to scale with the real colours of the model, battery, storage by kind |
+| **Overview** | photo of the Pixels, for the others an outline from the display's own geometry; battery, storage by kind, memory | photo in the colour of yours, or an outline to scale; battery, storage by kind |
 | **Diagnosis** | checks, live charging power, touchscreen and button test, hardware details | checks, live charging power, hardware details |
 | **Apps** | list with sizes, install APK, uninstall | list with sizes, install IPA (signed for the device), uninstall |
 | **Backup** | copy photos and videos | copy photos and videos, full backup in Apple's format |
@@ -35,8 +43,17 @@ Drawn by model, with every button, trigger and stick moving as you press it. The
 the sticks drift and whether they reach the edge all the way round, checks buttons and triggers one by
 one, makes the controller vibrate, and shows battery and motion sensors where Linux gives them.
 
-DualSense and DualSense Edge, DualShock 4 and 3, Xbox 360, One, Series and Elite, Switch Pro, Joy-Con and the
-Switch 2 ones are recognised; any other gamepad that Linux knows gets a neutral drawing. USB or Bluetooth.
+DualSense and DualSense Edge, DualShock 4 and 3, Xbox 360, One, Series and Elite, Switch Pro, Joy-Con, the
+Switch 2 ones and both Steam Controllers are recognised; any other gamepad that Linux knows gets a neutral
+drawing. USB or Bluetooth.
+
+**Hall effect and TMR sticks** read a magnet and have no contact that wears out, which is what makes ordinary sticks
+drift. mobidiag says so for the models whose maker states it, and you can say it yourself for the others. It still
+measures them: a magnetic stick can be badly calibrated or damaged.
+
+**Steam Controller.** Close Steam first: while it runs, it keeps the controller for itself. The 2015 one works by cable
+or with its receiver. The 2026 one needs Linux 7.3 or later, and starts as a mouse: hold the Menu button for half a
+second to make it a controller. The trackpads are shown too.
 
 ### Consoles
 
@@ -65,7 +82,7 @@ games or modified firmware on consoles.
   they do not run iOS.
 - **Android:** `adb` itself ships with the `adbutils` package. To use the phone without root
   you need udev rules for Android devices.
-- **Controllers** need nothing more on most desktops. If mobidiag says that it may not read one, install
+- **Controllers** need nothing more on most desktops, except the 2026 Steam Controller: Linux 7.3 or later. If mobidiag says that it may not read one, install
   the udev rules for game devices (Arch: `game-devices-udev`, from the AUR).
 - **Switch:** the udev rules that come with `libmtp`. **Steam Deck:** the `ssh` command.
 - To hear the ringtones: `pw-play`, `paplay`, `aplay`, `ffplay` or `mpv`. Most desktops have one.
@@ -119,10 +136,10 @@ Devices appear by themselves when you connect them. `mobidiag-gui --demo` shows 
 nothing it does reaches a real phone.
 
 Ctrl+1 to Ctrl+9 open the pages, F5 reads the devices again, Ctrl+, opens the settings: light, dark
-or system theme, glass and movement on or off.
+or system theme, one of three backgrounds, and glass, movement and photos on or off.
 
 The window colour follows the phone. iOS does not tell which colour a phone is, so pick it once
-under the drawing; Android phones have no public list of colours and get a neutral one.
+under the picture; Android phones have no public list of colours and get a neutral one.
 
 ## Before you change anything
 
@@ -139,8 +156,9 @@ under the drawing; Android phones have no public list of colours and get a neutr
   console or a card. mobidiag keeps the address of a Steam Deck but not its password.
 - **Backups** can be put back with Finder, iTunes or `pymobiledevice3 backup2 restore`.
 
-What leaves your computer: the Firmware page asks [ipsw.me](https://ipsw.me) and
-[AppleDB](https://appledb.dev) about the model, and Apple's servers for the firmware; the Ringtones
+What leaves your computer: with photos on, [AppleDB](https://appledb.dev) is asked for the picture of your
+iPhone, so it sees the model; the Firmware page asks [ipsw.me](https://ipsw.me) and AppleDB about the model
+and its versions, and Apple's servers for the firmware; the Ringtones
 page downloads the sound you choose from GitHub. The Consoles page asks the local network which consoles
 are there. Nothing else is sent, and there are no statistics.
 
@@ -174,7 +192,6 @@ They are defined in `src/mobidiag/health.py`.
 | Storage used | 90% or more | 97% or more |
 | Security updates (Android) | patch more than a year old | — |
 | System integrity (Android) | modified system or unlocked bootloader | failed verification |
-
 | Stick at rest | 6% of the travel or more off centre | 13% or more |
 | Edge of a stick | less than 92% in some direction | less than 80% |
 | Processor of a Steam Deck | 90 °C or more | 100 °C or more |
@@ -199,9 +216,12 @@ The tests use recorded command outputs and invented devices, so they need no pho
 |---|---|
 | `scripts/build_shaders.sh` | the compiled shaders, after a change to a `.frag` file |
 | `scripts/build_apple_devices.py` | names, chips and colours of Apple devices, from AppleDB |
+| `scripts/build_phone_art.py` | the Pixel frames, from the source code of Android Studio |
 | `scripts/build_ringtone_catalog.py` | the catalogue of sounds, with sizes and checksums |
 
 ## License and credits
+
+Made by [TheOneThatExists](https://github.com/iamryan-create).
 
 GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) (GPL-3.0-or-later),
@@ -210,6 +230,9 @@ GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
 [PyUSB](https://github.com/pyusb/pyusb) (BSD-3-Clause) and [ifaddr](https://github.com/ifaddr/ifaddr) (MIT).
 
 - Jailbreak data and device colours: [AppleDB](https://github.com/littlebyteorg/appledb) (MIT).
+- Photos of Apple devices and the pictures of iOS versions belong to Apple. They are not part of this project:
+  mobidiag downloads the ones it shows from AppleDB and keeps them in its cache.
+- Pixel frames: [Android Studio](https://github.com/JetBrains/android), Android Open Source Project (Apache-2.0).
 - Icons: [Lucide](https://lucide.dev) (ISC). Typeface:
   [Instrument Sans](https://github.com/Instrument/instrument-sans) (SIL Open Font License 1.1).
 - Sounds, downloaded only when you choose them: Android Open Source Project (Apache-2.0),
@@ -217,6 +240,7 @@ GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
   CC0) and [akx/Notifications](https://github.com/akx/Notifications) (CC0). The Ringtones page shows
   the author and licence of each.
 
-The drawings of phones, consoles and controllers are the project's own and carry no logos. Apple, iPhone,
-Android, PlayStation, Xbox, Nintendo Switch, Steam Deck and the other names belong to their owners, who have no
+The drawings of phones, consoles and controllers are the project's own and carry no logos; the screenshots here show
+those. Apple, iPhone,
+Android, Pixel, PlayStation, Xbox, Nintendo Switch, Steam and the other names belong to their owners, who have no
 part in this project.
