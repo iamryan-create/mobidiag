@@ -9,7 +9,9 @@ Item {
     readonly property var device: app.device
     readonly property bool waiting: device.key !== undefined && !device.ready
     readonly property bool recovering: !waiting && app.recovery.name !== undefined
-    visible: wanted && (app.loaded || waiting)
+    visible: wanted && (app.loaded || waiting || patience.elapsed)
+    // The first look can take half a minute: an iPhone waits for the answer on its screen.
+    Timer { id: patience; property bool elapsed: false; interval: 1200; running: true; onTriggered: elapsed = true }
     anchors.fill: parent
 
     Loader {
@@ -36,7 +38,7 @@ Item {
                     lineHeight: 1.1
                     text: root.waiting ? root.device.stateTitle
                         : root.recovering ? (app.recovery.name || "A device") + " is in " + app.recovery.mode + " mode"
-                        : "Connect a phone with a USB cable"
+                        : app.loaded ? "Connect a phone with a USB cable" : "Looking for devices…"
                 }
                 Repeater {
                     model: root.waiting ? root.device.notes

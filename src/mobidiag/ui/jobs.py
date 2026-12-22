@@ -78,7 +78,7 @@ class Jobs(QObject):
                 # Queued: the slots touch the interface, so they must run on its thread.
                 signal.connect(slot, Qt.ConnectionType.QueuedConnection)
         self._running.add(job)
-        job.finished.connect(lambda: self._forget(job))
+        job.finished.connect(lambda: self._forget(job), Qt.ConnectionType.QueuedConnection)
         job.start()
         return job
 
@@ -86,11 +86,11 @@ class Jobs(QObject):
         self._running.discard(job)
         job.deleteLater()
 
-    def stop_all(self, wait_ms: int = 4000) -> None:
+    def stop_all(self, wait_ms: int = 4000) -> bool:
+        """Ask every job to stop; tells whether all of them did in time."""
         for job in list(self._running):
             job.stop.set()
-        for job in list(self._running):
-            job.wait(wait_ms)
+        return all([job.wait(wait_ms) for job in list(self._running)])
 
 
 class Activity(QObject):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import signal
 import sys
 from pathlib import Path
@@ -99,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
     backend.start()
     code = app.exec()
     # In this order: threads must end before Python does, and the pages read the backend.
-    backend.close()
+    stopped = backend.close()
     shiboken6.delete(engine)
+    if not stopped:
+        # A thread that still runs would make Python crash on its way out.
+        os._exit(code)
     return code

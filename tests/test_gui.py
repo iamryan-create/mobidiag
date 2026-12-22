@@ -377,3 +377,32 @@ def test_erasing_needs_the_typed_word(window, backend):
     QTest.keyClick(window, Qt.Key.Key_Escape)
     until(lambda: not sheet.property("open"))
     assert not page.restoring
+
+
+def test_moving_with_mouse_and_keyboard(window, backend):
+    from PySide6.QtCore import QPoint
+    from PySide6.QtTest import QTest
+
+    until(lambda: any("Open Diagnosis" in str(i.property("label")) for i in items(window.contentItem())))
+    pill = next(i for i in items(window.contentItem()) if "Open Diagnosis" in str(i.property("label")))
+    until(lambda: pill.mapToScene(pill.boundingRect().center()).x() > 300)
+    place = pill.mapToScene(pill.boundingRect().center())
+    QTest.mouseClick(
+        window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(int(place.x()), int(place.y()))
+    )
+    until(lambda: window.property("tab") == "diagnosis")
+    QTest.keyClick(window, Qt.Key.Key_3, Qt.KeyboardModifier.ControlModifier)
+    until(lambda: window.property("tab") == "apps")
+    # Settings opens, keeps the focus inside, and closes again.
+    QTest.keyClick(window, Qt.Key.Key_Comma, Qt.KeyboardModifier.ControlModifier)
+    until(lambda: "Appearance" in shown_text(window))
+    for _ in range(14):
+        QTest.keyClick(window, Qt.Key.Key_Tab)
+        until(lambda: window.activeFocusItem() is not None)
+        parents, item = [], window.activeFocusItem()
+        while item is not None:
+            parents.append(item.property("title"))
+            item = item.parentItem()
+        assert "Settings" in parents
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    until(lambda: "Appearance" not in shown_text(window))

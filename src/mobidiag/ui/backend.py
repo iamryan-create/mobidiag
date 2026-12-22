@@ -20,10 +20,10 @@ from ..tools import power
 from .figure import NEUTRAL
 from .jobs import Activity, Jobs
 from .pages.apps import AppsPage
+from .pages.copies import CopiesPage
 from .pages.firmware import FirmwarePage
 from .pages.live import LivePage
 from .pages.logs import LogsPage
-from .pages.copies import CopiesPage
 from .pages.ringtones import RingtonesPage
 from .services import Found, Services
 from .viewmodel import device_view
@@ -357,10 +357,11 @@ class Backend(QObject):
         if url.startswith(("https://", "http://", "file://")):
             QDesktopServices.openUrl(QUrl(url))
 
-    def close(self) -> None:
+    def close(self) -> bool:
+        """Stop everything; False when something could not be stopped, such as a firmware restore."""
         self._watch.stop()
         self._pages["ringtones"].stop()
-        self.jobs.stop_all()
+        return self.jobs.stop_all()
 
     version = Property(str, lambda self: __version__, constant=True)
     repositoryUrl = Property(str, lambda self: REPOSITORY_URL, constant=True)
