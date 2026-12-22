@@ -1,12 +1,13 @@
 # mobidiag
 
 Check and manage Android phones and iPhones, iPads and iPods touch from a Linux PC, over USB.
+Game controllers and consoles too.
 
 ![mobidiag window with demo data](docs/screenshot.webp)
 
 Status: in development (0.3). Reading a device is the part tried on real phones. Firmware, backups,
-ringtones, apps and the live tests are new and so far tested only with simulated devices: read
-[Before you change anything](#before-you-change-anything).
+ringtones, apps and the live tests are new and so far tested only with simulated devices, and so are
+controllers and consoles: read [Before you change anything](#before-you-change-anything).
 
 ## What it does
 
@@ -25,6 +26,35 @@ Restart, shut down, screenshot (iOS up to 16) and export of the report are alway
 | | |
 |---|---|
 | ![Ringtones page](docs/ringtones.webp) | ![Diagnosis page](docs/diagnosis.webp) |
+| ![Controllers page](docs/controllers.webp) | ![Consoles page](docs/consoles.webp) |
+
+### Controllers
+
+Drawn by model, with every button, trigger and stick moving as you press it. The page measures how far
+the sticks drift and whether they reach the edge all the way round, checks buttons and triggers one by
+one, makes the controller vibrate, and shows battery and motion sensors where Linux gives them.
+
+DualSense and DualSense Edge, DualShock 4 and 3, Xbox 360, One, Series and Elite, Switch Pro, Joy-Con and the
+Switch 2 ones are recognised; any other gamepad that Linux knows gets a neutral drawing. USB or Bluetooth.
+
+### Consoles
+
+| Console | What it does | How it connects |
+|---|---|---|
+| PlayStation 5, PlayStation 4 | name, on or rest mode, version of the system, game that is running | local network, with Remote Play enabled on the console |
+| Xbox One, Xbox Series | name and whether it is on | local network; some consoles do not answer |
+| Switch, Switch 2 | copy of screenshots and videos | USB, with *Copy to PC via USB Connection* open on the console; or its microSD card |
+| 3DS, 2DS | list and copy of saves, copy of photos, space | the SD card in a reader |
+| PSP | list and copy of saves, photos, videos and music, space | USB, or the memory card in a reader |
+| Steam Deck | battery capacity and cycles, SSD health, temperatures, space | SSH |
+
+PlayStation 5, Slim, Digital and Pro, PlayStation 4, Slim and Pro, every Xbox since the One, every Switch, 3DS and
+PSP, and the LCD and OLED Steam Deck have their own drawing. The Switch and the Steam Deck tell which one they are;
+for the others the model is chosen once from the drawings, because they do not say it.
+
+A Switch, a PlayStation 4 or 5 and an Xbox do not offer their saves to a computer, so mobidiag cannot copy them.
+Saves copied from a 3DS card are encrypted and work only on the console they came from. mobidiag does not install
+games or modified firmware on consoles.
 
 ## Requirements
 
@@ -34,12 +64,15 @@ Restart, shut down, screenshot (iOS up to 16) and export of the report are alway
   they do not run iOS.
 - **Android:** `adb` itself ships with the `adbutils` package. To use the phone without root
   you need udev rules for Android devices.
+- **Controllers** need nothing more on most desktops. If mobidiag says that it may not read one, install
+  the udev rules for game devices (Arch: `game-devices-udev`, from the AUR).
+- **Switch:** the udev rules that come with `libmtp`. **Steam Deck:** the `ssh` command.
 - To hear the ringtones: `pw-play`, `paplay`, `aplay`, `ffplay` or `mpv`. Most desktops have one.
 
 | Distribution | Command |
 |---|---|
-| Arch | `sudo pacman -S --needed python usbmuxd libirecovery android-udev` then `sudo usermod -aG adbusers $USER` and log in again |
-| Debian / Ubuntu | `sudo apt install python3-venv usbmuxd android-sdk-platform-tools-common` |
+| Arch | `sudo pacman -S --needed python usbmuxd libirecovery android-udev libmtp openssh` then `sudo usermod -aG adbusers $USER` and log in again |
+| Debian / Ubuntu | `sudo apt install python3-venv usbmuxd android-sdk-platform-tools-common libmtp-runtime openssh-client` |
 
 `libirecovery` is only for iPhones in recovery mode: it brings the udev rules for them.
 If an `adb` server is already running on your system, mobidiag uses that one.
@@ -70,6 +103,9 @@ scripts/install-desktop-entry.sh
   settings on the device (*Settings → General → Reset → Reset Location & Privacy*), reconnect it
   and run `.venv/bin/pymobiledevice3 lockdown pair`.
 
+- **Steam Deck:** in Desktop Mode open Konsole, choose a password with `passwd`, then start SSH with
+  `sudo systemctl start sshd` (it stops at the next restart). Give its address on the Consoles page.
+
 ## Graphical interface
 
 ```bash
@@ -79,7 +115,7 @@ scripts/install-desktop-entry.sh
 Devices appear by themselves when you connect them. `mobidiag-gui --demo` shows invented devices:
 nothing it does reaches a real phone.
 
-Ctrl+1 to Ctrl+7 open the pages, F5 reads the devices again, Ctrl+, opens the settings: light, dark
+Ctrl+1 to Ctrl+9 open the pages, F5 reads the devices again, Ctrl+, opens the settings: light, dark
 or system theme, glass and movement on or off.
 
 The window colour follows the phone. iOS does not tell which colour a phone is, so pick it once
@@ -96,11 +132,14 @@ under the drawing; Android phones have no public list of colours and get a neutr
 - **Android firmware** is not flashed: each maker has its own files and tools.
 - **Ringtones on iPhone** are added to the list iTunes uses. mobidiag keeps a copy of the list
   before each change. The iPhone shows the new tone after a restart.
+- **Consoles** are only read. Copies never replace a file you already have, and nothing is deleted from a
+  console or a card. mobidiag keeps the address of a Steam Deck but not its password.
 - **Backups** can be put back with Finder, iTunes or `pymobiledevice3 backup2 restore`.
 
 What leaves your computer: the Firmware page asks [ipsw.me](https://ipsw.me) and
 [AppleDB](https://appledb.dev) about the model, and Apple's servers for the firmware; the Ringtones
-page downloads the sound you choose from GitHub. Nothing else is sent, and there are no statistics.
+page downloads the sound you choose from GitHub. The Consoles page asks the local network which consoles
+are there. Nothing else is sent, and there are no statistics.
 
 ## Command line
 
@@ -133,6 +172,12 @@ They are defined in `src/mobidiag/health.py`.
 | Security updates (Android) | patch more than a year old | — |
 | System integrity (Android) | modified system or unlocked bootloader | failed verification |
 
+| Stick at rest | 6% of the travel or more off centre | 13% or more |
+| Edge of a stick | less than 92% in some direction | less than 80% |
+| Processor of a Steam Deck | 90 °C or more | 100 °C or more |
+
+The limits for sticks are in `src/mobidiag/gaming/sticks.py`, those for the Steam Deck in `deck.py` next to it.
+
 Sizes are in decimal gigabytes (1 GB = 10⁹ bytes).
 
 What the device says about its parts is information, not a verdict on whether a part is original:
@@ -158,7 +203,8 @@ The tests use recorded command outputs and invented devices, so they need no pho
 GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) (GPL-3.0-or-later),
 [adbutils](https://github.com/openatx/adbutils) (MIT), [PySide6](https://doc.qt.io/qtforpython-6/)
-(LGPL-3.0) and [PyAV](https://github.com/PyAV-Org/PyAV) (BSD-3-Clause).
+(LGPL-3.0), [PyAV](https://github.com/PyAV-Org/PyAV) (BSD-3-Clause),
+[PyUSB](https://github.com/pyusb/pyusb) (BSD-3-Clause) and [ifaddr](https://github.com/ifaddr/ifaddr) (MIT).
 
 - Jailbreak data and device colours: [AppleDB](https://github.com/littlebyteorg/appledb) (MIT).
 - Icons: [Lucide](https://lucide.dev) (ISC). Typeface:
@@ -168,4 +214,6 @@ GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
   CC0) and [akx/Notifications](https://github.com/akx/Notifications) (CC0). The Ringtones page shows
   the author and licence of each.
 
-Apple, iPhone, Android and the other names belong to their owners, who have no part in this project.
+The drawings of phones, consoles and controllers are the project's own and carry no logos. Apple, iPhone,
+Android, PlayStation, Xbox, Nintendo Switch, Steam Deck and the other names belong to their owners, who have no
+part in this project.

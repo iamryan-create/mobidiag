@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mobidiag"
 dynamic = ["version"]
-description = "Check and manage Android and iOS devices connected to a Linux PC over USB"
+description = "Check and manage phones, game controllers and consoles from a Linux PC"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]

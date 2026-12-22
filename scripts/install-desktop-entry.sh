@@ -17,7 +17,7 @@ cat > "$target" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=mobidiag
-Comment=Check and manage Android and iOS devices connected over USB
+Comment=Check and manage phones, game controllers and consoles
 Exec=$exe
 Icon=mobidiag
 Terminal=false
