@@ -7,6 +7,7 @@ that process and follows its log.
 
 from __future__ import annotations
 
+import fcntl
 import os
 import plistlib
 import re
@@ -264,6 +265,13 @@ def start_restore(path: Path, ecid: int, erase: bool) -> RestoreJob:
     for needed in (folder, temporary):
         needed.mkdir(parents=True, exist_ok=True)
     log = folder / f"{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}.log"
+    # The restore inherits this lock and holds it as long as it runs, even without a window.
+    lock = (data_dir() / "restore.lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        lock.close()
+        raise FirmwareError("Another installation is still running. Wait until it ends.") from exc
     # /tmp is kept in memory on many distributions, and firmware parts are large.
     environment = {
         **os.environ,
@@ -272,7 +280,7 @@ def start_restore(path: Path, ecid: int, erase: bool) -> RestoreJob:
         "NO_COLOR": "1",
         "COLUMNS": "200",
     }
-    with log.open("wb") as output:
+    with lock, log.open("wb") as output:
         process = subprocess.Popen(
             restore_command(path, ecid, erase),
             stdin=subprocess.DEVNULL,
@@ -280,6 +288,7 @@ def start_restore(path: Path, ecid: int, erase: bool) -> RestoreJob:
             stderr=subprocess.STDOUT,
             env=environment,
             start_new_session=True,
+            pass_fds=(lock.fileno(),),
         )
     return RestoreJob(process, log)
 

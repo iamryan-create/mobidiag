@@ -123,3 +123,18 @@ def test_recovery_devices_from_sysfs(tmp_path):
     (device,) = firmware.recovery_devices(tmp_path)
     assert (device.mode, device.product_type, device.ecid) == ("Recovery mode", "iPhone3,1", 0x123456789AB)
     assert str(device.node) == "/dev/bus/usb/001/007"
+
+
+def test_a_second_restore_waits_for_the_first(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setattr(firmware, "restore_command", lambda *_: ["sleep", "30"])
+    first = firmware.start_restore(tmp_path / "a.ipsw", 1, False)
+    try:
+        with pytest.raises(firmware.FirmwareError, match="still running"):
+            firmware.start_restore(tmp_path / "a.ipsw", 2, False)
+    finally:
+        first.process.kill()
+        first.process.wait()
+    again = firmware.start_restore(tmp_path / "a.ipsw", 2, False)
+    again.process.kill()
+    again.process.wait()
