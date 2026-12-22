@@ -1,7 +1,9 @@
 import functools
 import hashlib
 import http.server
+import os
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -115,6 +117,23 @@ def test_two_downloads_of_one_file_do_not_disturb_each_other(server, tmp_path):
         assert {job.result() for job in jobs} == {tmp_path / "file"}
     assert (tmp_path / "file").read_bytes() == DATA
     assert not (tmp_path / "file.part").exists()
+
+
+def test_a_partial_file_that_vanishes_while_it_is_claimed_is_opened_anew(server, tmp_path, monkeypatch):
+    look, gone = Path.stat, []
+
+    def stat(self, **options):
+        if self.name == "file.part" and len(gone) < 3:
+            gone.append(self)
+            self.unlink(missing_ok=True)
+            raise FileNotFoundError(self)
+        return look(self, **options)
+
+    # exists() still finds it, and the next look does not.
+    monkeypatch.setattr(Path, "exists", lambda self, **options: os.path.lexists(self))
+    monkeypatch.setattr(Path, "stat", stat)
+    assert net.download(server, tmp_path / "file").read_bytes() == DATA
+    assert len(gone) == 3
 
 
 def test_json_falls_back_to_the_second_address_then_to_an_old_copy(monkeypatch, tmp_path):

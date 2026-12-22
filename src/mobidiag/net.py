@@ -140,7 +140,12 @@ def _claim(path: Path, stop: threading.Event | None) -> Iterator[tuple[BinaryIO,
                         raise Cancelled from None
                     time.sleep(0.1)
             # The one we waited for has renamed or deleted the file we opened: open it anew.
-            if path.exists() and path.stat().st_ino == os.fstat(file.fileno()).st_ino:
+            # It can also vanish while we look, so ask only once.
+            try:
+                ours = os.path.samestat(path.stat(), os.fstat(file.fileno()))
+            except FileNotFoundError:
+                ours = False
+            if ours:
                 yield file, waited
                 return
 
