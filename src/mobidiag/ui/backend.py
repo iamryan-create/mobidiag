@@ -39,6 +39,10 @@ _POWER_TITLES = {
 }
 
 
+#: The pictures behind the glass; the first is the one a new installation starts with.
+BACKDROPS = ("soft", "spheres", "waves")
+
+
 class Preferences(QObject):
     changed = Signal()
 
@@ -69,6 +73,14 @@ class Preferences(QObject):
             return QGuiApplication.styleHints().colorScheme() != Qt.ColorScheme.Light
         return theme == "dark"
 
+    def _get_backdrop(self) -> str:
+        value = str(self._settings.value("backdrop", BACKDROPS[0]))
+        return value if value in BACKDROPS else BACKDROPS[0]
+
+    def _set_backdrop(self, value: str) -> None:
+        self._settings.setValue("backdrop", value)
+        self.changed.emit()
+
     def _flag(self, name: str, default: bool) -> bool:
         return str(self._settings.value(name, default)).lower() == "true"
 
@@ -78,6 +90,7 @@ class Preferences(QObject):
 
     theme = Property(str, _get_theme, _set_theme, notify=changed)
     dark = Property(bool, _dark, notify=changed)
+    backdrop = Property(str, _get_backdrop, _set_backdrop, notify=changed)
     glass = Property(
         bool, lambda self: self._flag("glass", True), lambda self, v: self._set_flag("glass", v), notify=changed
     )

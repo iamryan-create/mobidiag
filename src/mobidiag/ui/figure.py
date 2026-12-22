@@ -50,38 +50,29 @@ def shade(color: QColor, factor: float) -> QColor:
 
 
 def wallpaper(p: QPainter, screen: QRectF, radius: float, color: QColor) -> None:
-    """Something to show on a screen, in the colours of the device."""
+    """Something to show on a screen: soft light in the colours of the device, like the window behind it."""
     base = color if color.hslSaturationF() > 0.12 else QColor("#2f6f73")
     hue = base.hslHueF()
-    saturation = min(max(base.hslSaturationF(), 0.35), 0.6)
+    saturation = min(max(base.hslSaturationF(), 0.45), 0.7)
 
     def tone(shift: float, lightness: float, alpha: float = 1) -> QColor:
         return QColor.fromHslF((hue + shift) % 1, saturation, lightness, alpha)
 
     p.save()
     p.setClipPath(continuous_path(screen, radius))
-    ground = QLinearGradient(screen.topLeft(), screen.bottomRight())
-    ground.setColorAt(0, tone(0.02, 0.16))
-    ground.setColorAt(1, tone(-0.03, 0.07))
-    p.fillRect(screen, ground)
+    p.fillRect(screen, tone(0, 0.10))
     w, h = screen.width(), screen.height()
-    # Overlapping sheets, each lit along its upper edge.
-    for index, (y, shift, lightness) in enumerate(((0.40, 0.03, 0.30), (0.56, 0.0, 0.40), (0.74, -0.04, 0.52))):
-        sheet = QPainterPath()
-        top = screen.top() + h * y
-        sheet.moveTo(screen.left(), top + h * 0.10)
-        sheet.cubicTo(
-            screen.left() + w * 0.35, top - h * (0.12 - index * 0.02),
-            screen.left() + w * 0.6, top + h * 0.16,
-            screen.right(), top - h * 0.05,
-        )  # fmt: skip
-        sheet.lineTo(screen.bottomRight())
-        sheet.lineTo(screen.bottomLeft())
-        fill = QLinearGradient(0, top - h * 0.05, 0, screen.bottom())
-        fill.setColorAt(0, tone(shift, lightness, 0.95))
-        fill.setColorAt(0.45, tone(shift, lightness * 0.45, 0.95))
-        fill.setColorAt(1, tone(shift, 0.05, 0.95))
-        p.fillPath(sheet, fill)
+    for x, y, size, shift, lightness in (
+        (0.05, 0.10, 0.75, 0.0, 0.36),
+        (1.00, 0.42, 0.70, 0.09, 0.42),
+        (0.15, 1.00, 0.80, -0.10, 0.44),
+        (0.95, 0.98, 0.45, 0.02, 0.50),
+    ):
+        light = QRadialGradient(screen.left() + w * x, screen.top() + h * y, size * max(w, h) * 0.8)
+        light.setColorAt(0, tone(shift, lightness))
+        light.setColorAt(0.45, tone(shift, lightness * 0.8, 0.55))
+        light.setColorAt(1, tone(shift, lightness * 0.6, 0))
+        p.fillRect(screen, light)
     p.restore()
 
 

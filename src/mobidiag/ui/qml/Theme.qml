@@ -28,6 +28,28 @@ QtObject {
     readonly property color sheet2: dark ? Qt.hsla(hue, chroma, 0.15, 1) : Qt.hsla(hue, chroma, 0.81, 1)
     readonly property color sheet3: dark ? Qt.hsla((hue + 0.97) % 1, chroma * 1.1, 0.20, 1) : Qt.hsla((hue + 0.97) % 1, chroma, 0.74, 1)
 
+    // Stronger, and further apart: for the backdrops where colour is seen in soft light. Yellow and green
+    // look much brighter than blue at the same lightness, so these are chosen by how bright they look.
+    readonly property real depth: Math.max(0.42, chroma)
+    readonly property color light1: tone(hue, depth, dark ? 0.036 : 0.63)
+    readonly property color light2: tone((hue + 0.09) % 1, depth, dark ? 0.040 : 0.66)
+    readonly property color light3: tone((hue + 0.90) % 1, depth, dark ? 0.036 : 0.62)
+
+    // How bright a colour looks, from 0 to 1.
+    function luminance(color) {
+        const linear = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+    }
+    function tone(hue, saturation, bright) {
+        let low = 0, high = 1
+        for (let i = 0; i < 12; ++i) {
+            const middle = (low + high) / 2
+            if (luminance(Qt.hsla(hue, saturation, middle, 1)) < bright) low = middle
+            else high = middle
+        }
+        return Qt.hsla(hue, saturation, low, 1)
+    }
+
     readonly property color ink: dark ? "#f3f6f6" : "#10181a"
     readonly property color ink2: dark ? "#b7c0c1" : "#414c4f"
     readonly property color ink3: dark ? "#8f9a9c" : "#5d696c"

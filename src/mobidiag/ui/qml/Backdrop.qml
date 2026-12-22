@@ -1,7 +1,7 @@
 import QtQuick
 import "."
 
-// The coloured sheets behind everything. They shift a little when the page changes, then rest.
+// The picture behind everything. It shifts a little when the page changes, then rests.
 Item {
     id: root
     property real phase: 0
@@ -13,12 +13,12 @@ Item {
         sourceComponent: ShaderEffect {
             property real phase: root.phase
             property real aspect: width / Math.max(1, height)
-            property real glow: Theme.dark ? 0.75 : 0.06
-            property real depth: Theme.dark ? 0.70 : 0.93
+            property real kind: Math.max(0, ["soft", "spheres", "waves"].indexOf(app.prefs.backdrop))
+            property real light: Theme.dark ? 0 : 1
             property color ground: Theme.ground
-            property color first: Theme.sheet1
-            property color second: Theme.sheet2
-            property color third: Theme.sheet3
+            property color first: kind === 2 ? Theme.sheet1 : Theme.light1
+            property color second: kind === 2 ? Theme.sheet2 : Theme.light2
+            property color third: kind === 2 ? Theme.sheet3 : Theme.light3
             fragmentShader: "../shaders/backdrop.frag.qsb"
         }
     }

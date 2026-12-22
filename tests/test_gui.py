@@ -437,3 +437,29 @@ def test_the_open_page_follows_the_selected_device(window, backend, services, ta
     services.collect = lambda: Found([iphone()])
     backend.refresh()
     until(loaded)
+
+
+def test_the_backdrop_is_chosen_in_the_settings(backend):
+    prefs = backend.prefs
+    assert prefs.backdrop == "soft"
+    prefs.backdrop = "waves"
+    assert prefs.backdrop == "waves"
+    backend.settings.setValue("backdrop", "from another version")
+    assert prefs.backdrop == "soft"
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_text_stays_readable_whatever_the_colour_of_the_phone(window, backend, theme):
+    """The backdrop follows the phone; yellow and green look brighter than blue."""
+    from PySide6.QtQml import QQmlExpression, qmlContext
+
+    backend.prefs.theme = theme
+    item = window.contentItem().childItems()[0]
+    for value in ("#f5d64a", "#e3cba0", "#4c6a55", "#3b6ea8", "#b3122a", "#5b5f66"):
+        backend.pickColor(value)
+        text = "[Theme.luminance(Theme.ink2), Theme.luminance(Theme.light1), Theme.luminance(Theme.light2)]"
+        expression = QQmlExpression(qmlContext(window), item, text)
+        ink, *lights = expression.evaluate()[0].toVariant()
+        for light in lights:
+            high, low = max(ink, light), min(ink, light)
+            assert (high + 0.05) / (low + 0.05) > 4.5, value

@@ -69,7 +69,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
                         text: app.shapeNote
-                        color: Theme.ink3
+                        color: Theme.ink2
                         font.pixelSize: Theme.tiny
                     }
                 }

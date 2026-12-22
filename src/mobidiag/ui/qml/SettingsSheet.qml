@@ -31,6 +31,15 @@ Sheet {
         }
     }
     Line {
+        text: "Background"
+        Segmented {
+            enabled: Theme.shaders
+            options: [{ value: "soft", text: "Soft" }, { value: "spheres", text: "Spheres" }, { value: "waves", text: "Waves" }]
+            value: app.prefs.backdrop
+            onPicked: value => app.prefs.backdrop = value
+        }
+    }
+    Line {
         text: "Glass"
         detail: Theme.shaders ? "Turn it off on slow graphics cards." : "Not available: the window is drawn without a graphics card."
         Toggle { checked: Theme.glass; enabled: Theme.shaders; label: "Glass"; onToggled: value => app.prefs.glass = value }
