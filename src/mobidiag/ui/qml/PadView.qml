@@ -14,12 +14,15 @@ Item {
 
     PadFigure {
         anchors.fill: parent
+        // Behind a drawing, which hides their lower part, and in front of a photo.
+        z: photos && body.pictured ? 1 : 0
         part: "shoulders"
         figure: root.figure
+        photos: app.prefs.photos
         accent: Theme.accent
         pressure: root.page ? root.page.pressure : ({})
     }
-    PadFigure { id: body; anchors.fill: parent; part: "body"; figure: root.figure }
+    PadFigure { id: body; anchors.fill: parent; part: "body"; figure: root.figure; photos: app.prefs.photos }
     Repeater {
         model: root.page ? body.controls : []
         Rectangle {
@@ -73,7 +76,9 @@ Item {
             y: place.y + at[1] * travel
             PadFigure {
                 part: "stick"
+                side: stick.modelData
                 figure: root.figure
+                photos: app.prefs.photos
                 width: stick.place.r * 2.3; height: width
                 anchors.centerIn: parent
                 scale: stick.down ? 0.9 : 1

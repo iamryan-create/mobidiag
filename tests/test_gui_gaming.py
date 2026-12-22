@@ -125,6 +125,48 @@ def test_every_controller_is_drawn_with_its_controls(qt, figure):  # noqa: F811
     assert bytes(picture(shoulders).constBits()) != before
 
 
+def test_a_controller_is_shown_in_a_photo_of_the_user(qt, tmp_path, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    folder = tmp_path / "mobidiag/controllers"
+    folder.mkdir(parents=True)
+
+    def part(name):
+        figure = pads_art.PadFigure()
+        figure.figure, figure.part, figure.photos = "steam-2026", name, True
+        return figure
+
+    red = QImage(200, 100, QImage.Format.Format_ARGB32)
+    red.fill(0xFFFF0000)
+    red.save(str(folder / "steam-2026.png"))
+    assert not part("body").pictured  # nothing tells where its buttons are
+    places = folder / "steam-2026.json"
+    places.write_text('{"controls": {"south": [1, 2]}}')
+    pads_art._photo_layout.cache_clear()
+    assert not part("body").pictured
+    places.write_text(
+        '{"lift": 20, "controls": {"south": [150, 50, 20, 20, 10]}, "sticks": {"left": [50, 50, 20]},'
+        ' "shoulders": {"l2": [50, -10, 40, 10, 5]}}'
+    )
+    pads_art._photo_layout.cache_clear()
+    body = part("body")
+    image = picture(body)
+    assert body.pictured and body.ratio == pytest.approx(200 / 120)
+    [button] = body.controls
+    middle = image.pixelColor(round(button["x"] + button["w"] / 2), round(button["y"] + button["h"] / 2))
+    assert middle.red() == 255 and middle.green() == 0
+    # The cap of the stick is cut out of the photo, and leaves a dark hole.
+    left = body.sticks["left"]
+    assert image.pixelColor(round(left["x"]), round(left["y"])).red() < 40
+    assert picture(part("stick"), 60, 60).pixelColor(30, 30).red() == 255
+    shoulders = part("shoulders")
+    assert covered(picture(shoulders)) == 0
+    shoulders.pressure = {"l2": 1.0}
+    assert covered(picture(shoulders)) > 0
+    # With the photos turned off it is drawn.
+    body.photos = False
+    assert not body.pictured and len(body.controls) > 10
+
+
 # --- controllers ---
 
 

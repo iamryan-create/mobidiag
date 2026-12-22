@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 
 from PySide6.QtCore import Property, QPointF, QRectF, Signal
-from PySide6.QtGui import QColor, QPainterPath, QTransform
+from PySide6.QtGui import QColor, QImage, QPainterPath, QTransform
 from PySide6.QtQuick import QQuickPaintedItem
 
+from ..pictures import own_photo
+from .figure import paint_smooth
 from .sketch import NOTHING, Sketch, corners, mirrored, polygon, shade
 
 WHITE, GREY = QColor("#e9ebee"), QColor("#7d8288")
@@ -45,6 +50,10 @@ class Layout:
     lift: float = 0
     #: Where a finger can slide. Their clicks are the controls "lpad" and "rpad".
     trackpads: dict[str, Control] = field(default_factory=dict)
+    #: A photo to show instead of the drawing. The measures above are then in its pixels, and
+    #: ``lights`` are the places that light up for the shoulder buttons.
+    photo: QImage | None = None
+    lights: dict[str, Control] = field(default_factory=dict)
 
 
 def _round(x: float, y: float, size: float) -> Control:
@@ -680,8 +689,62 @@ LAYOUTS: dict[str, Layout] = {
 }  # fmt: skip
 
 
-def layout_of(figure: str) -> Layout:
+@lru_cache(maxsize=8)
+def _photo_layout(photo: str, places: str) -> Layout | None:
+    """A controller in a photo, with the file that tells where its buttons are, or None if either is broken."""
+    image = QImage(photo)
+    if image.isNull():
+        return None
+    try:
+        at = json.loads(Path(places).read_text(encoding="utf-8"))
+        controls, trackpads, lights = (
+            {name: Control(*map(float, values)) for name, values in at.get(part, {}).items()}
+            for part in ("controls", "trackpads", "shoulders")
+        )
+        sticks = {name: (float(x), float(y), float(r)) for name, (x, y, r) in at.get("sticks", {}).items()}
+        lift = float(at.get("lift", 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    return Layout(
+        image.width(), image.height(), "#24262a", QPainterPath, controls, sticks, lambda *_: None,
+        lift=lift, trackpads=trackpads, photo=image, lights=lights,
+    )  # fmt: skip
+
+
+def layout_of(figure: str, photos: bool = False) -> Layout:
+    """The drawing of a controller, or with ``photos`` the user's own photo of it where there is one."""
+    if photos and (photo := own_photo("controllers", figure)) is not None:
+        if (layout := _photo_layout(str(photo), str(photo.with_suffix(".json")))) is not None:
+            return layout
     return LAYOUTS.get(figure) or LAYOUTS["generic"]
+
+
+def _light(s: Sketch, c: Control, amount: float, accent: QColor) -> None:
+    """A shoulder button on a photo: as much of it lights up as it is pressed."""
+    s.p.save()
+    s.p.translate(c.x, c.y)
+    s.p.rotate(c.angle)
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(-c.w / 2, -c.h / 2, c.w, c.h), c.r, c.r)
+    s.p.setClipPath(path)
+    s.p.fillRect(QRectF(-c.w / 2, c.h / 2 - c.h * amount, c.w, c.h * amount), accent)
+    s.p.restore()
+
+
+def _photo_body(s: Sketch, layout: Layout) -> None:
+    paint_smooth(s.p, QRectF(0, 0, layout.width, layout.height), layout.photo)
+    for x, y, r in layout.sticks.values():  # what is left behind when the stick moves away
+        s.circle(x, y, r - 1, QColor("#0c0d0f"))
+
+
+def _photo_stick(s: Sketch, layout: Layout, side: str, size: float) -> None:
+    """The cap of a stick, cut out of the photo."""
+    x, y, r = layout.sticks[side]
+    cap = QPainterPath()
+    cap.addEllipse(QPointF(0, 0), r, r)
+    s.p.scale(size / r, size / r)
+    s.p.setClipPath(cap)
+    paint_smooth(s.p, QRectF(-x, -y, layout.width, layout.height), layout.photo)
 
 
 def draw_shoulders(s: Sketch, layout: Layout, color: QColor, pressure: dict[str, float], accent: QColor) -> None:
@@ -724,7 +787,8 @@ class PadFigure(QQuickPaintedItem):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self._figure, self._part = "generic", "body"
+        self._figure, self._part, self._side = "generic", "body", "left"
+        self._photos = False
         self._color, self._accent = QColor(), QColor("#19b7c4")
         self._pressure: dict[str, float] = {}
         self.setAntialiasing(True)
@@ -754,6 +818,17 @@ class PadFigure(QQuickPaintedItem):
 
     figure = Property(str, _get("_figure"), _set_figure, notify=figureChanged)
     part = Property(str, _get("_part"), _set("_part"), notify=changed)
+    #: Which stick, for the part "stick".
+    side = Property(str, _get("_side"), _set("_side"), notify=changed)
+
+    def _set_photos(self, value: bool) -> None:
+        if value != self._photos:
+            self._photos = value
+            self.figureChanged.emit()
+            self._refresh()
+
+    #: Whether to show the user's own photo where there is one.
+    photos = Property(bool, _get("_photos"), _set_photos, notify=figureChanged)
     color = Property(QColor, _get("_color"), _set("_color"), notify=changed)
     accent = Property(QColor, _get("_accent"), _set("_accent"), notify=changed)
 
@@ -769,7 +844,7 @@ class PadFigure(QQuickPaintedItem):
 
     @property
     def _layout(self) -> Layout:
-        return layout_of(self._figure)
+        return layout_of(self._figure, self._photos)
 
     def _scale(self) -> tuple[float, float, float]:
         """Pixels per millimetre and where the body's corner falls."""
@@ -806,6 +881,7 @@ class PadFigure(QQuickPaintedItem):
     controls = Property("QVariantList", lambda self: self._places(self._layout.controls), notify=changed)
     trackpads = Property("QVariantList", lambda self: self._places(self._layout.trackpads), notify=changed)
     sticks = Property("QVariantMap", _sticks, notify=changed)
+    pictured = Property(bool, lambda self: self._layout.photo is not None, notify=figureChanged)
     ratio = Property(
         float, lambda self: self._layout.width / (self._layout.height + self._layout.lift), notify=figureChanged
     )
@@ -818,6 +894,10 @@ class PadFigure(QQuickPaintedItem):
         if self._part == "stick":
             radius = min(self.width(), self.height()) / 2.3
             painter.translate(self.width() / 2, self.height() / 2)
+            if layout.photo is not None:
+                if self._side in layout.sticks:
+                    _photo_stick(Sketch(painter), layout, self._side, radius)
+                return
             painter.scale(radius / 10, radius / 10)
             Sketch(painter).stick(0, 0, 10, QColor(layout.stick_color))
             return
@@ -825,7 +905,13 @@ class PadFigure(QQuickPaintedItem):
         painter.translate(x, y)
         painter.scale(scale, scale)
         sketch = Sketch(painter)
-        if self._part == "shoulders":
+        if layout.photo is not None:
+            if self._part == "body":
+                _photo_body(sketch, layout)
+            else:
+                for name, place in layout.lights.items():
+                    _light(sketch, place, min(max(self._pressure.get(name, 0.0), 0.0), 1.0), self._accent)
+        elif self._part == "shoulders":
             draw_shoulders(sketch, layout, color, self._pressure, self._accent)
         else:
             draw_body(sketch, layout, color)
