@@ -1,0 +1,97 @@
+import functools
+import hashlib
+import http.server
+import threading
+
+import pytest
+
+from mobidiag import net
+
+DATA = bytes(range(256)) * 4000
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    """Serves DATA, honouring ranges."""
+
+    ranges: list[str] = []
+
+    def do_GET(self):
+        wanted = self.headers.get("Range")
+        self.ranges.append(wanted)
+        first = int(wanted[6:-1]) if wanted else 0
+        if first >= len(DATA):
+            self.send_response(416)
+            self.end_headers()
+            return
+        self.send_response(206 if wanted else 200)
+        self.send_header("Content-Length", str(len(DATA) - first))
+        self.end_headers()
+        self.wfile.write(DATA[first:])
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def server(monkeypatch, tmp_path):
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    Handler.ranges = []
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_port}/file"
+    httpd.shutdown()
+
+
+def test_download_reports_progress_and_checks_the_digest(server, tmp_path):
+    seen = []
+    digest = hashlib.sha256(DATA).hexdigest()
+    path = net.download(server, tmp_path / "a", ("sha256", digest), lambda done, total: seen.append((done, total)))
+    assert path.read_bytes() == DATA
+    assert seen[-1] == (len(DATA), len(DATA))
+
+
+def test_download_continues_a_partial_file(server, tmp_path):
+    (tmp_path / "a.part").write_bytes(DATA[:1000])
+    net.download(server, tmp_path / "a", ("sha256", hashlib.sha256(DATA).hexdigest()))
+    assert Handler.ranges == ["bytes=1000-"]
+
+
+def test_download_finishes_a_complete_partial_file(server, tmp_path):
+    (tmp_path / "a.part").write_bytes(DATA)
+    assert net.download(server, tmp_path / "a").read_bytes() == DATA
+
+
+def test_wrong_digest_deletes_the_file(server, tmp_path):
+    with pytest.raises(net.NetworkError, match="checksum"):
+        net.download(server, tmp_path / "a", ("sha256", "0" * 64))
+    assert list(tmp_path.glob("a*")) == []
+
+
+def test_stop_keeps_the_partial_file(server, tmp_path):
+    stop = threading.Event()
+    with pytest.raises(net.Cancelled):
+        net.download(server, tmp_path / "a", None, lambda done, total: stop.set(), stop)
+    assert 0 < (tmp_path / "a.part").stat().st_size < len(DATA)
+
+
+def test_json_falls_back_to_the_second_address_then_to_an_old_copy(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    working = {"https://b.example/x"}
+
+    class Response:
+        def json(self):
+            return {"ok": 1}
+
+    def get(url, **kwargs):
+        if url not in working:
+            raise net.NetworkError("down")
+        return Response()
+
+    monkeypatch.setattr(net, "_get", get)
+    fetch = functools.partial(net.get_json, ["https://a.example/x", "https://b.example/x"])
+    assert fetch(max_age=0) == {"ok": 1}
+    working.clear()
+    assert fetch(max_age=0) == {"ok": 1}
+    with pytest.raises(net.NetworkError):
+        net.get_json("https://a.example/other")

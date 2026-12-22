@@ -1,0 +1,131 @@
+"""Downloads: cached JSON and large files with resume and checksum."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from .paths import cache_dir
+
+USER_AGENT = f"mobidiag/{__version__}"
+TIMEOUT = 20
+CHUNK = 256 * 1024
+
+#: progress(bytes done, bytes in all or 0 when unknown)
+Progress = Callable[[int, int], None]
+
+
+class NetworkError(RuntimeError):
+    """A download failed; the message is meant for the user."""
+
+
+class Cancelled(Exception):
+    """The user stopped the operation."""
+
+
+def _get(url: str, **kwargs: Any) -> Any:
+    import requests
+
+    headers = {"User-Agent": USER_AGENT, **kwargs.pop("headers", {})}
+    host = url.split("/")[2]
+    try:
+        response = requests.get(url, headers=headers, timeout=TIMEOUT, **kwargs)
+    except requests.RequestException as exc:
+        raise NetworkError(f"Could not reach {host}. Check the connection.") from exc
+    if response.status_code not in (200, 206, 416):
+        raise NetworkError(f"{host} answered {response.status_code}.")
+    return response
+
+
+def get_json(urls: str | list[str], max_age: float = 3600) -> Any:
+    """Fetch JSON from the first address that answers, keeping it on disk for ``max_age`` seconds.
+
+    When no address answers, an older copy is better than nothing and is returned.
+    """
+    urls = [urls] if isinstance(urls, str) else urls
+    path = cache_dir() / "json" / (hashlib.sha256(urls[0].encode()).hexdigest() + ".json")
+    try:
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        age = time.time() - path.stat().st_mtime
+    except (OSError, ValueError):
+        cached, age = None, float("inf")
+    if cached is not None and 0 <= age < max_age:
+        return cached
+
+    problem: NetworkError | None = None
+    for url in urls:
+        try:
+            data = _get(url).json()
+        except NetworkError as exc:
+            problem = problem or exc
+            continue
+        except ValueError:
+            problem = problem or NetworkError(f"{url.split('/')[2]} sent something unexpected.")
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
+        temporary.write_text(json.dumps(data), encoding="utf-8")
+        temporary.replace(path)
+        return data
+    if cached is not None:
+        return cached
+    raise problem or NetworkError("No address to download from.")
+
+
+def file_digest(path: Path, algorithm: str, stop: threading.Event | None = None) -> str:
+    digest = hashlib.new(algorithm)
+    with path.open("rb") as file:
+        while chunk := file.read(1024 * 1024):
+            if stop is not None and stop.is_set():
+                raise Cancelled
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def download(
+    url: str,
+    target: Path,
+    checksum: tuple[str, str] | None = None,
+    progress: Progress | None = None,
+    stop: threading.Event | None = None,
+) -> Path:
+    """Download ``url`` to ``target``, continuing a partial download.
+
+    :param checksum: algorithm and expected hex digest. A file that does not match is deleted.
+    """
+    import requests
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    part = target.with_name(target.name + ".part")
+    done = part.stat().st_size if part.exists() else 0
+    response = _get(url, stream=True, headers={"Range": f"bytes={done}-"} if done else {})
+    with response:
+        if response.status_code != 416:  # 416: nothing left to fetch
+            if response.status_code == 200:
+                done = 0  # the server ignored the range and starts over
+            total = done + int(response.headers.get("content-length") or 0)
+            try:
+                with part.open("ab" if done else "wb") as file:
+                    for chunk in response.iter_content(CHUNK):
+                        if stop is not None and stop.is_set():
+                            raise Cancelled
+                        file.write(chunk)
+                        done += len(chunk)
+                        if progress is not None:
+                            progress(done, total)
+            except requests.RequestException as exc:
+                raise NetworkError("The download was interrupted. Start it again to continue.") from exc
+    if checksum is not None:
+        algorithm, expected = checksum
+        if file_digest(part, algorithm, stop) != expected.lower():
+            part.unlink()
+            raise NetworkError(f"{target.name} does not match its published checksum and was deleted.")
+    part.replace(target)
+    return target
