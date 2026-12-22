@@ -6,7 +6,7 @@ import pytest
 
 from mobidiag.models import PowerState
 from mobidiag.net import Cancelled
-from mobidiag.tools import ToolError, apps, live, logs, media
+from mobidiag.tools import ToolError, apps, backup, live, logs, media
 
 
 def test_android_apps():
@@ -173,3 +173,86 @@ def test_touches_and_buttons():
     ]
     events = [event for event in map(reader.feed, lines) if event]
     assert events == [("touch", (0.5, 0.25, 1)), ("button", ("Volume up", True))]
+
+
+# --- backup ---
+
+
+class FakeBackup:
+    """Stands in for the backup service of pymobiledevice3."""
+
+    error: Exception | None = None
+
+    def __init__(self, lockdown):
+        pass
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
+        pass
+
+    async def backup(self, full, folder, report):
+        import asyncio
+
+        assert full is False
+        report(0)
+        if self.error is not None:
+            raise self.error
+        for percent in (40.0, 100.0, None):
+            report(percent)
+            await asyncio.sleep(0)
+        if self.wait:
+            await asyncio.sleep(30)
+
+    wait = False
+
+
+@pytest.fixture
+def fake_backup(monkeypatch):
+    import asyncio
+
+    from pymobiledevice3.services import mobilebackup2
+
+    monkeypatch.setattr(mobilebackup2, "Mobilebackup2Service", FakeBackup)
+    monkeypatch.setattr(backup, "run_ios", lambda udid, act: asyncio.run(act(None)))
+    return monkeypatch
+
+
+def test_backup_reports_progress_and_its_place(fake_backup, tmp_path):
+    seen = []
+    assert backup.backup_ios("udid", tmp_path / "b", seen.append, threading.Event()) == tmp_path / "b" / "udid"
+    assert seen == [0, 0.4, 1]
+
+
+def test_backup_can_be_stopped(fake_backup, tmp_path):
+    fake_backup.setattr(FakeBackup, "wait", True)
+    stop = threading.Event()
+    with pytest.raises(Cancelled):
+        backup.backup_ios("udid", tmp_path, lambda done: stop.set(), stop)
+
+
+def test_backup_without_room_says_so(fake_backup, tmp_path):
+    from pymobiledevice3.exceptions import NotEnoughDiskSpaceError
+
+    fake_backup.setattr(FakeBackup, "error", NotEnoughDiskSpaceError("long technical text"))
+    with pytest.raises(ToolError, match="enough free space"):
+        backup.backup_ios("udid", tmp_path, lambda done: None, threading.Event())
+
+
+def test_only_a_finished_backup_has_a_date(tmp_path):
+    import plistlib
+
+    assert backup.last_backup(tmp_path, "udid") is None
+    place = tmp_path / "udid"
+    place.mkdir()
+    date = datetime.datetime(2026, 12, 20, 10, 30)
+    status = {"BackupState": "new", "SnapshotState": "finished", "Date": date}
+    (place / "Status.plist").write_bytes(plistlib.dumps(status))
+    (place / "Manifest.plist").touch()  # how an interrupted first backup is left
+    assert backup.last_backup(tmp_path, "udid") is None
+    (place / "Manifest.plist").write_bytes(b"x")
+    (place / "Manifest.db").write_bytes(b"x")
+    assert backup.last_backup(tmp_path, "udid") == date.replace(tzinfo=datetime.timezone.utc)
+    (place / "Status.plist").write_bytes(b"broken")
+    assert backup.last_backup(tmp_path, "udid") is None

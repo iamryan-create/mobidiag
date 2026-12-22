@@ -152,10 +152,11 @@ def plan_restore(report: DeviceReport, ipsw: IpswInfo, signed: bool | None, eras
         plan.warnings.append("The device is not charging. Use a port that charges it.")
     if erase:
         plan.warnings.append(
-            "Everything on the device is deleted. Turn off Find My first, or Activation Lock will ask for "
-            "the password of the Apple Account it is signed in to."
+            "Everything on the device is deleted: back up what you want to keep. Turn off Find My first, or "
+            "Activation Lock will ask for the password of the Apple Account it is signed in to."
         )
-    plan.warnings.append("Make a backup first. A failed update can leave the device in need of a full erase.")
+    else:
+        plan.warnings.append("Make a backup first. A failed update can leave the device in need of a full erase.")
     return plan
 
 
