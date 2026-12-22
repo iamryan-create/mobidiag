@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
-from .net import NetworkError, get_json
+from .net import ConnectionLost, NetworkError, get_json
 
 #: The API is a static site: the branch it is published from serves as a second address.
 BASES = (
@@ -24,6 +24,17 @@ FALLBACK_BUILDS = 14
 
 def _fetch(path: str, max_age: float) -> Any:
     return get_json([base + quote(path, safe="/,;") for base in BASES], max_age)
+
+
+def device_facts(product_type: str) -> dict[str, Any]:
+    """What AppleDB says about a model; empty when it does not know it."""
+    try:
+        data = _fetch(f"device/{product_type}.json", 30 * DAY)
+    except NetworkError as exc:
+        if isinstance(exc, ConnectionLost):
+            raise
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 @dataclass

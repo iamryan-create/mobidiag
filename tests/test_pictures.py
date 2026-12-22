@@ -1,0 +1,125 @@
+"""Photos of phones and pictures of systems, with a pretend AppleDB."""
+
+import struct
+from pathlib import Path
+
+import pytest
+
+from mobidiag import appledb, pictures
+from mobidiag.models import DeviceReport
+from mobidiag.net import ConnectionLost, NetworkError
+
+DEVICES = {
+    "device/iPhone13,3.json": {"imageKey": "iPhone13,3"},
+    "device/iPhone10,6.json": {"imageKey": "iPhone10,3"},
+    "device/iPhone3,1.json": {"imageKey": "iPhone3,1"},
+}
+INDEX = {
+    "main": [
+        {"key": "iPhone13,3", "index": [{"id": "Gold"}, {"id": "Pacific Blue"}]},
+        {"key": "iPhone10,3", "index": [{"id": "Silver"}, {"id": "Space Gray"}]},
+        {"key": "iPhone3,1", "index": [{"id": 0}]},
+    ],
+    "logos": [
+        {"key": "ios18", "index": [{"id": 0}]},
+        {"key": "ios15", "index": [{"id": 0}]},
+        {"key": "ipados18", "index": [{"id": 0}]},
+    ],
+}
+
+
+@pytest.fixture
+def fetched(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    asked: list[str] = []
+
+    def fetch(path, max_age):
+        if path not in DEVICES:
+            raise NetworkError("answered 404")
+        return DEVICES[path]
+
+    def download(url, target):
+        asked.append(url)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"picture")
+        return target
+
+    monkeypatch.setattr(appledb, "_fetch", fetch)
+    monkeypatch.setattr(pictures, "get_json", lambda url, age: INDEX[Path(url).stem])
+    monkeypatch.setattr(pictures, "download", download)
+    return asked
+
+
+def iphone(product_type):
+    return DeviceReport("ios", "x", product_type=product_type, model=product_type)
+
+
+def test_an_iphone_is_shown_in_its_colour(fetched):
+    picture = pictures.picture_of(iphone("iPhone13,3"), "#304b55")
+    assert picture.path.read_bytes() == b"picture"
+    assert "Apple" in picture.credit
+    assert fetched == ["https://img.appledb.dev/device@main/iPhone13,3/Pacific%20Blue.webp"]
+    assert pictures.picture_of(iphone("iPhone13,3"), "#304B55") == picture
+    assert len(fetched) == 1, "it is downloaded once"
+
+
+def test_models_for_other_countries_share_a_picture(fetched):
+    pictures.picture_of(iphone("iPhone10,6"), "")
+    assert fetched == ["https://img.appledb.dev/device@main/iPhone10,3/Silver.webp"]
+
+
+def test_a_model_with_one_picture_shows_it_for_every_colour(fetched):
+    pictures.picture_of(iphone("iPhone3,1"), "#ffffff")
+    assert fetched == ["https://img.appledb.dev/device@main/iPhone3,1/0.webp"]
+
+
+def test_an_unknown_model_has_no_picture(fetched):
+    assert pictures.picture_of(iphone("iPhone99,1")) is None
+    assert pictures.picture_of(DeviceReport("ios", "x")) is None
+    assert pictures.picture_of(DeviceReport("android", "x", model="2510EPC8BG")) is None
+    assert not fetched
+
+
+def test_without_a_connection_the_failure_is_told_apart(monkeypatch):
+    def lost(path, max_age):
+        raise ConnectionLost("Could not reach it")
+
+    monkeypatch.setattr(appledb, "_fetch", lost)
+    with pytest.raises(NetworkError):
+        pictures.picture_of(iphone("iPhone13,3"))
+
+
+@pytest.mark.parametrize("model", ["Pixel 9 Pro XL", "Pixel 4a (5G)", "Pixel 8a", "Pixel"])
+def test_pixels_have_a_frame_here(fetched, model):
+    picture = pictures.picture_of(DeviceReport("android", "x", manufacturer="Google", model=model))
+    x, y, width, height = picture.screen
+    assert 0 < x < x + width < 1
+    assert 0 < y < y + height < 1
+    assert not fetched, "nothing is asked of anyone"
+
+
+def test_every_frame_is_there():
+    for name in pictures._frames():
+        data = (Path(str(pictures.ART)) / f"{name}.webp").read_bytes()
+        assert data[:4] == b"RIFF"
+        assert struct.unpack("<I", data[4:8])[0] == len(data) - 8
+
+
+@pytest.mark.parametrize(
+    ("product_type", "version", "key"),
+    [
+        ("iPhone13,3", "iOS 26.1", "ios26"),
+        ("iPhone3,1", "7.1.2", "ios7"),
+        ("iPad13,4", "18.2", "ipados18"),
+        ("iPad13,4", "iPadOS 15.1", "ios15"),
+        ("iPhone13,3", "", ""),
+    ],
+)
+def test_the_name_of_a_system_picture(product_type, version, key):
+    assert pictures.system_key(product_type, version) == key
+
+
+def test_each_major_version_is_downloaded_once(fetched):
+    found = pictures.system_pictures("iPhone13,3", ["18.2", "18.1", "15.8", "99.0"])
+    assert sorted(found) == ["15", "18"]
+    assert len(fetched) == 2
