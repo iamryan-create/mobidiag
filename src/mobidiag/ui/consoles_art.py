@@ -9,10 +9,12 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Property, QPointF, QRectF, Signal
-from PySide6.QtGui import QColor, QPainterPath, QTransform
+from PySide6.QtGui import QColor, QImage, QPainterPath, QTransform
 from PySide6.QtQuick import QQuickPaintedItem
 
 from ..gaming.models import MODELS, Model
+from ..pictures import Picture, console_picture
+from .figure import paint_smooth
 from .pads_art import LAYOUTS, Control, Layout, faces, joycon, pad
 from .sketch import BLACK, INK, NOTHING, Sketch, corners, mirrored, polygon, shade
 
@@ -720,6 +722,22 @@ def draw(s: Sketch, model: Model, finish: str = "") -> None:
     DRAWINGS[model.id](s, model, *_pair_of(finish or model.colors[0][1]))
 
 
+def _trimmed(image: QImage) -> QImage:
+    """Without the transparent margins, so that every console is as large as its place allows."""
+    if image.isNull() or not image.hasAlphaChannel():
+        return image
+    alpha = image.convertToFormat(QImage.Format.Format_Alpha8)
+    data, stride, width = bytes(alpha.constBits()), alpha.bytesPerLine(), alpha.width()
+    left, right, rows = width, 0, []
+    for y in range(alpha.height()):
+        row = data[y * stride : y * stride + width]
+        if row.strip(b"\0"):
+            rows.append(y)
+            left = min(left, width - len(row.lstrip(b"\0")))
+            right = max(right, len(row.rstrip(b"\0")))
+    return image.copy(left, rows[0], right - left, rows[-1] - rows[0] + 1) if rows else image
+
+
 class ConsoleFigure(QQuickPaintedItem):
     changed = Signal()
 
@@ -727,6 +745,9 @@ class ConsoleFigure(QQuickPaintedItem):
         super().__init__(parent)
         self._model, self._finish = "", ""
         self._fit = 0.0
+        self._photos = True
+        self._revision = 0
+        self._shown, self._photo = "", QImage()
         self.setAntialiasing(True)
 
     def _put(self, name: str, value) -> None:
@@ -741,11 +762,28 @@ class ConsoleFigure(QQuickPaintedItem):
     #: Millimetres the item's height stands for, to compare models at the same scale; 0 fills the item.
     span = Property(float, lambda self: self._fit, lambda self, v: self._put("_fit", v), notify=changed)
 
+    #: Whether to show a photo where there is one, instead of the drawing.
+    photos = Property(bool, lambda self: self._photos, lambda self, v: self._put("_photos", v), notify=changed)
+
+    def _picture(self) -> Picture | None:
+        return console_picture(self._model) if self._photos else None
+
+    #: Goes up when a photo has been downloaded.
+    revision = Property(int, lambda self: self._revision, lambda self, v: self._put("_revision", v), notify=changed)
+    pictured = Property(bool, lambda self: self._picture() is not None, notify=changed)
+    credit = Property(str, lambda self: picture.credit if (picture := self._picture()) else "", notify=changed)
+
     def paint(self, painter) -> None:
         model = MODELS.get(self._model)
         if model is None or self.width() <= 0 or self.height() <= 0:
             return
         painter.setRenderHint(painter.RenderHint.Antialiasing)
+        if (picture := self._picture()) is not None:
+            if self._shown != self._model:
+                self._shown, self._photo = self._model, _trimmed(QImage(str(picture.path)))
+            if not self._photo.isNull():
+                self._paint_photo(painter, model)
+                return
         painter.setPen(NOTHING)
         w, h = canvas(model)
         margin = 0.012 * max(w, h)
@@ -755,6 +793,19 @@ class ConsoleFigure(QQuickPaintedItem):
         painter.translate((self.width() - w * scale) / 2, (self.height() - h * scale) / 2)
         painter.scale(scale, scale)
         draw(Sketch(painter), model, self._finish)
+
+    def _paint_photo(self, painter, model: Model) -> None:
+        image = self._photo
+        scale = min(self.width() / image.width(), self.height() / image.height())
+        if self._fit > 0:  # as wide as the drawing would be, next to others at the same scale
+            scale = min(scale, canvas(model)[0] * self.height() / self._fit / image.width())
+        w, h = image.width() * scale, image.height() * scale
+        place = QRectF((self.width() - w) / 2, (self.height() - h) / 2, w, h)
+        if not image.hasAlphaChannel():  # with what is behind the console
+            card = QPainterPath()
+            card.addRoundedRect(place, 10, 10)
+            painter.setClipPath(card)
+        paint_smooth(painter, place, image)
 
 
 __all__ = ["BLACK", "DRAWINGS", "ConsoleFigure", "canvas", "draw"]

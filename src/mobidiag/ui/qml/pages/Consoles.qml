@@ -80,7 +80,8 @@ Item {
                 id: picture
                 width: Math.min(200, head.width * 0.3)
                 height: 164
-                ConsoleFigure { anchors.fill: parent; model: card.console_.model || ""; finish: card.console_.finish || ""; opacity: card.console_.known ? 1 : 0.55 }
+                ConsoleFigure { id: shown; width: parent.width; height: parent.height - (credit.visible ? 20 : 0); model: card.console_.model || ""; finish: card.console_.finish || ""; photos: app.prefs.photos; revision: root.page.photos; opacity: card.console_.known ? 1 : pictured ? 0.85 : 0.55 }
+                Label { id: credit; visible: text; text: shown.credit; width: parent.width; anchors.bottom: parent.bottom; horizontalAlignment: Text.AlignHCenter; color: Theme.ink3; font.pixelSize: Theme.tiny; elide: Text.ElideRight }
             }
             Column {
                 width: parent.width - picture.width - head.spacing
@@ -106,9 +107,9 @@ Item {
                         onClicked: picker.show(card.console_.key)
                     }
                     Button { visible: card.console_.private.length > 0; text: card.secrets ? "Hide identifiers" : "Show identifiers"; onClicked: card.secrets = !card.secrets }
-                    // The finishes it was sold in.
+                    // The finishes it was sold in, for the drawing: a photo has the colour it has.
                     Row {
-                        visible: card.console_.known && card.console_.finishes.length > 1
+                        visible: !shown.pictured && card.console_.known && card.console_.finishes.length > 1
                         height: 36
                         spacing: 4
                         Repeater {
@@ -348,7 +349,7 @@ Item {
                                     required property var modelData
                                     width: Math.min(118, (models.width - 5 * models.spacing) / 6)
                                     spacing: 8
-                                    ConsoleFigure { width: parent.width; height: 74; model: kind.modelData.id }
+                                    ConsoleFigure { width: parent.width; height: 74; model: kind.modelData.id; photos: app.prefs.photos; revision: root.page.photos }
                                     Label {
                                         width: parent.width
                                         text: kind.modelData.name
@@ -400,7 +401,7 @@ Item {
                         color: option.hovered ? Theme.hover : Theme.well
                         border { width: option.chosen ? 2 : 1; color: option.chosen ? Theme.accent : Theme.hairline }
                     }
-                    ConsoleFigure { id: drawn; x: 10; y: 10; width: parent.width - 20; height: 98; model: option.modelData.id; span: options.span(width / height) }
+                    ConsoleFigure { id: drawn; x: 10; y: 10; width: parent.width - 20; height: 98; model: option.modelData.id; photos: app.prefs.photos; revision: root.page.photos; span: options.span(width / height) }
                     Label {
                         anchors { left: parent.left; right: parent.right; margins: 8; bottom: parent.bottom; bottomMargin: 8 }
                         height: 36

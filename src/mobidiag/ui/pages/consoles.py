@@ -10,8 +10,8 @@ from ...gaming.deck import HandheldReport
 from ...gaming.models import FAMILIES, MODELS, Console, in_family
 from ...ringtones import clean_title
 from ...tools.media import CopyResult
-from ..viewmodel import gb
 from ..consoles_art import canvas
+from ..viewmodel import gb
 from . import Page
 
 #: What each family lets a computer do, and what to do first. Shown when nothing is connected.
@@ -75,6 +75,9 @@ class ConsolesPage(Page):
         self._connect_error = ""
         self._results: dict[str, str] = {}
         self._seen: object = None
+        self._photos = 0
+        self._photos_asked = False
+        backend.prefs.changed.connect(self._fetch_photos)
         self._timer = QTimer(self, interval=2000)
         self._timer.timeout.connect(self._check)
 
@@ -87,11 +90,31 @@ class ConsolesPage(Page):
         if value:
             if not self._looked:
                 self.look()
+            self._fetch_photos()
             self._timer.start()
         else:
             self._timer.stop()
 
     active = Property(bool, lambda self: self._active, set_active)
+
+    def _fetch_photos(self) -> None:
+        """Once, and only for who opens this page: the drawings are shown until a photo is there."""
+        if not self._active or self._photos_asked or not self.backend.prefs.photos:
+            return
+        self._photos_asked = True
+
+        def one_more(_) -> None:
+            self._photos += 1
+            self.changed.emit()
+
+        self.jobs.start(
+            lambda job: self.services.fetch_console_pictures(job.stop, lambda: job.emitted.emit(None)),
+            failed=lambda text: None,
+            emitted=one_more,
+        )
+
+    #: How many photos have been downloaded since the app was opened.
+    photos = Property(int, lambda self: self._photos, notify=changed)
 
     def _run(self, name: str, work, done, failed=None) -> None:
         if name in self._jobs_running:

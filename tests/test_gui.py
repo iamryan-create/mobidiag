@@ -49,9 +49,10 @@ def until(condition, seconds=8.0):
 def services():
     made = DemoServices()
     made.pace = 0
-    # Nothing here may reach AppleDB.
+    # Nothing here may reach AppleDB or Wikimedia Commons.
     made.picture = lambda report, color: None
     made.system_pictures = lambda product_type, versions: {}
+    made.fetch_console_pictures = lambda stop, found: None
     return made
 
 

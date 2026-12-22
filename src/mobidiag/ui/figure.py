@@ -50,6 +50,15 @@ def shade(color: QColor, factor: float) -> QColor:
     return QColor.fromRgbF(color.redF() * factor, color.greenF() * factor, color.blueF() * factor)
 
 
+def paint_smooth(painter: QPainter, rect: QRectF, image: QImage) -> None:
+    """Draw a photo, also much smaller than it is, without jagged edges."""
+    height = round(rect.height() * painter.worldTransform().m22() * painter.device().devicePixelRatioF())
+    if 0 < height < image.height():
+        image = image.scaledToHeight(height, Qt.TransformationMode.SmoothTransformation)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    painter.drawImage(rect, image)
+
+
 def wallpaper(p: QPainter, screen: QRectF, radius: float, color: QColor) -> None:
     """Something to show on a screen: soft light in the colours of the device, like the window behind it."""
     base = color if color.hslSaturationF() > 0.12 else QColor("#2f6f73")
@@ -527,14 +536,8 @@ class PhoneFigure(QQuickPaintedItem):
             artist.back() if self._back else artist.front()
 
     def _paint_photo(self, painter: QPainter) -> None:
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         rect = self._photo_rect()
         if self._photo.screen:
             screen = self._screen_rect()
             wallpaper(painter, screen, screen.width() * 0.05, self._color)
-        image = self._image
-        height = round(rect.height() * painter.worldTransform().m22() * painter.device().devicePixelRatioF())
-        if 0 < height < image.height():
-            # Drawing it much smaller in one step would leave jagged edges.
-            image = image.scaledToHeight(height, Qt.TransformationMode.SmoothTransformation)
-        painter.drawImage(rect, image)
+        paint_smooth(painter, rect, self._image)

@@ -35,6 +35,9 @@ class Services:
     def picture(self, report: DeviceReport, color: str) -> pictures.Picture | None:
         return pictures.picture_of(report, color)
 
+    def fetch_console_pictures(self, stop, found) -> None:
+        pictures.fetch_console_pictures(list(pictures.console_credits()), stop, found)
+
     def system_pictures(self, product_type: str, versions: list[str]) -> dict[str, Path]:
         return pictures.system_pictures(product_type, versions)
 

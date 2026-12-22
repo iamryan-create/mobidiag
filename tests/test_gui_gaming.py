@@ -44,7 +44,7 @@ def test_every_console_has_its_own_drawing(qt):  # noqa: F811
     for name, model in MODELS.items():
         for _, finish in model.colors:
             item = consoles_art.ConsoleFigure()
-            item.model, item.finish = name, finish
+            item.model, item.finish, item.photos = name, finish, False
             image = picture(item)
             assert covered(image) > 0.05, name
             seen.setdefault(name, []).append(bytes(image.constBits()))
@@ -65,6 +65,40 @@ def test_models_are_compared_at_the_same_scale(qt):  # noqa: F811
 
     ratio = width_of("switch") / width_of("switch-lite")
     assert ratio == pytest.approx(MODELS["switch"].size_mm[0] / MODELS["switch-lite"].size_mm[0], rel=0.04)
+
+
+def test_a_console_is_shown_in_a_photo_or_drawn(qt, tmp_path, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    figure = consoles_art.ConsoleFigure()
+    figure.model = "ps5"
+    photo = picture(figure)
+    assert figure.pictured and "Howardcorn33" in figure.credit and covered(photo) > 0.1
+    figure.photos = False
+    assert not figure.pictured and figure.credit == "" and picture(figure) != photo
+    # One that is not on this computer is drawn until it is there.
+    figure.photos, figure.model = True, "ps4-pro"
+    drawing = picture(figure)
+    assert not figure.pictured and covered(drawing) > 0.1
+    image = QImage(500, 250, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    with_margins = QPainter(image)
+    with_margins.fillRect(200, 100, 100, 50, Qt.GlobalColor.red)
+    with_margins.end()
+    (tmp_path / "mobidiag/pictures").mkdir(parents=True)
+    image.save(str(tmp_path / "mobidiag/pictures/commons-Sony-PlayStation4-Pro-Console-FL.png"))
+    figure.revision = 1
+    assert figure.pictured and "Evan Amos" in figure.credit
+    assert covered(picture(figure, 200, 100)) > 0.95  # the margins are not shown
+
+
+def test_every_photo_names_its_author_and_licence(qt):  # noqa: F811
+    from mobidiag import pictures
+
+    for model, photo in pictures.console_credits().items():
+        assert model in MODELS and photo["author"] and photo["source"]
+        assert re.match(r"public domain|CC0|CC BY(-SA)? \d\.\d$", photo["licence"])
+        if photo["file"]:
+            assert not QImage(str(pictures.CONSOLES / photo["file"])).isNull()
 
 
 def test_the_guide_shows_every_family_but_the_handheld_pcs():
@@ -280,6 +314,26 @@ def test_a_steam_deck_is_read_and_removed(consoles, backend, services):  # noqa:
     assert "s3cret-word" not in open(backend.settings.fileName()).read()
     consoles.forgetHandheld()
     assert not consoles.connected and len(consoles.consoles) == 5
+
+
+def test_photos_are_fetched_once_for_who_opens_the_page(backend, services):  # noqa: F811
+    asked = []
+
+    def fetch(stop, found):
+        asked.append(1)
+        found()
+        found()
+
+    services.fetch_console_pictures = fetch
+    page = backend.consoles
+    backend.prefs.photos = False
+    page.active = True
+    assert asked == [] and page.photos == 0
+    backend.prefs.photos = True
+    until(lambda: page.photos == 2)
+    page.active = False
+    page.active = True
+    assert asked == [1]
 
 
 def test_the_network_is_asked_only_once_by_itself(consoles, services):  # noqa: F811
