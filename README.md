@@ -69,7 +69,8 @@ second to make it a controller. The trackpads are shown too.
 PlayStation 5, Slim, Digital and Pro, PlayStation 4, Slim and Pro, every Xbox since the One, every Switch, 3DS and
 PSP, and the LCD and OLED Steam Deck are shown in a photo, or in a drawing until the photo is there. The Switch and
 the Steam Deck tell which one they are; for the others the model is chosen once from the pictures, because they do
-not say it.
+not say it. A photo of your own is shown instead when it is in `~/.local/share/mobidiag/consoles` with the name of the
+model, such as `ps5-slim.png` (the names are in [models.py](src/mobidiag/gaming/models.py)).
 
 A Switch, a PlayStation 4 or 5 and an Xbox do not offer their saves to a computer, so mobidiag cannot copy them.
 Saves copied from a 3DS card are encrypted and work only on the console they came from. mobidiag does not install

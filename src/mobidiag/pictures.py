@@ -22,7 +22,7 @@ from urllib.parse import quote
 from .appledb import device_facts
 from .models import DeviceReport
 from .net import NetworkError, download, get_json
-from .paths import cache_dir
+from .paths import cache_dir, data_dir
 from .shapes import colors_for
 
 IMAGES = "https://img.appledb.dev/"
@@ -96,8 +96,16 @@ def _console_file(photo: dict[str, str]) -> Path:
     return cache_dir() / "pictures" / re.sub(r"[^\w.,()-]+", "_", f"commons-{photo['source']}")
 
 
+def _own_console_photo(model: str) -> Path | None:
+    """A photo that the user put in ``~/.local/share/mobidiag/consoles``, named after the model."""
+    paths = (data_dir() / "consoles" / f"{model}{ending}" for ending in (".png", ".webp", ".jpg"))
+    return next((path for path in paths if path.is_file()), None)
+
+
 def console_picture(model: str) -> Picture | None:
-    """The photo of a console from the catalogue, if it is on this computer."""
+    """The photo of a console from the catalogue, if it is on this computer. The user's own comes first."""
+    if (own := _own_console_photo(model)) is not None:
+        return Picture(own, "")
     photo = console_credits().get(model)
     if photo is None or not (path := _console_file(photo)).exists():
         return None
@@ -111,7 +119,7 @@ def fetch_console_pictures(models: list[str], stop: threading.Event, found: Call
     """
     for model in models:
         photo = console_credits().get(model)
-        if photo is None or stop.is_set() or (path := _console_file(photo)).exists():
+        if photo is None or stop.is_set() or _own_console_photo(model) or (path := _console_file(photo)).exists():
             continue
         download(f"{COMMONS}{quote(photo['source'])}?width={COMMONS_WIDTH}", path, stop=stop)
         found()

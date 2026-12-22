@@ -128,6 +128,7 @@ def test_each_major_version_is_downloaded_once(fetched):
 
 def test_photos_of_consoles_come_from_wikimedia_one_at_a_time(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     monkeypatch.setattr(pictures, "COMMONS_PAUSE", 0)
     asked: list[str] = []
 
@@ -154,6 +155,21 @@ def test_photos_of_consoles_come_from_wikimedia_one_at_a_time(monkeypatch, tmp_p
     assert seen == [1]
     picture = pictures.console_picture("deck-lcd")
     assert picture.path.read_bytes() == b"photo" and "CC BY-SA 4.0" in picture.credit
+
+
+def test_a_photo_of_the_user_comes_first(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setattr(pictures, "download", lambda *args, **kwargs: pytest.fail("nothing to download"))
+    folder = tmp_path / "data/mobidiag/consoles"
+    folder.mkdir(parents=True)
+    for name in ("ps5.jpg", "ps5-pro.png", "psp-street.webp"):
+        (folder / name).write_bytes(b"mine")
+    # Also in place of one in the package, and for a model that has none.
+    for model in ("ps5", "ps5-pro", "psp-street"):
+        picture = pictures.console_picture(model)
+        assert picture.path.read_bytes() == b"mine" and picture.credit == ""
+    pictures.fetch_console_pictures(["ps5-pro"], threading.Event(), lambda: None)
 
 
 def test_only_wikimedia_is_given_the_address_of_the_project(monkeypatch):
