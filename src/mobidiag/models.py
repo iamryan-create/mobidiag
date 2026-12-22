@@ -71,6 +71,12 @@ class Battery:
         return round(self.nominal_capacity_mah * 100 / self.design_capacity_mah, 1)
 
     @property
+    def health_percent(self) -> float | None:
+        """The figure to judge the battery by: the smoothed one where there is one, since the raw
+        one moves by a few points with temperature and charge."""
+        return self.capacity_percent if self.nominal_percent is None else self.nominal_percent
+
+    @property
     def power_w(self) -> float | None:
         """Power flowing into (positive) or out of the battery, in watts."""
         if self.voltage_mv is None or self.current_ma is None:
