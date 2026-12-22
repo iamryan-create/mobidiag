@@ -32,6 +32,7 @@ Item {
             anchors.fill: parent
             shape: app.shape
             color: app.bodyColor
+            photo: app.photo
             android: root.device.platform === "android"
             Item {
                 x: front.screenRect.x
@@ -39,7 +40,14 @@ Item {
                 width: front.screenRect.width
                 height: front.screenRect.height
                 visible: !!root.device.battery && root.device.battery.level >= 0
+                Rectangle {
+                    visible: front.wallpapered
+                    anchors { fill: charge; leftMargin: -14; rightMargin: -14; topMargin: -4; bottomMargin: -8 }
+                    radius: 18
+                    color: Qt.rgba(0, 0, 0, 0.42)
+                }
                 Column {
+                    id: charge
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: parent.height * 0.17
                     spacing: 0

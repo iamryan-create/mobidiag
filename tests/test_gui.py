@@ -49,6 +49,9 @@ def until(condition, seconds=8.0):
 def services():
     made = DemoServices()
     made.pace = 0
+    # Nothing here may reach AppleDB.
+    made.picture = lambda report, color: None
+    made.system_pictures = lambda product_type, versions: {}
     return made
 
 
@@ -463,3 +466,75 @@ def test_text_stays_readable_whatever_the_colour_of_the_phone(window, backend, t
         for light in lights:
             high, low = max(ink, light), min(ink, light)
             assert (high + 0.05) / (low + 0.05) > 4.5, value
+
+
+@pytest.fixture
+def photo(tmp_path):
+    from PySide6.QtGui import QColor, QImage
+
+    from mobidiag.pictures import Picture
+
+    path = tmp_path / "photo.png"
+    image = QImage(174, 352, QImage.Format.Format_ARGB32)
+    image.fill(QColor("#ff00ff"))
+    image.save(str(path))
+    return Picture(path, "Picture: someone")
+
+
+def test_a_photo_takes_the_place_of_the_drawing(backend, services, photo):
+    asked = []
+    services.picture = lambda report, color: (asked.append((report.model, color)), photo)[1]
+    backend.refresh()
+    until(lambda: backend.photo is not None)
+    assert backend.photo == photo
+    assert backend.photoCredit == "Picture: someone"
+    assert next(d for d in backend.devices if d["key"] == backend.selected)["photo"] == photo
+    until(lambda: len(asked) == 2)  # the Xiaomi one as well
+    backend.refresh()
+    until(lambda: not backend.loading)
+    assert backend.photo == photo
+    assert len(asked) == 2, "the same photo is not asked for twice"
+
+    backend.pickColor("#fcefd9")
+    until(lambda: backend.photo is not None)
+    assert ("iPhone 12 Pro", "#fcefd9") in asked
+
+    backend.prefs.photos = False
+    assert backend.photo is None
+    assert backend.photoCredit == ""
+
+
+def test_the_figure_paints_the_photo_and_survives_a_broken_one(qt, photo, tmp_path):
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    from mobidiag.pictures import Picture
+    from mobidiag.shapes import shape_for
+    from mobidiag.ui.figure import PhoneFigure
+
+    def centre(figure):
+        image = QImage(200, 400, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        painter = QPainter(image)
+        figure.paint(painter)
+        painter.end()
+        return image.pixelColor(100, 200)
+
+    figure = PhoneFigure()
+    figure.setWidth(200)
+    figure.setHeight(400)
+    figure.shape = shape_for(iphone())
+    figure.photo = photo
+    assert centre(figure) == QColor("#ff00ff")
+    assert figure.bodyRect.width() / figure.bodyRect.height() == pytest.approx(174 / 352)
+    figure.photo = Picture(tmp_path / "missing.webp", "")
+    assert figure.photo is None
+    assert centre(figure) != QColor("#ff00ff")
+
+
+def test_the_firmware_page_shows_the_picture_of_each_version(backend, services, photo):
+    asked = []
+    services.system_pictures = lambda product, versions: (asked.append(versions), {"27": photo.path})[1]
+    backend.firmware.open()
+    until(lambda: backend.firmware.pictures and len(asked) == 2)
+    assert backend.firmware.pictures["27"] == QUrl.fromLocalFile(str(photo.path))
+    assert asked[0] == ["iOS 27.2.1"]

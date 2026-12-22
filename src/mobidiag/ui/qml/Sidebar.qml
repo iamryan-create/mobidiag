@@ -75,6 +75,7 @@ GlassBar {
                         anchors.verticalCenter: parent.verticalCenter
                         shape: entry.modelData.shape
                         color: entry.modelData.color
+                        photo: entry.modelData.photo
                         android: entry.modelData.platform === "android"
                     }
                     Icon {

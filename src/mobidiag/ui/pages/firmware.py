@@ -26,6 +26,7 @@ class FirmwarePage(Page):
         self._jailbreaks: list = []
         self._jailbreak_state = "loading"
         self._loaded_for = ""
+        self._pictures: dict[str, Path] = {}
         self._file: firmware.IpswInfo | None = None
         self._restoring = False
         self._step = ""
@@ -52,7 +53,7 @@ class FirmwarePage(Page):
         return None
 
     def device_changed(self) -> None:
-        self._firmwares, self._jailbreaks, self._error = [], [], ""
+        self._firmwares, self._jailbreaks, self._error, self._pictures = [], [], "", {}
         self._loading, self._jailbreak_state, self._loaded_for = False, "loading", ""
         if not self._restoring:
             self._file = None
@@ -72,10 +73,24 @@ class FirmwarePage(Page):
         def current() -> bool:
             return self._loaded_for == report.address
 
+        def got_pictures(found: dict[str, Path]) -> None:
+            if current():
+                self._pictures = {**self._pictures, **found}
+                self.changed.emit()
+
+        def get_pictures(versions: list[str]) -> None:
+            if versions and self.backend.prefs.photos:
+                ask = lambda job: self.services.system_pictures(product, versions)  # noqa: E731
+                self.jobs.start(ask, got_pictures, lambda text: None)
+
+        if report.os_version:
+            get_pictures([report.os_version])
+
         def got_firmwares(result) -> None:
             if current():
                 (self._firmwares, self._complete), self._loading = result, False
                 self.changed.emit()
+                get_pictures([entry["version"] for entry in self._versions()])
 
         def no_firmwares(text: str) -> None:
             if current():
@@ -137,6 +152,12 @@ class FirmwarePage(Page):
         return newest.version
 
     versions = Property("QVariantList", _versions, notify=changed)
+    #: The picture Apple gives to each major version, for those there is one of.
+    pictures = Property(
+        "QVariantMap",
+        lambda self: {major: QUrl.fromLocalFile(str(path)) for major, path in self._pictures.items()},
+        notify=changed,
+    )
     updateState = Property(str, _update_state, notify=changed)
     complete = Property(bool, lambda self: self._complete, notify=changed)
     loading = Property(bool, lambda self: self._loading, notify=changed)

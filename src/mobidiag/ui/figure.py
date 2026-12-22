@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Property, QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
+from PySide6.QtGui import QBrush, QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtQuick import QQuickPaintedItem
 
+from ..pictures import Picture
 from ..shapes import HOME_BUTTON, ISLAND, NOTCH, DeviceShape
 
 #: Room around the body for the buttons, in millimetres.
@@ -409,6 +410,8 @@ class PhoneFigure(QQuickPaintedItem):
         self._android = False
         self._color = QColor(NEUTRAL)
         self._back = False
+        self._photo: Picture | None = None
+        self._image = QImage()
         self.setAntialiasing(True)
         self.widthChanged.connect(self._refresh)
         self.heightChanged.connect(self._refresh)
@@ -453,6 +456,30 @@ class PhoneFigure(QQuickPaintedItem):
 
     back = Property(bool, _get_back, _set_back, notify=changed)
 
+    def _get_photo(self):
+        return self._photo
+
+    def _set_photo(self, photo) -> None:
+        photo = photo if isinstance(photo, Picture) else None
+        if photo == self._photo:
+            return
+        self._image = QImage(str(photo.path)) if photo else QImage()
+        # A file that cannot be read leaves the drawing in place.
+        self._photo = photo if not self._image.isNull() else None
+        self._refresh()
+
+    #: Shown instead of the drawing of the front.
+    photo = Property("QVariant", _get_photo, _set_photo, notify=changed)
+
+    #: The photo brings a wallpaper of its own, of any colour.
+    wallpapered = Property(bool, lambda self: bool(self._photo and not self._photo.screen), notify=changed)
+
+    def _photo_rect(self) -> QRectF:
+        """The photo as tall as the body: it is a little wider, because it shows the buttons."""
+        body = self._body()
+        width = body.height() * self._image.width() / max(1, self._image.height())
+        return QRectF(body.center().x() - width / 2, body.top(), width, body.height())
+
     def _body(self) -> QRectF:
         if self._shape is None or self.width() <= 0 or self.height() <= 0:
             return QRectF()
@@ -469,9 +496,15 @@ class PhoneFigure(QQuickPaintedItem):
         return Artist(painter, self._shape, self._color, body, self._android)
 
     def _body_rect(self) -> QRectF:
-        return self._body()
+        return self._photo_rect() if self._photo else self._body()
 
     def _screen_rect(self) -> QRectF:
+        if self._photo and self._photo.screen:
+            body = self._photo_rect()
+            x, y, w, h = self._photo.screen
+            return QRectF(
+                body.x() + x * body.width(), body.y() + y * body.height(), w * body.width(), h * body.height()
+            )
         artist = self._artist(None)
         return artist.screen if artist else QRectF()
 
@@ -488,4 +521,20 @@ class PhoneFigure(QQuickPaintedItem):
         if artist is None:
             return
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        artist.back() if self._back else artist.front()
+        if self._photo and not self._back:
+            self._paint_photo(painter)
+        else:
+            artist.back() if self._back else artist.front()
+
+    def _paint_photo(self, painter: QPainter) -> None:
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        rect = self._photo_rect()
+        if self._photo.screen:
+            screen = self._screen_rect()
+            wallpaper(painter, screen, screen.width() * 0.05, self._color)
+        image = self._image
+        height = round(rect.height() * painter.worldTransform().m22() * painter.device().devicePixelRatioF())
+        if 0 < height < image.height():
+            # Drawing it much smaller in one step would leave jagged edges.
+            image = image.scaledToHeight(height, Qt.TransformationMode.SmoothTransformation)
+        painter.drawImage(rect, image)

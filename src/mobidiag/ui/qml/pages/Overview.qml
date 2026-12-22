@@ -68,7 +68,7 @@ Item {
                         width: Math.min(implicitWidth, main.figureWidth)
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
-                        text: app.shapeNote
+                        text: [app.shapeNote, app.photoCredit].filter(t => t).join("\n")
                         color: Theme.ink2
                         font.pixelSize: Theme.tiny
                     }

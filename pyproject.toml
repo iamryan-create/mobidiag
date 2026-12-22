@@ -10,6 +10,7 @@ readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
+authors = [{ name = "TheOneThatExists" }]
 dependencies = [
     "adbutils>=2.12,<3",
     "pymobiledevice3>=11.78,<12",
@@ -30,6 +31,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/iamryan-create/mobidiag"
+Author = "https://github.com/iamryan-create"
 Issues = "https://github.com/iamryan-create/mobidiag/issues"
 
 [project.optional-dependencies]

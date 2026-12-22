@@ -4,7 +4,7 @@ import "."
 Sheet {
     id: root
     title: "Settings"
-    sheetWidth: 480
+    sheetWidth: 580
 
     component Line: Item {
         property string text: ""
@@ -49,14 +49,24 @@ Sheet {
         detail: "Transitions between pages and controls."
         Toggle { checked: app.prefs.motion; label: "Movement"; onToggled: value => app.prefs.motion = value }
     }
+    Line {
+        text: "Photos"
+        detail: "Of the phone and of each iOS version, where there are any. The Apple ones come from AppleDB, which sees the model."
+        Toggle { checked: app.prefs.photos; label: "Photos"; onToggled: value => app.prefs.photos = value }
+    }
     Rectangle { width: parent.width; height: 1; color: Theme.hairline }
+    Line {
+        text: "Made by " + app.author
+        detail: "mobidiag " + app.version
+        Button { text: "GitHub profile"; icon: "arrow-up-right"; onClicked: app.openUrl(app.authorUrl) }
+    }
     Label {
         width: parent.width
         wrapMode: Text.Wrap
         color: Theme.ink2
         font.pixelSize: Theme.small
-        text: "mobidiag " + app.version + " is free software under the GNU GPL, version 3 or later. It sends nothing about you or your phone. "
-            + "The Firmware page asks ipsw.me and AppleDB about the model and build of your iPhone; the Ringtones page downloads the sound you choose from GitHub. "
+        text: "mobidiag is free software under the GNU GPL, version 3 or later. It sends nothing about you or your phone. "
+            + "With photos on, AppleDB is asked for the picture of your iPhone. The Firmware page asks ipsw.me and AppleDB about its model and build; the Ringtones page downloads the sound you choose from GitHub. "
             + "The Consoles page asks the local network which consoles are there, and nothing beyond it."
     }
     Label {
@@ -64,7 +74,7 @@ Sheet {
         wrapMode: Text.Wrap
         color: Theme.ink3
         font.pixelSize: Theme.small
-        text: "Jailbreak and colour data: AppleDB (MIT). Icons: Lucide (ISC). Typeface: Instrument Sans (OFL). Each ringtone shows its author and licence."
+        text: "Jailbreak and colour data: AppleDB (MIT). Photos of Apple devices and iOS pictures: Apple, through AppleDB. Pixel frames: Android Open Source Project (Apache 2.0). Icons: Lucide (ISC). Typeface: Instrument Sans (OFL). Each ringtone shows its author and licence."
     }
     Row {
         spacing: 10

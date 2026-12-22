@@ -75,6 +75,7 @@ Item {
                  : root.page.updateState ? "Version " + root.page.updateState + " is available" : "Versions from Apple"
             icon: "cpu"
             corner: IconButton { icon: "refresh-cw"; label: "Ask again"; spinning: root.page.loading; onClicked: root.page.reload() }
+            Installed { visible: root.device.ready === true; source: root.page.pictures[number] || "" }
             Label {
                 width: parent.width; wrapMode: Text.Wrap; color: Theme.ink2
                 text: root.page.old ? "This model is too old: mobidiag can show its versions but not install them."
@@ -87,33 +88,34 @@ Item {
                 Repeater {
                     model: root.page.versions
                     Item {
-                        id: version
+                        id: line
                         required property var modelData
                         required property int index
                         width: parent.width
                         height: 52
-                        Rectangle { width: parent.width; height: 1; color: Theme.hairline; visible: version.index > 0 }
-                        Label { id: number; width: 74; anchors.verticalCenter: parent.verticalCenter; text: version.modelData.version; font.weight: Font.DemiBold; font.pixelSize: 16; color: version.modelData.signed ? Theme.ink : Theme.ink3 }
+                        Rectangle { width: parent.width; height: 1; color: Theme.hairline; visible: line.index > 0 }
+                        OsBadge { id: badge; width: 34; anchors.verticalCenter: parent.verticalCenter; version: line.modelData.version; source: root.page.pictures[badge.number] || ""; dimmed: !line.modelData.signed }
+                        Label { id: number; width: 74; anchors { left: badge.right; leftMargin: 12; verticalCenter: parent.verticalCenter } text: line.modelData.version; font.weight: Font.DemiBold; font.pixelSize: 16; color: line.modelData.signed ? Theme.ink : Theme.ink3 }
                         Column {
                             anchors { left: number.right; leftMargin: 8; right: tag.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                            Label { width: parent.width; text: version.modelData.build + (version.modelData.installed ? "  ·  installed now" : ""); color: Theme.ink2; font.pixelSize: Theme.small }
-                            Label { width: parent.width; text: [version.modelData.released, version.modelData.size].filter(t => t).join("  ·  "); color: Theme.ink3; font.pixelSize: Theme.tiny }
+                            Label { width: parent.width; text: line.modelData.build + (line.modelData.installed ? "  ·  installed now" : ""); color: Theme.ink2; font.pixelSize: Theme.small }
+                            Label { width: parent.width; text: [line.modelData.released, line.modelData.size].filter(t => t).join("  ·  "); color: Theme.ink3; font.pixelSize: Theme.tiny }
                         }
                         Row {
                             id: tag
                             anchors { right: get.visible ? get.left : parent.right; rightMargin: get.visible ? 14 : 0; verticalCenter: parent.verticalCenter }
                             spacing: 6
-                            Icon { name: version.modelData.signed ? "circle-check" : "lock"; size: 15; color: version.modelData.signed ? Theme.good : Theme.ink3; anchors.verticalCenter: parent.verticalCenter }
-                            Label { text: version.modelData.signed ? "Signed" : "Not signed"; color: Theme.ink2; font.pixelSize: Theme.small }
+                            Icon { name: line.modelData.signed ? "circle-check" : "lock"; size: 15; color: line.modelData.signed ? Theme.good : Theme.ink3; anchors.verticalCenter: parent.verticalCenter }
+                            Label { text: line.modelData.signed ? "Signed" : "Not signed"; color: Theme.ink2; font.pixelSize: Theme.small }
                         }
                         Button {
                             id: get
-                            visible: version.modelData.signed && !root.page.old
+                            visible: line.modelData.signed && !root.page.old
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            text: version.modelData.saved ? "Use" : "Download"
-                            icon: version.modelData.saved ? "check" : "download"
+                            text: line.modelData.saved ? "Use" : "Download"
+                            icon: line.modelData.saved ? "check" : "download"
                             enabled: !app.activity.running
-                            onClicked: root.page.download(version.modelData.build)
+                            onClicked: root.page.download(line.modelData.build)
                         }
                     }
                 }
@@ -192,6 +194,7 @@ Item {
             visible: root.android && !root.page.restoring
             title: "Android system"
             icon: "cpu"
+            Installed {}
             Rows {
                 width: parent.width
                 rows: {
@@ -213,6 +216,20 @@ Item {
                 Button { text: "Start bootloader"; icon: "terminal"; enabled: !app.activity.running; onClicked: reboot.show("bootloader") }
                 Button { text: "Start recovery"; icon: "life-buoy"; enabled: !app.activity.running; onClicked: reboot.show("recovery") }
             }
+        }
+    }
+
+    // The system on the device, with its badge.
+    component Installed: Row {
+        property alias source: large.source
+        readonly property string number: large.number
+        spacing: 14
+        OsBadge { id: large; width: 64; version: root.device.os || "" }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Label { text: root.device.os || ""; strong: true; font.pixelSize: 22 }
+            Label { text: "Installed now"; color: Theme.ink2; font.pixelSize: Theme.small }
         }
     }
 

@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import appledb, core, firmware, ringtones
+from .. import appledb, core, firmware, pictures, ringtones
 from ..gaming import cards, controllers, deck, network, switch
 from ..gaming.models import Console
 from ..models import Battery, DeviceReport
@@ -31,6 +31,12 @@ class Services:
         return Found(reports, problems, firmware.recovery_devices())
 
     # --- tools ---
+
+    def picture(self, report: DeviceReport, color: str) -> pictures.Picture | None:
+        return pictures.picture_of(report, color)
+
+    def system_pictures(self, product_type: str, versions: list[str]) -> dict[str, Path]:
+        return pictures.system_pictures(product_type, versions)
 
     def power(self, report: DeviceReport, action: str) -> None:
         power.power(report.platform, report.address, action)

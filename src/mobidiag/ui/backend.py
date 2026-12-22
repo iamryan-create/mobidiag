@@ -10,10 +10,11 @@ from pathlib import Path
 from PySide6.QtCore import Property, QObject, QSettings, Qt, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QImage
 
-from .. import REPOSITORY_URL, __version__
+from .. import AUTHOR, AUTHOR_URL, REPOSITORY_URL, __version__
 from ..firmware import UDEV_HINT
 from ..models import DeviceReport, State
 from ..paths import pictures_dir
+from ..pictures import Picture
 from ..ringtones import clean_title
 from ..shapes import colors_for, shape_for
 from ..tools import power
@@ -94,6 +95,9 @@ class Preferences(QObject):
     glass = Property(
         bool, lambda self: self._flag("glass", True), lambda self, v: self._set_flag("glass", v), notify=changed
     )
+    photos = Property(
+        bool, lambda self: self._flag("photos", True), lambda self, v: self._set_flag("photos", v), notify=changed
+    )
     motion = Property(
         bool, lambda self: self._flag("motion", True), lambda self, v: self._set_flag("motion", v), notify=changed
     )
@@ -130,6 +134,9 @@ class Backend(QObject):
             "consoles": ConsolesPage(self),
         }
         self._last_ready = ""
+        self._photos: dict[tuple[str, str], Picture | None] = {}
+        self._photos_asked: set[tuple[str, str]] = set()
+        self._preferences.changed.connect(self._photos_switched)
 
         self._later = QTimer(self, singleShot=True, interval=1500)
         self._later.timeout.connect(self.refresh)
@@ -187,6 +194,7 @@ class Backend(QObject):
         if self._selected not in keys:
             self._selected = keys[0] if keys else ""
         self._loading, self._loaded = False, True
+        self._photos_asked.clear()  # what could not be downloaded is worth another try
         self._devices_updated()
         self.loadingChanged.emit()
         if self._again:
@@ -248,6 +256,7 @@ class Backend(QObject):
                     "platform": view["platform"],
                     "shape": shape_for(report),
                     "color": self._color_of(report),
+                    "photo": self._photo_of(report),
                 }
             )
         return entries
@@ -288,6 +297,8 @@ class Backend(QObject):
         report, shape = self._report(), self._shape()
         if report is None or shape is None:
             return ""
+        if self._photo_of(report) and shape.approximate:
+            return ""
         if not shape.approximate:
             return f"To scale: {shape.height_mm:g} × {shape.width_mm:g} × {shape.depth_mm:g} mm"
         return "Built from the display it reports" if report.platform == "android" else "Similar to a known model"
@@ -299,10 +310,37 @@ class Backend(QObject):
             self.settings.setValue(f"colors/{report.address}", value)
             self.colorChanged.emit()
 
+    def _photo_of(self, report: DeviceReport) -> Picture | None:
+        """The photo of this model in its colour, once it is there. The drawing is shown until then."""
+        if not self._preferences.photos or report.state is not State.READY:
+            return None
+        color = self._color_of(report).name()
+        key = (report.product_type or report.model or "", color)
+        if key in self._photos or key in self._photos_asked:
+            return self._photos.get(key)
+        self._photos_asked.add(key)
+
+        def got(picture: Picture | None) -> None:
+            self._photos[key] = picture
+            if picture is not None:
+                self.colorChanged.emit()
+
+        self.jobs.start(lambda job: self.services.picture(report, color), got, lambda text: None)
+        return None
+
+    def _photos_switched(self) -> None:
+        self.colorChanged.emit()
+
     shape = Property("QVariant", _shape, notify=devicesChanged)
-    shapeNote = Property(str, _shape_note, notify=devicesChanged)
+    shapeNote = Property(str, _shape_note, notify=colorChanged)
     bodyColor = Property(
         QColor, lambda self: self._color_of(r) if (r := self._report()) else QColor(NEUTRAL), notify=colorChanged
+    )
+    photo = Property("QVariant", lambda self: self._photo_of(r) if (r := self._report()) else None, notify=colorChanged)
+    photoCredit = Property(
+        str,
+        lambda self: p.credit if (r := self._report()) and (p := self._photo_of(r)) else "",
+        notify=colorChanged,
     )
     colors = Property(
         "QVariantList",
@@ -383,6 +421,8 @@ class Backend(QObject):
 
     version = Property(str, lambda self: __version__, constant=True)
     repositoryUrl = Property(str, lambda self: REPOSITORY_URL, constant=True)
+    author = Property(str, lambda self: AUTHOR, constant=True)
+    authorUrl = Property(str, lambda self: AUTHOR_URL, constant=True)
     demo = Property(bool, lambda self: self.services.demo, constant=True)
     prefs = Property(QObject, lambda self: self._preferences, constant=True)
     activity = Property(QObject, lambda self: self.activity_, constant=True)
