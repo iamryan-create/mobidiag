@@ -406,3 +406,32 @@ def test_moving_with_mouse_and_keyboard(window, backend):
         assert "Settings" in parents
     QTest.keyClick(window, Qt.Key.Key_Escape)
     until(lambda: "Appearance" not in shown_text(window))
+
+
+@pytest.mark.parametrize("tab", ["apps", "ringtones", "firmware", "logs"])
+def test_the_open_page_follows_the_selected_device(window, backend, services, tab):
+    def loaded():
+        if tab == "firmware":
+            return bool(backend.firmware.versions) and backend.firmware.jailbreakState != "loading"
+        if tab == "logs":
+            return bool(backend.logs.crashes) and backend.logs.crashState != "loading"
+        if tab == "ringtones":
+            return bool(backend.ringtones.phoneTones)
+        return bool(backend.apps.items)
+
+    second = iphone()
+    second.serial = second.udid = "SECOND"
+    window.setProperty("tab", tab)
+    until(loaded)
+    services.collect = lambda: Found([iphone(), second])
+    backend.refresh()
+    until(lambda: len(backend.devices) == 2)
+    backend.selected = backend.devices[1]["key"]
+    until(loaded)
+    # The same when the phone is connected with the page already open.
+    services.collect = lambda: Found([])
+    backend.refresh()
+    until(lambda: not backend.devices)
+    services.collect = lambda: Found([iphone()])
+    backend.refresh()
+    until(loaded)

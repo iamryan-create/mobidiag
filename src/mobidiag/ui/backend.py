@@ -184,11 +184,12 @@ class Backend(QObject):
             now = f"recovery:{recovery.ecid}"
         changed = now != self._last_ready
         self._last_ready = now
-        self.devicesChanged.emit()
-        self.colorChanged.emit()
         if changed:
+            # Before the signal: the open page answers it by loading what it shows.
             for page in self._pages.values():
                 page.device_changed()
+        self.devicesChanged.emit()
+        self.colorChanged.emit()
 
     def _report(self) -> DeviceReport | None:
         for view, report in zip(self._views, self._found.reports):
