@@ -75,6 +75,17 @@ def test_stop_keeps_the_partial_file(server, tmp_path):
     assert 0 < (tmp_path / "a.part").stat().st_size < len(DATA)
 
 
+def test_two_downloads_of_one_file_do_not_disturb_each_other(server, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    digest = hashlib.sha256(DATA).hexdigest()
+    with ThreadPoolExecutor(6) as pool:
+        jobs = [pool.submit(net.download, server, tmp_path / "file", ("sha256", digest)) for _ in range(6)]
+        assert {job.result() for job in jobs} == {tmp_path / "file"}
+    assert (tmp_path / "file").read_bytes() == DATA
+    assert not (tmp_path / "file.part").exists()
+
+
 def test_json_falls_back_to_the_second_address_then_to_an_old_copy(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     working = {"https://b.example/x"}

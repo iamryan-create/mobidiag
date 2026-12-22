@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from . import __version__
 from .paths import cache_dir
@@ -100,32 +102,63 @@ def download(
 
     :param checksum: algorithm and expected hex digest. A file that does not match is deleted.
     """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with _claim(target.with_name(target.name + ".part"), stop) as (part, waited):
+        if waited and target.exists():
+            Path(part.name).unlink()  # someone else has just finished it
+            return target
+        _fetch(url, part, progress, stop)
+        if checksum is not None:
+            algorithm, expected = checksum
+            if file_digest(Path(part.name), algorithm, stop) != expected.lower():
+                Path(part.name).unlink()
+                raise NetworkError(f"{target.name} does not match its published checksum and was deleted.")
+        Path(part.name).replace(target)
+    return target
+
+
+@contextmanager
+def _claim(path: Path, stop: threading.Event | None) -> Iterator[tuple[BinaryIO, bool]]:
+    """Open a partial file for one download at a time, also among several windows."""
+    waited = False
+    while True:
+        with path.open("ab") as file:
+            while True:
+                try:
+                    fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    waited = True
+                    if stop is not None and stop.is_set():
+                        raise Cancelled from None
+                    time.sleep(0.1)
+            # The one we waited for has renamed or deleted the file we opened: open it anew.
+            if path.exists() and path.stat().st_ino == os.fstat(file.fileno()).st_ino:
+                yield file, waited
+                return
+
+
+def _fetch(url: str, part: BinaryIO, progress: Progress | None, stop: threading.Event | None) -> None:
     import requests
 
-    target.parent.mkdir(parents=True, exist_ok=True)
-    part = target.with_name(target.name + ".part")
-    done = part.stat().st_size if part.exists() else 0
+    done = part.seek(0, os.SEEK_END)
     response = _get(url, stream=True, headers={"Range": f"bytes={done}-"} if done else {})
     with response:
-        if response.status_code != 416:  # 416: nothing left to fetch
-            if response.status_code == 200:
-                done = 0  # the server ignored the range and starts over
-            total = done + int(response.headers.get("content-length") or 0)
-            try:
-                with part.open("ab" if done else "wb") as file:
-                    for chunk in response.iter_content(CHUNK):
-                        if stop is not None and stop.is_set():
-                            raise Cancelled
-                        file.write(chunk)
-                        done += len(chunk)
-                        if progress is not None:
-                            progress(done, total)
-            except requests.RequestException as exc:
-                raise NetworkError("The download was interrupted. Start it again to continue.") from exc
-    if checksum is not None:
-        algorithm, expected = checksum
-        if file_digest(part, algorithm, stop) != expected.lower():
-            part.unlink()
-            raise NetworkError(f"{target.name} does not match its published checksum and was deleted.")
-    part.replace(target)
-    return target
+        if response.status_code == 416:
+            return  # nothing left to fetch
+        if response.status_code == 200:
+            done = 0  # the server ignored the range and starts over
+            part.truncate(0)
+        total = done + int(response.headers.get("content-length") or 0)
+        try:
+            for chunk in response.iter_content(CHUNK):
+                if stop is not None and stop.is_set():
+                    raise Cancelled
+                part.write(chunk)
+                done += len(chunk)
+                if progress is not None:
+                    progress(done, total)
+        except requests.RequestException as exc:
+            raise NetworkError("The download was interrupted. Start it again to continue.") from exc
+        finally:
+            part.flush()
