@@ -20,6 +20,8 @@ from ..tools import power
 from .figure import NEUTRAL
 from .jobs import Activity, Jobs
 from .pages.apps import AppsPage
+from .pages.consoles import ConsolesPage
+from .pages.controllers import ControllersPage
 from .pages.copies import CopiesPage
 from .pages.firmware import FirmwarePage
 from .pages.live import LivePage
@@ -111,6 +113,8 @@ class Backend(QObject):
             "firmware": FirmwarePage(self),
             "logs": LogsPage(self),
             "live": LivePage(self),
+            "controllers": ControllersPage(self),
+            "consoles": ConsolesPage(self),
         }
         self._last_ready = ""
 
@@ -375,3 +379,5 @@ class Backend(QObject):
     firmware = Property(QObject, lambda self: self._pages["firmware"], constant=True)
     logs = Property(QObject, lambda self: self._pages["logs"], constant=True)
     live = Property(QObject, lambda self: self._pages["live"], constant=True)
+    controllers = Property(QObject, lambda self: self._pages["controllers"], constant=True)
+    consoles = Property(QObject, lambda self: self._pages["consoles"], constant=True)

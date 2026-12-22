@@ -17,7 +17,10 @@ from PySide6.QtSvg import QSvgRenderer
 
 from .. import __version__
 from .backend import Backend
+from .consoles_art import ConsoleFigure
 from .figure import PhoneFigure
+from .pads_art import PadFigure
+from .plots import StickPlot
 
 HERE = Path(__file__).parent
 
@@ -62,7 +65,8 @@ def create(backend: Backend) -> QQmlApplicationEngine:
     """Load the window. The caller keeps the returned engine alive."""
     for font in sorted((HERE / "fonts").glob("*.ttf")):
         QFontDatabase.addApplicationFont(str(font))
-    qmlRegisterType(PhoneFigure, "Mobidiag", 1, 0, "PhoneFigure")
+    for figure in (PhoneFigure, PadFigure, ConsoleFigure, StickPlot):
+        qmlRegisterType(figure, "Mobidiag", 1, 0, figure.__name__)
     engine = QQmlApplicationEngine()
     engine.addImageProvider("icons", IconProvider())
     engine.rootContext().setContextProperty("app", backend)
@@ -74,7 +78,7 @@ def create(backend: Backend) -> QQmlApplicationEngine:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="mobidiag-gui", description="Check, manage and repair Android and iOS devices connected over USB."
+        prog="mobidiag-gui", description="Check, manage and repair phones, game controllers and consoles."
     )
     parser.add_argument("--demo", action="store_true", help="show invented devices, to try the interface")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")

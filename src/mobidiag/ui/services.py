@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import appledb, core, firmware, ringtones
+from ..gaming import cards, controllers, deck, network, switch
+from ..gaming.models import Console
 from ..models import Battery, DeviceReport
 from ..tools import apps, backup, live, logs, media, power
 
@@ -122,3 +124,46 @@ class Services:
 
     def exit_recovery(self, ecid: int | None) -> None:
         firmware.exit_recovery(ecid)
+
+    # --- controllers ---
+
+    def controllers(self) -> list[controllers.Pad]:
+        return controllers.find()
+
+    def watch_controller(
+        self, pad: controllers.Pad, emit: Callable[[controllers.PadState], None], stop: threading.Event
+    ) -> None:
+        controllers.watch(pad, emit, stop)
+
+    def rumble(self, pad: controllers.Pad, stop: threading.Event) -> None:
+        controllers.rumble(pad, stop)
+
+    def controller_test(self, phase: str) -> None:
+        """Which part of the test of the sticks is under way: only the demo needs to know."""
+
+    # --- consoles ---
+
+    def consoles_mark(self) -> object:
+        """Something cheap that changes when a console or a card is connected or removed."""
+        return [console.key for console in switch.find()], cards.mounted()
+
+    def consoles_nearby(self, stop: threading.Event) -> list[Console]:
+        """On USB, on memory cards, and this very device when it is a handheld."""
+        found = switch.find() + cards.find()
+        if deck.local():
+            found.insert(0, deck.read(lambda: deck.run_local(stop), "local", "local"))
+        return found
+
+    def consoles_on_network(self, stop: threading.Event) -> list[Console]:
+        return network.discover(stop)
+
+    def read_handheld(self, address: str, user: str, password: str, stop: threading.Event) -> Console:
+        return deck.read(lambda: deck.run_ssh(address, user, password, stop), f"ssh:{user}@{address}", "ssh")
+
+    def copy_album(self, folder: Path, progress: media.FileProgress, stop: threading.Event) -> media.CopyResult:
+        return switch.copy_album(folder, progress, stop)
+
+    def copy_card(
+        self, card: cards.Card, part: cards.Part, folder: Path, progress: media.FileProgress, stop: threading.Event
+    ) -> tuple[Path, media.CopyResult]:
+        return cards.copy_part(card, part, folder, progress, stop)

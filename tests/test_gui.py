@@ -23,6 +23,7 @@ from mobidiag.ui.services import Found  # noqa: E402
 from mobidiag.ui.viewmodel import device_view, gb, storage_view  # noqa: E402
 
 UI = Path(ui.__file__).parent
+PAGES = [path.stem.lower() for path in sorted((UI / "qml/pages").glob("*.qml"))]
 
 
 @pytest.fixture(scope="session")
@@ -332,9 +333,10 @@ def test_every_page_loads_without_warnings(window, backend, services, capfd, rep
     backend.prefs.theme = theme
     backend.refresh()
     until(lambda: not backend.loading)
-    for tab in ("overview", "diagnosis", "apps", "backup", "ringtones", "firmware", "logs"):
+    for tab in PAGES:
         window.setProperty("tab", tab)
-        until(lambda: not backend.jobs._running)
+        # A controller is read for as long as its page is open.
+        until(lambda: backend.controllers.live if tab == "controllers" else not backend.jobs._running)
         assert not window.grabWindow().isNull()
     problems = [line for line in capfd.readouterr().err.splitlines() if ".qml" in line or "no icon" in line]
     assert problems == []

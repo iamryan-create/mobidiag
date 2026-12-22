@@ -18,6 +18,7 @@ from ..ringtones import ALARM, RINGTONE, PhoneTone
 from ..tools.apps import App
 from ..tools.logs import CrashSummary
 from ..tools.media import CopyResult
+from .demo_gaming import DemoGaming
 from .services import Found, Services
 
 GB = 10**9
@@ -171,7 +172,7 @@ def _pause(seconds: float, stop: threading.Event) -> None:
         raise Cancelled
 
 
-class DemoServices(Services):
+class DemoServices(DemoGaming, Services):
     demo = True
     #: Tests set this to 0 to run without waiting.
     pace = 1.0

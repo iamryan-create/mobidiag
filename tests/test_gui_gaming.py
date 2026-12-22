@@ -1,0 +1,315 @@
+"""The Controllers and Consoles pages with invented devices, and the drawings of every model."""
+
+import re
+
+import pytest
+
+pytest.importorskip("PySide6.QtQuick")
+
+from PySide6.QtCore import QPoint, Qt, QUrl  # noqa: E402
+from PySide6.QtGui import QImage, QPainter  # noqa: E402
+from test_gui import backend, items, qt, services, shown_text, until, window  # noqa: E402, F401
+
+from mobidiag.gaming import cards  # noqa: E402
+from mobidiag.gaming.controllers import MODELS as PADS  # noqa: E402
+from mobidiag.gaming.controllers import PadState  # noqa: E402
+from mobidiag.gaming.models import FAMILIES, MODELS, Console  # noqa: E402
+from mobidiag.tools import ToolError  # noqa: E402
+from mobidiag.ui import consoles_art, pads_art  # noqa: E402
+from mobidiag.ui.pages.consoles import GUIDE  # noqa: E402
+
+# --- the drawings ---
+
+
+def picture(item, width=240, height=180):
+    """What an item paints, on nothing."""
+    item.setWidth(width)
+    item.setHeight(height)
+    image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(0)
+    painter = QPainter(image)
+    item.paint(painter)
+    painter.end()
+    return image
+
+
+def covered(image):
+    """Share of the pixels that something was drawn on."""
+    points = [(x, y) for x in range(0, image.width(), 3) for y in range(0, image.height(), 3)]
+    return sum(image.pixelColor(x, y).alpha() > 40 for x, y in points) / len(points)
+
+
+def test_every_console_has_its_own_drawing(qt):  # noqa: F811
+    seen = {}
+    for name, model in MODELS.items():
+        for _, finish in model.colors:
+            item = consoles_art.ConsoleFigure()
+            item.model, item.finish = name, finish
+            image = picture(item)
+            assert covered(image) > 0.05, name
+            seen.setdefault(name, []).append(bytes(image.constBits()))
+        assert len(set(seen[name])) == len(model.colors), f"two finishes of {name} look the same"
+    first = {name: images[0] for name, images in seen.items()}
+    same = {(a, b) for a in first for b in first if a < b and first[a] == first[b]}
+    # Nintendo changed only the inside in 2019.
+    assert same <= {("switch", "switch-2019")}
+
+
+def test_models_are_compared_at_the_same_scale(qt):  # noqa: F811
+    def width_of(name):
+        item = consoles_art.ConsoleFigure()
+        item.model, item.span = name, 400
+        image = picture(item, 300, 300)
+        columns = [x for x in range(300) if any(image.pixelColor(x, y).alpha() > 40 for y in range(0, 300, 2))]
+        return columns[-1] - columns[0]
+
+    ratio = width_of("switch") / width_of("switch-lite")
+    assert ratio == pytest.approx(MODELS["switch"].size_mm[0] / MODELS["switch-lite"].size_mm[0], rel=0.04)
+
+
+def test_the_guide_shows_every_family_but_the_handheld_pcs():
+    shown = [name for entry in GUIDE for name in entry["models"]]
+    assert set(shown) <= set(MODELS)
+    assert {MODELS[name].family for name in shown} == set(FAMILIES) - {"handheld"}
+
+
+@pytest.mark.parametrize("figure", sorted({model.figure for model in PADS.values()}))
+def test_every_controller_is_drawn_with_its_controls(qt, figure):  # noqa: F811
+    assert figure in pads_art.LAYOUTS
+    body = pads_art.PadFigure()
+    body.figure, body.part = figure, "body"
+    assert covered(picture(body)) > 0.08
+    assert body.controls and body.sticks
+    for control in body.controls:
+        assert -2 <= control["x"] and control["x"] + control["w"] <= 242, control
+        assert -2 <= control["y"] and control["y"] + control["h"] <= 182, control
+    shoulders = pads_art.PadFigure()
+    shoulders.figure, shoulders.part = figure, "shoulders"
+    before = bytes(picture(shoulders).constBits())
+    shoulders.pressure = {"l1": 1.0, "r1": 1.0, "l2": 0.8, "r2": 0.8}
+    assert bytes(picture(shoulders).constBits()) != before
+
+
+# --- controllers ---
+
+
+@pytest.fixture
+def pads(backend):  # noqa: F811
+    page = backend.controllers
+    page.active = True
+    until(lambda: page.live)
+    yield page
+    page.active = False
+
+
+def test_controllers_are_read_while_the_page_is_open(pads, backend):  # noqa: F811
+    assert [pad["name"] for pad in pads.pads] == ["DualSense", "Xbox Series X|S Controller", "Joy-Con (L)"]
+    assert pads.pad["name"] == "DualSense"
+    pads.choose("nothing like this")
+    assert pads.pad["name"] == "DualSense"
+    until(lambda: all(button["tried"] for button in pads.buttons))
+    assert all(trigger["most"] > 0.9 for trigger in pads.triggerList)
+    pads.startOver()
+    assert not all(button["tried"] for button in pads.buttons)
+    pads.choose(pads.pads[2]["key"])
+    until(lambda: list(pads.sticks) == ["left"])
+    assert pads.triggerList == []
+    pads.active = False
+    until(lambda: not backend.jobs._running)
+
+
+def test_a_drifting_stick_is_found(pads, monkeypatch):
+    from mobidiag.ui.pages import controllers
+
+    monkeypatch.setattr(controllers, "SETTLE", 0.02)
+    monkeypatch.setattr(controllers, "REST", 0.2)
+    assert pads.verdicts == []
+    pads.startSticks()
+    assert pads.phase == "rest"
+    until(lambda: pads.phase == "range")
+    until(lambda: pads.phase == "")
+    found = {check["name"]: check["status"] for check in pads.verdicts}
+    assert found == {
+        "Left stick: it drifts slightly": "warning",
+        "Left stick: full travel all round": "ok",
+        "Right stick: no drift": "ok",
+        "Right stick: it stops a little short": "warning",
+    }
+    assert set(pads.centers) == {"left", "right"}
+
+
+def test_a_controller_that_cannot_be_read_says_why(backend, services):  # noqa: F811
+    def refused(pad, emit, stop):
+        raise ToolError("no permission")
+
+    page = backend.controllers
+    services.watch_controller = refused
+    page.active = True
+    until(lambda: page.error)
+    assert page.error == "no permission"
+    del services.watch_controller
+    page.tryAgain()
+    until(lambda: page.live)
+    assert page.error == ""
+    page.active = False
+
+
+def test_a_controller_that_goes_away_leaves_nothing_behind(pads, services):  # noqa: F811
+    services.controllers = lambda: []
+    pads.look()
+    until(lambda: pads.pads == [])
+    assert pads.pad == {} and pads.buttons == [] and not pads.live
+
+
+def test_a_late_reading_of_another_controller_is_ignored(pads):
+    before = pads._watched
+    pads.choose(pads.pads[1]["key"])
+    pads._on_state(before, PadState({"left": (1.0, 0.0)}, {}, frozenset({"south"})))
+    assert pads.sticks.get("left") != [1.0, 0.0]
+
+
+# --- consoles ---
+
+
+@pytest.fixture
+def consoles(backend, tmp_path):  # noqa: F811
+    page = backend.consoles
+    page.setFolder(QUrl.fromLocalFile(str(tmp_path / "copies")))
+    page.active = True
+    until(lambda: page.looked and not page.scanning)
+    yield page
+    page.active = False
+
+
+def by_family(page, family):
+    return next(console for console in page.consoles if console["family"] == FAMILIES[family])
+
+
+def test_consoles_are_found_and_the_model_is_chosen_once(consoles, backend):  # noqa: F811
+    assert len(consoles.consoles) == 5
+    switch, ps5 = by_family(consoles, "switch"), by_family(consoles, "ps5")
+    assert switch["model"] == "switch-oled" and switch["known"] and switch["options"] == []
+    assert not ps5["known"] and [o["id"] for o in ps5["options"]][:2] == ["ps5", "ps5-digital"]
+    consoles.setModel(ps5["key"], "ps5-pro")
+    consoles.setModel(ps5["key"], "no such model")
+    consoles.look()
+    until(lambda: not consoles.scanning)
+    ps5 = by_family(consoles, "ps5")
+    assert ps5["known"] and ps5["title"] == "PlayStation 5 Pro"
+    # What is kept does not tell which console it is.
+    kept = "\n".join(backend.settings.allKeys())
+    assert "consoles/" in kept and "demo" not in kept
+
+
+def test_a_model_of_another_family_is_not_taken(consoles, backend):  # noqa: F811
+    ps5 = by_family(consoles, "ps5")
+    consoles.setModel(ps5["key"], "psp-go")
+    assert by_family(consoles, "ps5")["model"] == "ps5"
+
+
+def test_an_album_and_a_card_are_copied(consoles, backend):  # noqa: F811
+    switch, psp = by_family(consoles, "switch"), by_family(consoles, "psp")
+    consoles.copy(switch["key"], "album")
+    until(lambda: not backend.activity.running)
+    assert "89 copied" in by_family(consoles, "switch")["result"]
+    assert [part["id"] for part in psp["parts"]] == ["saves", "photos", "videos"]
+    consoles.copy(psp["key"], "saves")
+    until(lambda: not backend.activity.running)
+    assert by_family(consoles, "psp")["result"].startswith("Saved games: 54 copied")
+    consoles.copy(psp["key"], "nothing")
+    assert not backend.activity.running
+
+
+def test_a_steam_deck_is_read_and_removed(consoles, backend, services):  # noqa: F811
+    consoles.connectHandheld("refuse", "deck", "wrong")
+    until(lambda: not consoles.connecting)
+    assert "refused" in consoles.connectError and not consoles.connected
+    consoles.connectHandheld(" 192.0.2.30 ", "deck", "s3cret-word")
+    until(lambda: consoles.connected)
+    found = by_family(consoles, "deck")
+    assert found["model"] == "deck-oled" and consoles.connectError == ""
+    assert "Battery capacity" in [check["name"] for check in found["checks"]]
+    assert consoles.address == "192.0.2.30"
+    backend.settings.sync()
+    assert "s3cret-word" not in open(backend.settings.fileName()).read()
+    consoles.forgetHandheld()
+    assert not consoles.connected and len(consoles.consoles) == 5
+
+
+def test_the_network_is_asked_only_once_by_itself(consoles, services):  # noqa: F811
+    asked = []
+    services.consoles_on_network = lambda stop: asked.append(1) or []
+    consoles.active = False
+    consoles.active = True
+    services.consoles_mark = lambda: "a cable was connected"
+    services.consoles_nearby = lambda stop: [Console("x", "ps4", "usb")]
+    consoles._check()
+    until(lambda: not consoles.scanning and any(c["key"] == "x" for c in consoles.consoles))
+    assert asked == []
+
+
+# --- the window ---
+
+
+def click(window, item):  # noqa: F811
+    from PySide6.QtTest import QTest
+
+    place = item.mapToScene(item.boundingRect().center())
+    QTest.mouseClick(
+        window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(int(place.x()), int(place.y()))
+    )
+
+
+def test_the_model_is_chosen_in_the_window(window, backend):  # noqa: F811
+    window.setProperty("tab", "consoles")
+    page = backend.consoles
+    until(lambda: page.looked and not page.scanning)
+    until(lambda: "5 consoles found" in shown_text(window))
+    button = next(i for i in items(window.contentItem()) if i.property("text") == "Choose the model" and i.isVisible())
+    click(window, button)
+    until(lambda: "Which one is it?" in shown_text(window))
+    until(lambda: "PSP-3000" in shown_text(window))
+    option = next(i for i in items(window.contentItem()) if i.property("label") == "PSP-3000" and i.isVisible())
+    until(lambda: option.width() > 60 and option.isEnabled())
+    click(window, option)
+    until(lambda: by_family(page, "psp")["model"] == "psp-3000")
+    until(lambda: "Which one is it?" not in shown_text(window) and "PSP-3000" in shown_text(window))
+
+
+@pytest.mark.parametrize("tab", ["controllers", "consoles"])
+def test_the_chosen_page_is_in_view_in_the_smallest_window(window, backend, tab):  # noqa: F811
+    window.setWidth(window.minimumWidth())
+    window.setHeight(window.minimumHeight())
+    window.setProperty("tab", tab)
+    name = tab.capitalize()
+
+    def in_view():
+        entry = next(
+            i for i in items(window.contentItem()) if i.property("label") == name and i.property("chosen") is True
+        )
+        top, bottom = entry.mapToScene(QPoint(0, 0)).y(), entry.mapToScene(QPoint(0, int(entry.height()))).y()
+        return top >= 60 and bottom <= window.height() - 60
+
+    until(in_view)
+
+
+def test_pages_that_need_no_phone_work_without_one(window, backend, services):  # noqa: F811
+    from mobidiag.ui.services import Found
+
+    services.collect = lambda: Found()
+    backend.refresh()
+    until(lambda: not backend.loading)
+    window.setProperty("tab", "controllers")
+    until(lambda: "Test the sticks" in shown_text(window))
+    until(lambda: "Connect a phone with a USB cable" not in shown_text(window))
+    services.controllers = lambda: []
+    backend.controllers.look()
+    until(lambda: "Connect a controller" in shown_text(window))
+
+
+def test_icons_of_the_parts_of_a_card_exist():
+    from pathlib import Path
+
+    named = set(re.findall(r'Part\("[a-z]+", "[^"]+", "([a-z0-9-]+)"', Path(cards.__file__).read_text()))
+    have = {path.stem for path in (Path(consoles_art.__file__).parent / "icons").glob("*.svg")}
+    assert named and named <= have

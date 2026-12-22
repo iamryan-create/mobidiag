@@ -47,7 +47,8 @@ Sheet {
         color: Theme.ink2
         font.pixelSize: Theme.small
         text: "mobidiag " + app.version + " is free software under the GNU GPL, version 3 or later. It sends nothing about you or your phone. "
-            + "The Firmware page asks ipsw.me and AppleDB about the model and build of your iPhone; the Ringtones page downloads the sound you choose from GitHub."
+            + "The Firmware page asks ipsw.me and AppleDB about the model and build of your iPhone; the Ringtones page downloads the sound you choose from GitHub. "
+            + "The Consoles page asks the local network which consoles are there, and nothing beyond it."
     }
     Label {
         width: parent.width

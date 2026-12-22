@@ -15,6 +15,9 @@ Window {
 
     property string tab: "overview"
     readonly property bool ready: app.device.ready === true
+    // Pages that have nothing to do with the selected phone.
+    readonly property bool gaming: tab === "controllers" || tab === "consoles"
+    function reread() { if (tab === "consoles") app.consoles.look(); else if (tab === "controllers") app.controllers.look(); else app.refresh() }
     readonly property var tabs: [
         { id: "overview", text: "Overview", icon: "smartphone" },
         { id: "diagnosis", text: "Diagnosis", icon: "stethoscope" },
@@ -22,7 +25,9 @@ Window {
         { id: "backup", text: "Backup", icon: "archive" },
         { id: "ringtones", text: "Ringtones", icon: "bell-ring" },
         { id: "firmware", text: "Firmware", icon: "cpu" },
-        { id: "logs", text: "Logs", icon: "scroll-text" }
+        { id: "logs", text: "Logs", icon: "scroll-text" },
+        { id: "controllers", text: "Controllers", icon: "gamepad-2", apart: true },
+        { id: "consoles", text: "Consoles", icon: "joystick" }
     ]
     function open(id) {
         if (id === tab) return
@@ -140,9 +145,9 @@ Window {
             id: actions
             anchors.centerIn: parent
             spacing: 2
-            IconButton { icon: "camera"; label: "Screenshot"; enabled: window.ready; onClicked: app.screenshot() }
-            IconButton { icon: "file-down"; label: "Export report"; enabled: window.ready; onClicked: { exportDialog.currentFile = exportDialog.currentFolder + "/" + encodeURIComponent(app.reportName()); exportDialog.open() } }
-            IconButton { icon: "refresh-cw"; label: "Read again"; spinning: app.loading; onClicked: app.refresh() }
+            IconButton { visible: !window.gaming; icon: "camera"; label: "Screenshot"; enabled: window.ready; onClicked: app.screenshot() }
+            IconButton { visible: !window.gaming; icon: "file-down"; label: "Export report"; enabled: window.ready; onClicked: { exportDialog.currentFile = exportDialog.currentFolder + "/" + encodeURIComponent(app.reportName()); exportDialog.open() } }
+            IconButton { icon: "refresh-cw"; label: window.gaming ? "Look again" : "Read again"; spinning: window.tab === "consoles" ? app.consoles.scanning : app.loading && !window.gaming; onClicked: window.reread() }
         }
     }
 
@@ -185,7 +190,7 @@ Window {
         onAccepted: app.exportReport(selectedFile)
     }
 
-    Shortcut { sequences: [StandardKey.Refresh, "Ctrl+R"]; onActivated: app.refresh() }
+    Shortcut { sequences: [StandardKey.Refresh, "Ctrl+R"]; onActivated: window.reread() }
     Shortcut { sequence: "Ctrl+,"; onActivated: settings.open = !settings.open }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
     Repeater {
