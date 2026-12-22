@@ -1,14 +1,18 @@
-"""Photos of phones, and the pictures Apple gives to each version of iOS.
+"""Photos of phones and consoles, and the pictures Apple gives to each version of iOS.
 
 Apple's pictures belong to Apple, so they are not part of this project: they are downloaded from
 AppleDB the first time one is needed and kept in the cache. The Pixel frames come with Android Studio
-under the Apache licence 2.0, and are here in ``art/phones``.
+under the Apache licence 2.0, and are here in ``art/phones``. The photos of consoles are
+from Wikimedia Commons: some are in ``art/consoles``, the others are downloaded in the same way, and
+``credits.json`` names the author and licence of each.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.resources import files
@@ -22,8 +26,13 @@ from .paths import cache_dir
 from .shapes import colors_for
 
 IMAGES = "https://img.appledb.dev/"
+COMMONS = "https://commons.wikimedia.org/wiki/Special:FilePath/"
+#: One of the widths that Wikimedia keeps ready.
+COMMONS_WIDTH = 500
+COMMONS_PAUSE = 1
 WEEK = 7 * 24 * 3600
 ART = files(__package__) / "art/phones"
+CONSOLES = files(__package__) / "art/consoles"
 
 
 @dataclass(frozen=True)
@@ -70,6 +79,43 @@ def _pixel(model: str) -> Picture | None:
     if screen is None:
         return None
     return Picture(Path(str(ART / f"{name}.webp")), "Picture: Android Open Source Project", tuple(screen))
+
+
+@lru_cache(maxsize=1)
+def console_credits() -> dict[str, dict[str, str]]:
+    """For each model of console, the name of its photo on Wikimedia Commons, the author and the licence.
+
+    ``file`` is the photo in ``art/consoles``, or empty when it is only on Wikimedia Commons.
+    """
+    return json.loads((CONSOLES / "credits.json").read_text(encoding="utf-8"))
+
+
+def _console_file(photo: dict[str, str]) -> Path:
+    if photo["file"]:
+        return Path(str(CONSOLES / photo["file"]))
+    return cache_dir() / "pictures" / re.sub(r"[^\w.,()-]+", "_", f"commons-{photo['source']}")
+
+
+def console_picture(model: str) -> Picture | None:
+    """The photo of a console from the catalogue, if it is on this computer."""
+    photo = console_credits().get(model)
+    if photo is None or not (path := _console_file(photo)).exists():
+        return None
+    return Picture(path, f"Photo: {photo['author']}, {photo['licence']}")
+
+
+def fetch_console_pictures(models: list[str], stop: threading.Event, found: Callable[[], None]) -> None:
+    """Download the photos of these consoles that are missing, one at a time, and tell after each.
+
+    When Wikimedia refuses one, the others wait for another day.
+    """
+    for model in models:
+        photo = console_credits().get(model)
+        if photo is None or stop.is_set() or (path := _console_file(photo)).exists():
+            continue
+        download(f"{COMMONS}{quote(photo['source'])}?width={COMMONS_WIDTH}", path, stop=stop)
+        found()
+        stop.wait(COMMONS_PAUSE)
 
 
 def color_name(report: DeviceReport, value: str) -> str:

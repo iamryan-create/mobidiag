@@ -1,6 +1,7 @@
 """Photos of phones and pictures of systems, with a pretend AppleDB."""
 
 import struct
+import threading
 from pathlib import Path
 
 import pytest
@@ -123,3 +124,51 @@ def test_each_major_version_is_downloaded_once(fetched):
     found = pictures.system_pictures("iPhone13,3", ["18.2", "18.1", "15.8", "99.0"])
     assert sorted(found) == ["15", "18"]
     assert len(fetched) == 2
+
+
+def test_photos_of_consoles_come_from_wikimedia_one_at_a_time(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setattr(pictures, "COMMONS_PAUSE", 0)
+    asked: list[str] = []
+
+    def download(url, target, stop=None):
+        asked.append(url)
+        if "Xbox" in url:
+            raise NetworkError("commons.wikimedia.org answered 429.")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"photo")
+
+    monkeypatch.setattr(pictures, "download", download)
+    seen = []
+    assert pictures.console_picture("psp-1000") and not pictures.console_picture("deck-lcd")
+    with pytest.raises(NetworkError):
+        pictures.fetch_console_pictures(
+            ["psp-1000", "deck-lcd", "xbox-one-s", "ps4-pro"], threading.Event(), lambda: seen.append(1)
+        )
+    # The one that is here is not asked for, and after a refusal nothing else is.
+    address = "https://commons.wikimedia.org/wiki/Special:FilePath/"
+    assert asked == [
+        f"{address}Steam%20Deck%20%28front%29.png?width=500",
+        f"{address}Microsoft-Xbox-One-S-Console-FL.png?width=500",
+    ]
+    assert seen == [1]
+    picture = pictures.console_picture("deck-lcd")
+    assert picture.path.read_bytes() == b"photo" and "CC BY-SA 4.0" in picture.credit
+
+
+def test_only_wikimedia_is_given_the_address_of_the_project(monkeypatch):
+    import requests
+
+    from mobidiag import REPOSITORY_URL, net
+
+    agents = {}
+
+    def get(url, headers, **kwargs):
+        agents[url.split("/")[2]] = headers["User-Agent"]
+        raise requests.ConnectionError
+
+    monkeypatch.setattr(requests, "get", get)
+    for host in ("commons.wikimedia.org", "api.ipsw.me"):
+        with pytest.raises(NetworkError):
+            net._get(f"https://{host}/x")
+    assert REPOSITORY_URL in agents["commons.wikimedia.org"] and REPOSITORY_URL not in agents["api.ipsw.me"]

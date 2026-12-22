@@ -67,8 +67,9 @@ second to make it a controller. The trackpads are shown too.
 | Steam Deck | battery capacity and cycles, SSD health, temperatures, space | SSH |
 
 PlayStation 5, Slim, Digital and Pro, PlayStation 4, Slim and Pro, every Xbox since the One, every Switch, 3DS and
-PSP, and the LCD and OLED Steam Deck have their own drawing. The Switch and the Steam Deck tell which one they are;
-for the others the model is chosen once from the drawings, because they do not say it.
+PSP, and the LCD and OLED Steam Deck are shown in a photo, or in a drawing until the photo is there. The Switch and
+the Steam Deck tell which one they are; for the others the model is chosen once from the pictures, because they do
+not say it.
 
 A Switch, a PlayStation 4 or 5 and an Xbox do not offer their saves to a computer, so mobidiag cannot copy them.
 Saves copied from a 3DS card are encrypted and work only on the console they came from. mobidiag does not install
@@ -157,7 +158,8 @@ under the picture; Android phones have no public list of colours and get a neutr
 - **Backups** can be put back with Finder, iTunes or `pymobiledevice3 backup2 restore`.
 
 What leaves your computer: with photos on, [AppleDB](https://appledb.dev) is asked for the picture of your
-iPhone, so it sees the model; the Firmware page asks [ipsw.me](https://ipsw.me) and AppleDB about the model
+iPhone, so it sees the model, and the first time you open the Consoles page the photos of all consoles that are not
+in the package come from [Wikimedia Commons](https://commons.wikimedia.org); the Firmware page asks [ipsw.me](https://ipsw.me) and AppleDB about the model
 and its versions, and Apple's servers for the firmware; the Ringtones
 page downloads the sound you choose from GitHub. The Consoles page asks the local network which consoles
 are there. Nothing else is sent, and there are no statistics.
@@ -232,6 +234,10 @@ GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
 - Jailbreak data and device colours: [AppleDB](https://github.com/littlebyteorg/appledb) (MIT).
 - Photos of Apple devices and the pictures of iOS versions belong to Apple. They are not part of this project:
   mobidiag downloads the ones it shows from AppleDB and keeps them in its cache.
+- Photos of consoles: Wikimedia Commons, many of them by [Evan Amos](https://commons.wikimedia.org/wiki/User:Evan-Amos)
+  and in the public domain. Author and licence are below each photo and in
+  [credits.json](src/mobidiag/art/consoles/credits.json). Those in the package were made smaller and trimmed, and the Kinect was
+  taken out of the one of the Xbox One.
 - Pixel frames: [Android Studio](https://github.com/JetBrains/android), Android Open Source Project (Apache-2.0).
 - Icons: [Lucide](https://lucide.dev) (ISC). Typeface:
   [Instrument Sans](https://github.com/Instrument/instrument-sans) (SIL Open Font License 1.1).

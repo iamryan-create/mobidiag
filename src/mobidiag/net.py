@@ -13,9 +13,10 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from . import __version__
+from . import REPOSITORY_URL, __version__
 from .paths import cache_dir
 
+#: Wikimedia also asks for a way to reach the project: only it is given one.
 USER_AGENT = f"mobidiag/{__version__}"
 TIMEOUT = 20
 CHUNK = 256 * 1024
@@ -42,8 +43,9 @@ class Cancelled(Exception):
 def _get(url: str, **kwargs: Any) -> Any:
     import requests
 
-    headers = {"User-Agent": USER_AGENT, **kwargs.pop("headers", {})}
     host = url.split("/")[2]
+    agent = f"{USER_AGENT} ({REPOSITORY_URL})" if host.endswith(".wikimedia.org") else USER_AGENT
+    headers = {"User-Agent": agent, **kwargs.pop("headers", {})}
     try:
         response = requests.get(url, headers=headers, timeout=TIMEOUT, **kwargs)
     except requests.RequestException as exc:
