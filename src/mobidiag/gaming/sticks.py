@@ -77,26 +77,33 @@ class Rest:
         )  # fmt: skip
         return names[round(math.atan2(y, x) / (math.pi / 4)) % 8]
 
-    def verdict(self) -> Verdict:
+    def verdict(self, sensor: str = "") -> Verdict:
+        """``sensor`` names magnetic sensors: they do not wear, so a stick off centre is not worn out."""
         far = self.farthest
         percent = f"{far:.0%}"
         where = self.direction()
         leaning = f"At rest it is off centre by up to {percent}{', ' + where if where else ''}."
         if self.held:
             return Verdict(Status.UNKNOWN, "The stick was being held", "Let go of it and measure again.")
+        advice = (
+            f" {sensor} sensors do not wear: calibrate the controller before thinking of a repair." if sensor else ""
+        )
         if far >= REST_CRITICAL:
             return Verdict(
                 Status.CRITICAL,
-                "It drifts",
-                f"{leaning} Games will move on their own unless their dead zone is at least {self.dead_zone:.0%}.",
+                "It rests off centre" if sensor else "It drifts",
+                f"{leaning} Games will move on their own unless their dead zone is at least {self.dead_zone:.0%}."
+                f"{advice}",
             )
         if far >= REST_WARNING:
             return Verdict(
                 Status.WARNING,
-                "It drifts slightly",
-                f"{leaning} Most games hide it; set the dead zone to {self.dead_zone:.0%} in the ones that do not.",
+                "It rests a little off centre" if sensor else "It drifts slightly",
+                f"{leaning} Most games hide it; set the dead zone to {self.dead_zone:.0%} in the ones that do not."
+                f"{advice}",
             )
-        return Verdict(Status.OK, "No drift", f"At rest it stays within {percent} of the centre.")
+        kept = f" {sensor} sensors have no contacts that wear." if sensor else ""
+        return Verdict(Status.OK, "No drift", f"At rest it stays within {percent} of the centre.{kept}")
 
 
 @dataclass
@@ -135,3 +142,51 @@ class Range:
             title = "It stops a little short" if shortest < EDGE_WARNING else "Not all round"
             return Verdict(Status.WARNING, title, seen + missing)
         return Verdict(Status.OK, "Full travel all round", seen)
+
+
+#: A trackpad is checked in squares, this many to a side.
+CELLS = 8
+
+
+@dataclass
+class Surface:
+    """Where a finger has been on a trackpad."""
+
+    round: bool = False
+    touched: set[int] = field(default_factory=set)
+    last: tuple[float, float] | None = None
+
+    @staticmethod
+    def _cell(x: float, y: float) -> int:
+        column, row = (min(CELLS - 1, max(0, int((v + 1) / 2 * CELLS))) for v in (x, y))
+        return row * CELLS + column
+
+    def add(self, x: float, y: float) -> None:
+        """A quick finger passes several squares between two readings."""
+        fx, fy = self.last or (x, y)
+        steps = max(1, math.ceil(math.hypot(x - fx, y - fy) * CELLS))
+        for step in range(steps + 1):
+            share = step / steps
+            self.touched.add(self._cell(fx + (x - fx) * share, fy + (y - fy) * share))
+        self.last = (x, y)
+
+    def lift(self) -> None:
+        self.last = None
+
+    @property
+    def cells(self) -> list[int]:
+        """The squares there are: a round trackpad has no corners."""
+        if not self.round:
+            return list(range(CELLS * CELLS))
+        middle = (CELLS - 1) / 2
+        return [
+            row * CELLS + column
+            for row in range(CELLS)
+            for column in range(CELLS)
+            if math.hypot(column - middle, row - middle) <= CELLS * 0.46
+        ]
+
+    @property
+    def coverage(self) -> float:
+        cells = self.cells
+        return len(self.touched.intersection(cells)) / len(cells)

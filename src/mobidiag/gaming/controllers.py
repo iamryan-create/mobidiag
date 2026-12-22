@@ -7,6 +7,7 @@ RX/RY, triggers on Z/RZ, buttons named after their position. The exceptions are 
 from __future__ import annotations
 
 import errno
+import os
 import re
 import select
 import threading
@@ -17,8 +18,11 @@ from pathlib import Path
 
 from ..tools import ToolError
 from . import evdev as ev
+from . import magnetic
 
 SYS_INPUT = Path("/sys/class/input")
+SYS_HID = Path("/sys/bus/hid/devices")
+PROC = Path("/proc")
 DEV_INPUT = Path("/dev/input")
 
 PLAYSTATION, XBOX, NINTENDO, STEAM, GENERIC = "playstation", "xbox", "nintendo", "steam", "generic"
@@ -32,6 +36,8 @@ class PadModel:
     figure: str
     #: How its buttons are called.
     family: str
+    #: How it is connected, when the bus does not tell: a receiver for a wireless controller is on USB.
+    link: str = ""
 
 
 #: From the kernel's hid-ids.h and SDL's list of controllers.
@@ -39,13 +45,13 @@ MODELS: dict[tuple[int, int], PadModel] = {
     (SONY, 0x0268): PadModel("DualShock 3", "ds3", PLAYSTATION),
     (SONY, 0x05C4): PadModel("DualShock 4", "ds4", PLAYSTATION),
     (SONY, 0x09CC): PadModel("DualShock 4 (2016)", "ds4-slim", PLAYSTATION),
-    (SONY, 0x0BA0): PadModel("DualShock 4, USB wireless adaptor", "ds4-slim", PLAYSTATION),
+    (SONY, 0x0BA0): PadModel("DualShock 4", "ds4-slim", PLAYSTATION, "Wireless adaptor"),
     (SONY, 0x0CE6): PadModel("DualSense", "dualsense", PLAYSTATION),
     (SONY, 0x0DF2): PadModel("DualSense Edge", "dualsense-edge", PLAYSTATION),
     (MICROSOFT, 0x028E): PadModel("Xbox 360 Controller", "xbox-360", XBOX),
     (MICROSOFT, 0x028F): PadModel("Xbox 360 Controller", "xbox-360", XBOX),
-    (MICROSOFT, 0x02A1): PadModel("Xbox 360 Wireless Controller", "xbox-360", XBOX),
-    (MICROSOFT, 0x0719): PadModel("Xbox 360 Wireless Controller", "xbox-360", XBOX),
+    (MICROSOFT, 0x02A1): PadModel("Xbox 360 Wireless Controller", "xbox-360", XBOX, "Wireless receiver"),
+    (MICROSOFT, 0x0719): PadModel("Xbox 360 Wireless Controller", "xbox-360", XBOX, "Wireless receiver"),
     (MICROSOFT, 0x02D1): PadModel("Xbox One Controller", "xbox-one", XBOX),
     (MICROSOFT, 0x02DD): PadModel("Xbox One Controller (2015)", "xbox-one", XBOX),
     (MICROSOFT, 0x02E0): PadModel("Xbox One S Controller", "xbox-one", XBOX),
@@ -67,7 +73,13 @@ MODELS: dict[tuple[int, int], PadModel] = {
     (NINTENDO_ID, 0x2009): PadModel("Switch Pro Controller", "switch-pro", NINTENDO),
     (NINTENDO_ID, 0x200E): PadModel("Joy-Con Charging Grip", "joycon-pair", NINTENDO),
     (NINTENDO_ID, 0x2069): PadModel("Switch 2 Pro Controller", "switch2-pro", NINTENDO),
-    (VALVE, 0x1205): PadModel("Steam Deck controls", "deck", STEAM),
+    (VALVE, 0x1102): PadModel("Steam Controller (2015)", "steam-2015", STEAM),
+    (VALVE, 0x1142): PadModel("Steam Controller (2015)", "steam-2015", STEAM, "Wireless receiver"),
+    (VALVE, 0x1205): PadModel("Steam Deck controls", "deck", STEAM, "Built in"),
+    (VALVE, 0x1302): PadModel("Steam Controller (2026)", "steam-2026", STEAM),
+    (VALVE, 0x1303): PadModel("Steam Controller (2026)", "steam-2026", STEAM),
+    (VALVE, 0x1304): PadModel("Steam Controller (2026)", "steam-2026", STEAM, "Puck"),
+    (VALVE, 0x1305): PadModel("Steam Controller (2026)", "steam-2026", STEAM, "Steam Machine"),
 }
 #: Steam's virtual controller repeats a real one.
 VIRTUAL = {(VALVE, 0x11FF)}
@@ -89,7 +101,13 @@ LABELS = {
         "capture": "Capture", "sl": "SL", "sr": "SR",
     },
 }  # fmt: skip
-LABELS[STEAM] = LABELS[XBOX] | {"home": "Steam"}
+LABELS[STEAM] = LABELS[XBOX] | {
+    "home": "Steam", "l1": "L1", "r1": "R1", "l2": "L2", "r2": "R2", "l3": "L3", "r3": "R3", "p1": "L4", "p2": "R4",
+    "p3": "L5", "p4": "R5", "quick": "Quick access", "lpad": "Left trackpad click", "rpad": "Right trackpad click",
+    "ltouch": "Left trackpad touch", "rtouch": "Right trackpad touch",
+}  # fmt: skip
+#: The first Steam Controller has other names for some of them.
+_STEAM_2015 = {"select": "Back", "start": "Start", "l3": "Stick click", "p1": "Left grip", "p2": "Right grip"}
 LABELS[GENERIC] = {
     "south": "Button 1", "east": "Button 2", "west": "Button 3", "north": "Button 4", "l1": "L1", "r1": "R1",
     "l2": "L2", "r2": "R2", "select": "Select", "start": "Start", "home": "Home", "l3": "L3", "r3": "R3",
@@ -97,7 +115,8 @@ LABELS[GENERIC] = {
 _COMMON = {"up": "Up", "down": "Down", "left": "Left", "right": "Right", "capture": "Capture"}
 ORDER = [
     "south", "east", "west", "north", "up", "down", "left", "right", "l1", "r1", "l2", "r2", "l3", "r3",
-    "select", "start", "home", "capture", "sl", "sr", "p1", "p2", "p3", "p4",
+    "select", "start", "home", "capture", "quick", "sl", "sr", "p1", "p2", "p3", "p4",
+    "lpad", "rpad", "ltouch", "rtouch",
 ]  # fmt: skip
 
 _BUTTONS = {
@@ -107,6 +126,15 @@ _BUTTONS = {
     ev.BTN_DPAD_UP: "up", ev.BTN_DPAD_DOWN: "down", ev.BTN_DPAD_LEFT: "left", ev.BTN_DPAD_RIGHT: "right",
     ev.BTN_Z: "capture", ev.KEY_RECORD: "capture",
     **{ev.BTN_TRIGGER_HAPPY1 + i: f"p{i + 1}" for i in range(4)},
+    # Linux 6.17 gave the buttons on the back codes of their own.
+    ev.BTN_GRIPL: "p1", ev.BTN_GRIPR: "p2", ev.BTN_GRIPL2: "p3", ev.BTN_GRIPR2: "p4",
+}  # fmt: skip
+#: What the hid-steam driver sends besides. On the first Steam Controller the right trackpad takes the
+#: place of the right stick, click included, and there is a code for touching each trackpad.
+_STEAM_BUTTONS = {ev.BTN_THUMB: "lpad", ev.BTN_THUMB2: "rpad", ev.BTN_BASE: "quick"}
+_STEAM_2015_BUTTONS = {
+    ev.BTN_THUMB: "ltouch", ev.BTN_THUMB2: "rtouch", ev.BTN_THUMBR: "rpad", ev.BTN_GEAR_DOWN: "p1",
+    ev.BTN_GEAR_UP: "p2",
 }  # fmt: skip
 
 
@@ -133,6 +161,24 @@ class Pad:
     motion: str = ""
 
     @property
+    def sensor(self) -> str:
+        """How its sticks measure: magnetic.HALL, magnetic.TMR or nothing when that is not known."""
+        return magnetic.sensor(self.vendor, self.product)
+
+    @property
+    def link(self) -> str:
+        return self.model.link or ("Bluetooth" if self.wireless else "USB")
+
+    @property
+    def starts_as_mouse(self) -> bool:
+        """It moves the pointer until its Menu button is held: the driver sends nothing before that."""
+        return self.model.figure in ("deck", "steam-2026")
+
+    @property
+    def _first_steam(self) -> bool:
+        return self.model.figure == "steam-2015"
+
+    @property
     def key(self) -> str:
         return f"{self.vendor:04x}:{self.product:04x}:{self.unique or self.event}"
 
@@ -145,6 +191,9 @@ class Pad:
             for code, name in ((ev.BTN_NORTH, "west"), (ev.BTN_WEST, "north")):
                 if code in names:
                     names[code] = name
+        if self.model.family == STEAM:
+            extra = _STEAM_2015_BUTTONS if self._first_steam else _STEAM_BUTTONS
+            names |= {code: name for code, name in extra.items() if code in self.keys}
         # The buttons on the rail of a Joy-Con take the codes of the shoulder it does not have.
         if self.model.figure == "joycon-left":
             names |= {c: n for c, n in ((ev.BTN_TR, "sl"), (ev.BTN_TR2, "sr")) if c in names}
@@ -156,13 +205,20 @@ class Pad:
     def buttons(self) -> list[str]:
         """The buttons it has, in the order they are listed."""
         names = set(self.mapping.values())
-        if ev.ABS_HAT0X in self.axes:
+        if self.has_hat:
             names |= {"up", "down", "left", "right"}
         if self.trigger_axes:
             names |= {"l2", "r2"}
         return [name for name in ORDER if name in names]
 
+    @property
+    def has_hat(self) -> bool:
+        """The D-pad is reported as a pair of axes. The same axes are a trackpad on Valve's controllers."""
+        return ev.ABS_HAT0X in self.axes and self.model.family != STEAM
+
     def label(self, button: str) -> str:
+        if self._first_steam and button in _STEAM_2015:
+            return _STEAM_2015[button]
         return LABELS[self.model.family].get(button) or _COMMON.get(button) or button.upper()
 
     @property
@@ -170,6 +226,8 @@ class Pad:
         sticks = {}
         if {ev.ABS_X, ev.ABS_Y} <= self.axes:
             sticks["left"] = (ev.ABS_X, ev.ABS_Y)
+        if self._first_steam:
+            return sticks
         if {ev.ABS_RX, ev.ABS_RY} <= self.axes:
             sticks["right"] = (ev.ABS_RX, ev.ABS_RY)
         elif {ev.ABS_Z, ev.ABS_RZ} <= self.axes:
@@ -177,7 +235,16 @@ class Pad:
         return sticks
 
     @property
+    def trackpad_axes(self) -> dict[str, tuple[int, int]]:
+        if self.model.family != STEAM or ev.ABS_HAT0X not in self.axes:
+            return {}
+        right = (ev.ABS_RX, ev.ABS_RY) if self._first_steam else (ev.ABS_HAT1X, ev.ABS_HAT1Y)
+        return {"left": (ev.ABS_HAT0X, ev.ABS_HAT0Y), "right": right}
+
+    @property
     def trigger_axes(self) -> dict[str, int]:
+        if self.model.family == STEAM and {ev.ABS_HAT2X, ev.ABS_HAT2Y} <= self.axes:
+            return {"l2": ev.ABS_HAT2Y, "r2": ev.ABS_HAT2X}
         if {ev.ABS_GAS, ev.ABS_BRAKE} <= self.axes:
             return {"l2": ev.ABS_BRAKE, "r2": ev.ABS_GAS}
         if {ev.ABS_Z, ev.ABS_RZ, ev.ABS_RX, ev.ABS_RY} <= self.axes:
@@ -190,6 +257,8 @@ class PadState:
     sticks: dict[str, tuple[float, float]] = field(default_factory=dict)
     triggers: dict[str, float] = field(default_factory=dict)
     pressed: frozenset[str] = frozenset()
+    #: Where the finger is on each trackpad that is touched, from -1 to 1. Down is positive.
+    trackpads: dict[str, tuple[float, float]] = field(default_factory=dict)
     #: Rotation in degrees a second and acceleration in g, when the motion sensors can be read.
     rotation: tuple[float, float, float] | None = None
     acceleration: tuple[float, float, float] | None = None
@@ -258,6 +327,59 @@ def find(root: Path = SYS_INPUT) -> list[Pad]:
     for pad, hardware in pads:
         pad.motion = motion.get(hardware, "")
     return [pad for pad, _ in pads]
+
+
+@dataclass(frozen=True)
+class Unread:
+    """A controller that is connected but gives no input device, and why."""
+
+    model: PadModel
+    reason: str
+
+
+def _steam_runs(proc: Path) -> bool:
+    return any(_read(path) == "steam" for path in proc.glob("[0-9]*/comm"))
+
+
+def unread(pads: list[Pad], hid: Path = SYS_HID, proc: Path = PROC, release: str = "") -> list[Unread]:
+    """Valve's controllers that Linux sees but cannot read now: Steam holds them, or no driver knows them."""
+    seen: dict[PadModel, str] = {}
+    for device in sorted(hid.glob("*:28DE:*")):
+        try:
+            product = int(device.name.split(":")[2].split(".")[0], 16)
+        except (IndexError, ValueError):
+            continue
+        model = MODELS.get((VALVE, product))
+        if model is None or any(pad.vendor == VALVE and pad.product == product for pad in pads):
+            continue
+        driver = (device / "driver").resolve().name if (device / "driver").exists() else ""
+        # Any of its interfaces may be the one the driver took.
+        seen[model] = "hid-steam" if "hid-steam" in (driver, seen.get(model)) else driver
+    if not seen:
+        return []
+    steam = _steam_runs(proc)
+    found = []
+    for model, driver in seen.items():
+        if steam:
+            reason = (
+                "Steam is running and keeps the controller for itself. Close Steam completely (Steam menu, Exit) "
+                "to test it here."
+            )
+        elif driver != "hid-steam" and model.figure == "steam-2026":
+            reason = (
+                f"This system runs Linux {release or os.uname().release}: the driver for the 2026 Steam Controller "
+                "comes with Linux 7.3. Update the system, or test the controller in Steam's settings."
+            )
+        elif driver != "hid-steam":
+            reason = "Its driver is not loaded. Run “sudo modprobe hid-steam”, then reconnect the controller."
+        elif model.link:
+            reason = (
+                "The receiver is connected, but no controller answers. Turn the controller on with its Steam button."
+            )
+        else:
+            reason = "The driver gives no access to it. Reconnect the controller."
+        found.append(Unread(model, reason))
+    return found
 
 
 def _guess(name: str, driver: str) -> PadModel:
@@ -351,17 +473,24 @@ def _loop(
     stop: threading.Event,
     period: float,
 ) -> None:
-    axes = {code: device.axis(code) for code in pad.axes if code <= ev.ABS_HAT0Y}
+    axes = {code: device.axis(code) for code in pad.axes if code <= ev.ABS_HAT2Y}
     values = {code: axis.value for code, axis in axes.items()}
     pressed = device.pressed()
-    mapping, sticks, triggers = pad.mapping, pad.stick_axes, pad.trigger_axes
+    mapping, sticks, triggers, trackpads = pad.mapping, pad.stick_axes, pad.trigger_axes, pad.trackpad_axes
+    # The driver turns this axis round for the first Steam Controller only.
+    down = -1.0 if pad.starts_as_mouse else 1.0
     files = [device, *([motion.device] if motion else [])]
     while not stop.is_set():
         due = time.monotonic() + period
         state = PadState(
             {name: (axes[x].centered(values[x]), axes[y].centered(values[y])) for name, (x, y) in sticks.items()},
             {name: axes[code].share(values[code]) for name, code in triggers.items()},
-            _pressed(mapping, pressed, values),
+            _pressed(mapping, pressed, values if pad.has_hat else {}),
+            {
+                name: (axes[x].centered(values[x]), down * axes[y].centered(values[y]))
+                for name, (x, y) in trackpads.items()
+                if values[x] or values[y]  # both are 0 while nothing touches it
+            },
         )
         if motion:
             state.rotation, state.acceleration = motion.vector(_GYRO), motion.vector(_ACCEL)

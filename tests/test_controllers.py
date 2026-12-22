@@ -1,3 +1,4 @@
+import math
 import os
 import struct
 import threading
@@ -5,7 +6,7 @@ import time
 
 import pytest
 
-from mobidiag.gaming import controllers, sticks
+from mobidiag.gaming import controllers, magnetic, sticks
 from mobidiag.gaming import evdev as ev
 from mobidiag.models import Status
 from mobidiag.tools import ToolError
@@ -117,6 +118,97 @@ def test_unknown_and_virtual_controllers(tmp_path):
     assert (second.model.name, second.model.family) == ("USB Gamepad", "generic")
 
 
+VALVE = 0x28DE
+DPAD = set(range(ev.BTN_DPAD_UP, ev.BTN_DPAD_RIGHT + 1))
+TRACKPADS = {ev.ABS_HAT0X, ev.ABS_HAT0Y}
+STEAM_2015_KEYS = DUALSENSE_KEYS | DPAD | {ev.BTN_THUMB, ev.BTN_THUMB2}
+STEAM_2015_AXES = {ev.ABS_X, ev.ABS_Y, ev.ABS_RX, ev.ABS_RY, ev.ABS_HAT2X, ev.ABS_HAT2Y} | TRACKPADS
+STEAM_2026_KEYS = STEAM_2015_KEYS | {ev.BTN_BASE, ev.BTN_GRIPL, ev.BTN_GRIPR, ev.BTN_GRIPL2, ev.BTN_GRIPR2}
+STEAM_2026_AXES = STEAM_2015_AXES | {ev.ABS_HAT1X, ev.ABS_HAT1Y}
+
+
+@pytest.mark.parametrize("grips", [{ev.BTN_GEAR_DOWN, ev.BTN_GEAR_UP}, {ev.BTN_GRIPL, ev.BTN_GRIPR}])
+def test_the_first_steam_controller(tmp_path, grips):
+    """Before and after Linux 6.17, which renamed the buttons on the back."""
+    add(tmp_path, 1, "Wireless Steam Controller", VALVE, 0x1142, STEAM_2015_KEYS | grips, STEAM_2015_AXES,
+        driver="hid-steam")  # fmt: skip
+    (pad,) = controllers.find(tmp_path / "class")
+    assert (pad.model.name, pad.link, pad.sensor) == ("Steam Controller (2015)", "Wireless receiver", "")
+    # The right trackpad comes in on the axes of a right stick, which it does not have.
+    assert set(pad.stick_axes) == {"left"}
+    assert pad.trackpad_axes == {"left": (ev.ABS_HAT0X, ev.ABS_HAT0Y), "right": (ev.ABS_RX, ev.ABS_RY)}
+    assert pad.trigger_axes == {"l2": ev.ABS_HAT2Y, "r2": ev.ABS_HAT2X}
+    assert pad.mapping[ev.BTN_THUMBR] == "rpad" and "r3" not in pad.buttons
+    assert {"p1", "p2", "ltouch", "rtouch"} <= set(pad.buttons) and "p3" not in pad.buttons
+    assert pad.label("p1") == "Left grip" and pad.label("select") == "Back"
+    assert not pad.starts_as_mouse
+
+
+@pytest.mark.parametrize("product, link", [(0x1302, "USB"), (0x1304, "Puck"), (0x1305, "Steam Machine")])
+def test_the_second_steam_controller(tmp_path, product, link):
+    add(tmp_path, 1, "Steam Controller", VALVE, product, STEAM_2026_KEYS, STEAM_2026_AXES, driver="hid-steam",
+        ff={ev.FF_RUMBLE})  # fmt: skip
+    (pad,) = controllers.find(tmp_path / "class")
+    assert (pad.model.figure, pad.link, pad.sensor) == ("steam-2026", link, magnetic.TMR)
+    assert set(pad.stick_axes) == {"left", "right"} and set(pad.trackpad_axes) == {"left", "right"}
+    assert {"p1", "p2", "p3", "p4", "quick", "lpad", "rpad", "l3", "r3"} <= set(pad.buttons)
+    assert [pad.label(b) for b in ("p1", "p2", "p3", "p4")] == ["L4", "R4", "L5", "R5"]
+    assert pad.label(pad.mapping[ev.BTN_NORTH]) == "X" and pad.label(pad.mapping[ev.BTN_WEST]) == "Y"
+    assert pad.starts_as_mouse and pad.can_rumble
+
+
+def test_the_back_buttons_of_a_deck_on_an_older_system(tmp_path):
+    keys = STEAM_2015_KEYS | {ev.BTN_BASE, *range(ev.BTN_TRIGGER_HAPPY1, ev.BTN_TRIGGER_HAPPY1 + 4)}
+    add(tmp_path, 1, "Steam Deck", VALVE, 0x1205, keys, STEAM_2026_AXES, driver="hid-steam")
+    (pad,) = controllers.find(tmp_path / "class")
+    assert {"p1", "p2", "p3", "p4"} <= set(pad.buttons) and pad.link == "Built in"
+
+
+def hid(root, name, driver=""):
+    device = root / "hid" / name
+    device.mkdir(parents=True)
+    if driver:
+        (root / "drivers" / driver).mkdir(parents=True, exist_ok=True)
+        (device / "driver").symlink_to(root / "drivers" / driver)
+
+
+def why(tmp_path, pads=(), steam=False):
+    process = tmp_path / "proc" / "77"
+    process.mkdir(parents=True, exist_ok=True)
+    (process / "comm").write_text("steam\n" if steam else "steamwebhelper\n")
+    return controllers.unread(list(pads), tmp_path / "hid", tmp_path / "proc", "7.2.4-arch1")
+
+
+def test_steam_keeps_its_controller(tmp_path):
+    hid(tmp_path, "0003:28DE:1102.0001", "hid-steam")
+    hid(tmp_path, "0003:28DE:1102.0002", "hid-generic")
+    hid(tmp_path, "0003:046D:C52B.0003", "logitech")
+    (one,) = why(tmp_path, steam=True)
+    assert one.model.figure == "steam-2015" and "Close Steam" in one.reason
+    assert "Reconnect" in why(tmp_path)[0].reason
+
+
+def test_a_controller_without_a_driver_says_so(tmp_path):
+    hid(tmp_path, "0003:28DE:1302.0001", "hid-generic")
+    (one,) = why(tmp_path)
+    assert "7.2.4-arch1" in one.reason and "Linux 7.3" in one.reason
+
+
+def test_an_empty_receiver_and_one_in_use(tmp_path):
+    hid(tmp_path, "0003:28DE:1142.0001", "hid-steam")
+    assert "Turn the controller on" in why(tmp_path)[0].reason
+    add(tmp_path, 1, "Wireless Steam Controller", VALVE, 0x1142, STEAM_2015_KEYS, STEAM_2015_AXES)
+    assert why(tmp_path, controllers.find(tmp_path / "class")) == []
+    assert controllers.unread([], tmp_path / "nowhere", tmp_path / "proc") == []
+
+
+def test_magnetic_sticks_are_known_by_model():
+    assert magnetic.sensor(0x3537, 0x1010) == magnetic.HALL  # GameSir G7 SE
+    assert magnetic.sensor(0x2DC8, 0x310B) == magnetic.TMR  # 8BitDo Ultimate 2 Wireless
+    assert magnetic.sensor(0x054C, 0x0CE6) == ""
+    assert set(magnetic.MAGNETIC.values()) <= set(magnetic.NAMES)
+
+
 class FakeDevice(ev.InputDevice):
     """Events come through a pipe; the answers to the kernel's requests are given."""
 
@@ -188,6 +280,28 @@ def test_what_the_player_does_is_passed_on(system, monkeypatch):
     assert last.sticks["left"][0] == -1 and abs(last.sticks["left"][1]) < 0.01
     assert last.triggers["l2"] == 1
     assert last.acceleration == (0, 0, 1)
+
+
+@pytest.mark.parametrize("product, turned", [(0x1102, False), (0x1302, True)])
+def test_a_finger_on_a_trackpad_is_no_arrow(tmp_path, monkeypatch, product, turned):
+    add(tmp_path, 1, "Steam Controller", VALVE, product, STEAM_2026_KEYS, STEAM_2026_AXES, driver="hid-steam")
+    (pad,) = controllers.find(tmp_path / "class")
+
+    class Device(FakeDevice):
+        opened = {}
+        axes = {"event1": {code: ev.Axis(0, -32767, 32767) for code in STEAM_2026_AXES}}
+
+    def slide(opened, states):
+        opened["event1"].send((ev.EV_ABS, ev.ABS_HAT0X, 16384), (ev.EV_ABS, ev.ABS_HAT0Y, -32767), (0, 0, 0))
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and not states[-1].trackpads:
+            time.sleep(0.005)
+
+    states = run_watch(pad, Device, slide, monkeypatch)
+    assert states[0].trackpads == {} and states[-1].pressed == frozenset()
+    x, y = states[-1].trackpads["left"]
+    # The driver counts upwards on the newer controllers.
+    assert x == pytest.approx(0.5, abs=0.01) and y == pytest.approx(1 if turned else -1)
 
 
 def test_a_full_queue_makes_it_ask_again(system, monkeypatch):
@@ -286,3 +400,33 @@ def test_the_edge():
     half = circle(lambda d: 1.0 if d < 260 else 0.0)
     assert half.verdict().title == "Not all round" and not half.complete
     assert circle(lambda d: 1.0 if d < 90 else 0.0).verdict().status is Status.UNKNOWN
+
+
+def test_magnetic_sticks_do_not_wear():
+    rest = sticks.Rest([(0.09, 0.0)] * 3)
+    assert rest.verdict().title == "It drifts slightly" and "calibrate" not in rest.verdict().detail
+    verdict = rest.verdict("Hall effect")
+    assert verdict.status is Status.WARNING and verdict.title == "It rests a little off centre"
+    assert "Hall effect sensors do not wear: calibrate" in verdict.detail
+    assert "no contacts that wear" in sticks.Rest([(0.01, 0.0)]).verdict("TMR").detail
+
+
+def test_a_quick_finger_leaves_no_gaps():
+    surface = sticks.Surface()
+    surface.add(-1, -1)
+    surface.add(1, -1)
+    assert surface.touched == set(range(sticks.CELLS))
+    surface.lift()
+    surface.add(1, 1)
+    assert surface.touched == {*range(sticks.CELLS), sticks.CELLS**2 - 1}
+    assert surface.coverage == 9 / 64
+
+
+def test_a_round_trackpad_has_no_corners():
+    surface = sticks.Surface(round=True)
+    assert 0 not in surface.cells and len(surface.cells) < 64
+    for step in range(400):  # as far out as a finger gets on a round one
+        angle, r = step / 400 * 2 * 3.14159, 1 - (step % 5) / 5
+        surface.lift()
+        surface.add(r * math.cos(angle), r * math.sin(angle))
+    assert surface.coverage > 0.9
