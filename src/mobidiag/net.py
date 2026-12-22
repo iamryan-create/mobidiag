@@ -19,6 +19,9 @@ from .paths import cache_dir
 USER_AGENT = f"mobidiag/{__version__}"
 TIMEOUT = 20
 CHUNK = 256 * 1024
+#: How often a dropped download is taken up again without getting any further.
+RETRIES = 5
+RETRY_SECONDS = 2
 
 #: progress(bytes done, bytes in all or 0 when unknown)
 Progress = Callable[[int, int], None]
@@ -26,6 +29,10 @@ Progress = Callable[[int, int], None]
 
 class NetworkError(RuntimeError):
     """A download failed; the message is meant for the user."""
+
+
+class ConnectionLost(NetworkError):
+    """The server could not be reached or went silent: trying again may help."""
 
 
 class Cancelled(Exception):
@@ -40,7 +47,7 @@ def _get(url: str, **kwargs: Any) -> Any:
     try:
         response = requests.get(url, headers=headers, timeout=TIMEOUT, **kwargs)
     except requests.RequestException as exc:
-        raise NetworkError(f"Could not reach {host}. Check the connection.") from exc
+        raise ConnectionLost(f"Could not reach {host}. Check the connection.") from exc
     if response.status_code not in (200, 206, 416):
         raise NetworkError(f"{host} answered {response.status_code}.")
     return response
@@ -107,7 +114,7 @@ def download(
         if waited and target.exists():
             Path(part.name).unlink()  # someone else has just finished it
             return target
-        _fetch(url, part, progress, stop)
+        _fetch_all(url, part, progress, stop)
         if checksum is not None:
             algorithm, expected = checksum
             if file_digest(Path(part.name), algorithm, stop) != expected.lower():
@@ -138,6 +145,30 @@ def _claim(path: Path, stop: threading.Event | None) -> Iterator[tuple[BinaryIO,
                 return
 
 
+def _fetch_all(url: str, part: BinaryIO, progress: Progress | None, stop: threading.Event | None) -> None:
+    """Download everything, going on from where it was when the connection drops.
+
+    A firmware file takes long enough for that to happen. It gives up when RETRIES attempts in a row
+    bring nothing new, or at once when the very first one does.
+    """
+    start = reached = part.seek(0, os.SEEK_END)
+    failures = 0
+    while True:
+        try:
+            return _fetch(url, part, progress, stop)
+        except ConnectionLost:
+            size = part.seek(0, os.SEEK_END)
+            failures = 1 if size > reached else failures + 1
+            reached = max(reached, size)
+            if reached == start or failures > RETRIES:
+                raise
+        pause = RETRY_SECONDS * failures
+        if stop is None:
+            time.sleep(pause)
+        elif stop.wait(pause):
+            raise Cancelled
+
+
 def _fetch(url: str, part: BinaryIO, progress: Progress | None, stop: threading.Event | None) -> None:
     import requests
 
@@ -159,6 +190,6 @@ def _fetch(url: str, part: BinaryIO, progress: Progress | None, stop: threading.
                 if progress is not None:
                     progress(done, total)
         except requests.RequestException as exc:
-            raise NetworkError("The download was interrupted. Start it again to continue.") from exc
+            raise ConnectionLost("The download was interrupted. Start it again to continue.") from exc
         finally:
             part.flush()

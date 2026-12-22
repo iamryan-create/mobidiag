@@ -14,6 +14,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     """Serves DATA, honouring ranges."""
 
     ranges: list[str] = []
+    #: How much each answer sends before the connection drops; None sends everything.
+    limit: int | None = None
 
     def do_GET(self):
         wanted = self.headers.get("Range")
@@ -26,7 +28,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(206 if wanted else 200)
         self.send_header("Content-Length", str(len(DATA) - first))
         self.end_headers()
-        self.wfile.write(DATA[first:])
+        end = len(DATA) if self.limit is None else first + self.limit
+        self.wfile.write(DATA[first:end])
 
     def log_message(self, *args):
         pass
@@ -36,7 +39,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def server(monkeypatch, tmp_path):
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    Handler.ranges = []
+    monkeypatch.setattr(net, "RETRY_SECONDS", 0)
+    monkeypatch.setattr(net, "CHUNK", 64 * 1024)
+    Handler.ranges, Handler.limit = [], None
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_port}/file"
@@ -55,6 +60,32 @@ def test_download_continues_a_partial_file(server, tmp_path):
     (tmp_path / "a.part").write_bytes(DATA[:1000])
     net.download(server, tmp_path / "a", ("sha256", hashlib.sha256(DATA).hexdigest()))
     assert Handler.ranges == ["bytes=1000-"]
+
+
+def test_a_dropped_download_is_taken_up_again(server, tmp_path):
+    Handler.limit = 100_000
+    path = net.download(server, tmp_path / "a", ("sha256", hashlib.sha256(DATA).hexdigest()))
+    assert path.read_bytes() == DATA
+    assert len(Handler.ranges) > net.RETRIES  # as long as something arrives it goes on
+
+
+def test_a_download_that_gets_nowhere_ends_and_keeps_what_it_has(server, tmp_path):
+    def progress(done, _):
+        Handler.limit = 0
+
+    Handler.limit = 100_000
+    with pytest.raises(net.NetworkError, match="Start it again"):
+        net.download(server, tmp_path / "a", None, progress)
+    assert len(Handler.ranges) == 1 + net.RETRIES
+    kept = (tmp_path / "a.part").read_bytes()
+    assert kept and DATA.startswith(kept)
+
+
+def test_an_address_that_does_not_answer_is_not_tried_twice(server, tmp_path):
+    Handler.limit = 0
+    with pytest.raises(net.NetworkError):
+        net.download(server, tmp_path / "a")
+    assert len(Handler.ranges) == 1
 
 
 def test_download_finishes_a_complete_partial_file(server, tmp_path):
