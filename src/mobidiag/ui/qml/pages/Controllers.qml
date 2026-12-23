@@ -233,7 +233,7 @@ Item {
                         wrapMode: Text.Wrap
                         color: Theme.ink3
                         font.pixelSize: Theme.small
-                        text: "Linux cannot tell which sensors a stick has. Turn this on if yours are magnetic: the test then knows that they cannot wear."
+                        text: "The system cannot tell which sensors a stick has. Turn this on if yours are magnetic: the test then knows that they cannot wear."
                     }
                 }
                 Toggle {

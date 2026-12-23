@@ -73,6 +73,9 @@ class DemoGaming:
     def unread_controllers(self, pads: list[Pad]) -> list[Unread]:
         return []
 
+    def release_controllers(self) -> None:
+        pass
+
     def controller_test(self, phase: str) -> None:
         self._phase = phase
 

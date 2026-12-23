@@ -59,6 +59,7 @@ class ControllersPage(Page):
             self._timer.stop()
             self._stop_watching()
             self._set_phase("")
+            self.jobs.start(lambda _: self.services.release_controllers())
 
     active = Property(bool, lambda self: self._active, set_active)
 
@@ -125,7 +126,7 @@ class ControllersPage(Page):
         self._forget()
 
     def _magnets(self, pad: Pad) -> str:
-        """The name of its magnetic sensors. Linux cannot tell, so the user can say it of the ones not listed."""
+        """The name of its magnetic sensors. The system cannot tell, so the user can say it of the ones not listed."""
         said = str(self.backend.settings.value(f"controllers/{pad.key}/magnetic", False)).lower() == "true"
         return magnetic.NAMES.get(pad.sensor or (magnetic.EITHER if said else ""), "")
 

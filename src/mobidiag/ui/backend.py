@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import time
 from pathlib import Path
 
@@ -11,12 +10,13 @@ from PySide6.QtCore import Property, QObject, QSettings, Qt, QTimer, QUrl, Signa
 from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QImage
 
 from .. import AUTHOR, AUTHOR_URL, REPOSITORY_URL, __version__
-from ..firmware import UDEV_HINT
+from ..firmware import RECOVERY_HINT
 from ..models import DeviceReport, State
 from ..paths import pictures_dir
 from ..pictures import Picture
 from ..ringtones import clean_title
 from ..shapes import colors_for, shape_for
+from ..system import usb_mark
 from ..tools import power
 from .figure import NEUTRAL
 from .jobs import Activity, Jobs
@@ -31,7 +31,6 @@ from .pages.ringtones import RingtonesPage
 from .services import Found, Services
 from .viewmodel import device_view
 
-_USB = Path("/sys/bus/usb/devices")
 _POWER_TITLES = {
     power.RESTART: ("Restarting", "rotate-cw", "The device is restarting."),
     power.SHUTDOWN: ("Shutting down", "power", "The device is shutting down."),
@@ -141,22 +140,15 @@ class Backend(QObject):
         self._later = QTimer(self, singleShot=True, interval=1500)
         self._later.timeout.connect(self.refresh)
         # Notice cables being plugged and pulled, and permissions being granted on the phone.
-        self._usb = self._usb_list()
+        self._usb = usb_mark()
         self._watch = QTimer(self, interval=1500)
         self._watch.timeout.connect(self._check_usb)
         self._ticks = 0
 
     # --- devices ---
 
-    @staticmethod
-    def _usb_list() -> frozenset[str]:
-        try:
-            return frozenset(os.listdir(_USB))
-        except OSError:
-            return frozenset()
-
     def _check_usb(self) -> None:
-        now = self._usb_list()
+        now = usb_mark()
         self._ticks += 1
         waiting = any(r.state in (State.UNAUTHORIZED, State.OFFLINE) for r in self._found.reports)
         if now != self._usb:
@@ -270,7 +262,7 @@ class Backend(QObject):
     recovery = Property(
         "QVariantMap",
         lambda self: (
-            {"name": d.name, "mode": d.mode, "accessible": d.accessible, "hint": UDEV_HINT}
+            {"name": d.name, "mode": d.mode, "accessible": d.accessible, "hint": RECOVERY_HINT}
             if (d := self.recovery_device())
             else {}
         ),

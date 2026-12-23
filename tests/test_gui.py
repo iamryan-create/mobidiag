@@ -14,7 +14,7 @@ import shiboken6  # noqa: E402
 from PySide6.QtCore import QEventLoop, QSettings, Qt, QTimer, QUrl  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 
-from mobidiag import audio, ringtones  # noqa: E402
+from mobidiag import audio, firmware, ringtones  # noqa: E402
 from mobidiag.firmware import RecoveryDevice  # noqa: E402
 from mobidiag.ui import app as ui  # noqa: E402
 from mobidiag.ui.backend import Backend  # noqa: E402
@@ -95,7 +95,7 @@ def test_private_sections_are_marked():
 
 
 def test_every_icon_named_in_the_interface_exists():
-    text = "\n".join(p.read_text() for p in [*UI.glob("qml/**/*.qml"), *UI.glob("*.py"), *UI.glob("pages/*.py")])
+    text = "\n".join(p.read_text(encoding="utf-8") for p in [*UI.glob("qml/**/*.qml"), *UI.glob("*.py"), *UI.glob("pages/*.py")])
     named = set(re.findall(r'(?:icon|Icon\w*|name): "([a-z0-9-]+)"', text))
     for pair in re.findall(r'(?:icon|name): [^\n"]*\? "([a-z0-9-]+)" : "([a-z0-9-]+)"', text):
         named |= set(pair)
@@ -108,7 +108,7 @@ def test_every_icon_named_in_the_interface_exists():
 
 
 def test_every_shader_named_in_the_interface_is_compiled():
-    named = set(re.findall(r"shaders/([a-z]+\.frag\.qsb)", "\n".join(p.read_text() for p in UI.glob("qml/**/*.qml"))))
+    named = set(re.findall(r"shaders/([a-z]+\.frag\.qsb)", "\n".join(p.read_text(encoding="utf-8") for p in UI.glob("qml/**/*.qml"))))
     assert named == {path.name for path in (UI / "shaders").glob("*.qsb")}
     assert named == {path.name + ".qsb" for path in (UI / "shaders").glob("*.frag")}
 
@@ -224,7 +224,19 @@ def test_catalogue_is_searched_by_every_word(backend):
     assert first.title in [sound["title"] for sound in page.sounds]
 
 
-def test_firmware_is_downloaded_checked_and_installed(backend):
+def test_on_windows_apple_installs_the_file(backend, monkeypatch):
+    monkeypatch.setattr(firmware, "WINDOWS", True)
+    page = backend.firmware
+    page.open()
+    until(lambda: page.versions)
+    page.download("24C101")
+    until(lambda: page.file)
+    assert "Apple Devices" in page.elsewhere
+    assert page.plan(False)["problems"] == [page.elsewhere]
+
+
+def test_firmware_is_downloaded_checked_and_installed(backend, monkeypatch):
+    monkeypatch.setattr(firmware, "WINDOWS", False)
     page = backend.firmware
     page.open()
     until(lambda: page.versions and page.jailbreakState != "loading")
@@ -255,7 +267,8 @@ def test_an_unsigned_or_foreign_file_cannot_be_installed(backend, services):
     assert not page.restoring
 
 
-def test_a_phone_in_recovery_mode_can_be_worked_on(backend, services):
+def test_a_phone_in_recovery_mode_can_be_worked_on(backend, services, monkeypatch):
+    monkeypatch.setattr(firmware, "WINDOWS", False)
     device = RecoveryDevice("recovery", 0x1234, "iPhone13,3", "iPhone 12 Pro", "/dev/null")
     services.collect = lambda: Found([], [], [device])
     backend.refresh()
@@ -279,7 +292,7 @@ def test_log_is_filtered_and_saved(backend, tmp_path):
     page.stop()
     until(lambda: not page.running)
     page.save(QUrl.fromLocalFile(str(tmp_path / "log.txt")))
-    assert len((tmp_path / "log.txt").read_text().splitlines()) == page.count
+    assert len((tmp_path / "log.txt").read_text(encoding="utf-8").splitlines()) == page.count
 
 
 def test_live_battery_and_touch_test(backend, services):
@@ -300,7 +313,7 @@ def test_live_battery_and_touch_test(backend, services):
 def test_export_leaves_out_private_identifiers(backend, tmp_path):
     path = tmp_path / "report.json"
     backend.exportReport(QUrl.fromLocalFile(str(path)))
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     assert "iPhone 12 Pro" in text
     assert "350000000000006" not in text
 

@@ -453,6 +453,6 @@ def test_pages_that_need_no_phone_work_without_one(window, backend, services):  
 def test_icons_of_the_parts_of_a_card_exist():
     from pathlib import Path
 
-    named = set(re.findall(r'Part\("[a-z]+", "[^"]+", "([a-z0-9-]+)"', Path(cards.__file__).read_text()))
+    named = set(re.findall(r'Part\("[a-z]+", "[^"]+", "([a-z0-9-]+)"', Path(cards.__file__).read_text(encoding="utf-8")))
     have = {path.stem for path in (Path(consoles_art.__file__).parent / "icons").glob("*.svg")}
     assert named and named <= have

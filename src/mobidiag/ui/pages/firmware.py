@@ -165,6 +165,8 @@ class FirmwarePage(Page):
     old = Property(
         bool, lambda self: bool(self.target and firmware.is_32_bit(self.target.product_type or "")), notify=changed
     )
+    #: Where Apple's own app does the installing, how to do it there.
+    elsewhere = Property(str, lambda self: firmware.WINDOWS_HINT if firmware.WINDOWS else "", constant=True)
     targetName = Property(str, lambda self: self.target.title if self.target else "", notify=changed)
     jailbreakState = Property(str, lambda self: self._jailbreak_state, notify=changed)
     jailbreaks = Property(
@@ -242,6 +244,11 @@ class FirmwarePage(Page):
             return entry.signed
         # A complete list that lacks the build means a beta or another product: not known.
         return None
+
+    @Slot()
+    def showFile(self) -> None:  # noqa: N802
+        if self._file is not None:
+            self.backend.openUrl(QUrl.fromLocalFile(str(self._file.path.parent)).toString())
 
     @Slot(bool, result="QVariantMap")
     def plan(self, erase: bool) -> dict:

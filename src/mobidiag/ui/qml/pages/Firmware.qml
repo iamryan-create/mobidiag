@@ -133,11 +133,13 @@ Item {
                 text: root.hasFile ? root.page.file.name + "  ·  build " + root.page.file.build
                     : "Download a version above, or choose an IPSW file you already have."
             }
+            Label { visible: root.hasFile && text; width: parent.width; wrapMode: Text.Wrap; color: Theme.ink2; text: root.page.elsewhere }
             Flow {
                 width: parent.width
                 spacing: 10
-                Button { visible: root.hasFile; text: "Update, keep data"; icon: "arrow-up-from-line"; kind: "accent"; enabled: !app.activity.running; onClicked: install.show(false) }
-                Button { visible: root.hasFile; text: "Erase and install"; icon: "eraser"; enabled: !app.activity.running; onClicked: install.show(true) }
+                Button { visible: root.hasFile && root.page.elsewhere; text: "Show the file"; icon: "folder-open"; onClicked: root.page.showFile() }
+                Button { visible: root.hasFile && !root.page.elsewhere; text: "Update, keep data"; icon: "arrow-up-from-line"; kind: "accent"; enabled: !app.activity.running; onClicked: install.show(false) }
+                Button { visible: root.hasFile && !root.page.elsewhere; text: "Erase and install"; icon: "eraser"; enabled: !app.activity.running; onClicked: install.show(true) }
                 Button { text: root.hasFile ? "Another file" : "Choose IPSW file"; icon: "folder-open"; onClicked: files.open() }
             }
         }

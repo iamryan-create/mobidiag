@@ -8,9 +8,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import appledb, core, firmware, pictures, ringtones
-from ..gaming import cards, controllers, deck, network, switch
+from ..gaming import cards, controllers, deck, network, sdl, switch
 from ..gaming.models import Console
 from ..models import Battery, DeviceReport
+from ..system import WINDOWS
 from ..tools import apps, backup, live, logs, media, power
 
 
@@ -137,18 +138,23 @@ class Services:
     # --- controllers ---
 
     def controllers(self) -> list[controllers.Pad]:
-        return controllers.find()
+        return sdl.find() if WINDOWS else controllers.find()
 
     def unread_controllers(self, pads: list[controllers.Pad]) -> list[controllers.Unread]:
-        return controllers.unread(pads)
+        return sdl.unread(pads) if WINDOWS else controllers.unread(pads)
 
     def watch_controller(
         self, pad: controllers.Pad, emit: Callable[[controllers.PadState], None], stop: threading.Event
     ) -> None:
-        controllers.watch(pad, emit, stop)
+        (sdl if WINDOWS else controllers).watch(pad, emit, stop)
 
     def rumble(self, pad: controllers.Pad, stop: threading.Event) -> None:
-        controllers.rumble(pad, stop)
+        (sdl if WINDOWS else controllers).rumble(pad, stop)
+
+    def release_controllers(self) -> None:
+        """Nobody looks at them any more."""
+        if WINDOWS:
+            sdl.release()
 
     def controller_test(self, phase: str) -> None:
         """Which part of the test of the sticks is under way: only the demo needs to know."""

@@ -15,7 +15,7 @@ from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtSvg import QSvgRenderer
 
-from .. import __version__
+from .. import __version__, system
 from .backend import Backend
 from .consoles_art import ConsoleFigure
 from .figure import PhoneFigure
@@ -84,6 +84,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     options, rest = parser.parse_known_args(sys.argv[1:] if argv is None else argv)
 
+    system.find_libraries()
+    if system.WINDOWS:
+        import ctypes
+
+        # The taskbar then shows this icon, not the one of Python.
+        ctypes.WinDLL("shell32").SetCurrentProcessExplicitAppUserModelID("mobidiag")
     # Let Ctrl+C in the terminal close the window.
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     app = QGuiApplication([sys.argv[0], *rest])
