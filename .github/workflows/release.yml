@@ -1,0 +1,50 @@
+# Publishes the files that a CI run has built and tested, without building them again.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version
+        default: "1.1.0"
+        required: true
+      run:
+        description: CI run with the tested files
+        default: "51456069619"
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The run passed, and with the code of today
+        run: |
+          read -r result commit < <(gh run view "$RUN" --json conclusion,headSha --jq '"\(.conclusion) \(.headSha)"')
+          [ "$result" = success ]
+          git diff --exit-code "$commit" HEAD -- src pyproject.toml packaging/*.py packaging/linux packaging/windows
+      - run: gh run download "$RUN" --name packages --dir files
+      - name: The files are the ones that the AUR and winget expect
+        run: |
+          cd files
+          appimage=$(sed -n "s/^sha256sums=('\(.*\)')/\1/p" ../packaging/aur/PKGBUILD)
+          setup=$(sed -n 's/^ *InstallerSha256: //p' ../packaging/winget/*.installer.yaml)
+          echo "$appimage  mobidiag-$VERSION-x86_64.AppImage" | sha256sum --check
+          echo "${setup,,}  mobidiag-$VERSION-windows-x64-setup.exe" | sha256sum --check
+      - name: Publish
+        run: |
+          printf '%s\n' > notes.md \
+            '**Windows:** open the `-setup.exe` file. It is not signed, so Windows may ask: *More info*, then *Run anyway*.' '' \
+            '**Linux:** one `.AppImage` file for every distribution with glibc 2.34 or later (2022 and newer).' '' \
+            'How to install and what each system supports: see the [README](https://github.com/iamryan-create/mobidiag#install-on-linux).'
+          gh release create "v$VERSION" files/* --target "$GITHUB_SHA" --title "mobidiag $VERSION" --notes-file notes.md
