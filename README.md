@@ -1,6 +1,6 @@
 # mobidiag
 
-Check and manage Android phones and iPhones, iPads and iPods touch from a Linux PC, over USB.
+Check and manage Android phones and iPhones, iPads and iPods touch from a Linux or Windows PC, over USB.
 Game controllers and consoles too.
 
 ![mobidiag window with demo data](docs/screenshot.webp)
@@ -17,6 +17,10 @@ Made by [TheOneThatExists](https://github.com/iamryan-create).
 Everything else is so far tested only with simulated devices: firmware, backups, ringtones, apps, the live tests,
 controllers and consoles. Read [Before you change anything](#before-you-change-anything), and please
 [report](https://github.com/iamryan-create/mobidiag/issues) what works and what does not.
+
+The application itself was opened on Ubuntu 22.04 and 26.04, Linux Mint 22, Debian 12 and 13, Fedora 45, Red Hat
+Enterprise Linux 9.7, Arch Linux and openSUSE Leap 16, each in a container with invented devices. The Windows version
+has so far run only under Wine.
 
 ## What it does
 
@@ -41,10 +45,10 @@ Restart, shut down, screenshot (iOS up to 16) and export of the report are alway
 
 Drawn by model, with every button, trigger and stick moving as you press it. The page measures how far
 the sticks drift and whether they reach the edge all the way round, checks buttons and triggers one by
-one, makes the controller vibrate, and shows battery and motion sensors where Linux gives them.
+one, makes the controller vibrate, and shows battery and motion sensors where the system gives them.
 
 DualSense and DualSense Edge, DualShock 4 and 3, Xbox 360, One, Series and Elite, Switch Pro, Joy-Con, the
-Switch 2 ones and both Steam Controllers are recognised; any other gamepad that Linux knows gets a neutral
+Switch 2 ones and both Steam Controllers are recognised; any other gamepad that the system knows gets a neutral
 drawing. USB or Bluetooth.
 
 **Hall effect and TMR sticks** read a magnet and have no contact that wears out, which is what makes ordinary sticks
@@ -52,8 +56,8 @@ drift. mobidiag says so for the models whose maker states it, and you can say it
 measures them: a magnetic stick can be badly calibrated or damaged.
 
 **Steam Controller.** Close Steam first: while it runs, it keeps the controller for itself. The 2015 one works by cable
-or with its receiver. The 2026 one needs Linux 7.3 or later, and starts as a mouse: hold the Menu button for half a
-second to make it a controller. The trackpads are shown too.
+or with its receiver. On Linux the 2026 one needs version 7.3 or later, and starts as a mouse: hold the Menu button for
+half a second to make it a controller. The trackpads are shown too.
 
 A photo of your own is shown instead of a drawing when `~/.local/share/mobidiag/controllers` has both the picture, such
 as `steam-2026.png`, and a `steam-2026.json` that tells where its buttons are, in pixels of the photo: `controls` and
@@ -81,43 +85,87 @@ A Switch, a PlayStation 4 or 5 and an Xbox do not offer their saves to a compute
 Saves copied from a 3DS card are encrypted and work only on the console they came from. mobidiag does not install
 games or modified firmware on consoles.
 
-## Requirements
+## Install on Linux
 
-- Linux and Python 3.10 or later.
-- A graphics driver with OpenGL for the glass. Without one the window uses plain panels.
-- **iPhone / iPad:** the `usbmuxd` service. iPods other than the iPod touch are not supported:
-  they do not run iOS.
-- **Android:** `adb` itself ships with the `adbutils` package. To use the phone without root
-  you need udev rules for Android devices.
-- **Controllers** need nothing more on most desktops, except the 2026 Steam Controller: Linux 7.3 or later. If mobidiag says that it may not read one, install
-  the udev rules for game devices (Arch: `game-devices-udev`, from the AUR).
-- **Switch:** the udev rules that come with `libmtp`. **Steam Deck:** the `ssh` command.
-- To hear the ringtones: `pw-play`, `paplay`, `aplay`, `ffplay` or `mpv`. Most desktops have one.
+For every distribution of 2022 or later on a 64-bit Intel or AMD computer, which means glibc 2.34 or later: Ubuntu
+22.04, Debian 12, Fedora, Mint 21, openSUSE Leap 16 and Tumbleweed, RHEL, AlmaLinux and Rocky 9, Arch, Manjaro and
+others. Those with musl, such as Alpine, are not supported.
 
-| Distribution | Command |
-|---|---|
-| Arch | `sudo pacman -S --needed python usbmuxd libirecovery android-udev libmtp openssh` then `sudo usermod -aG adbusers $USER` and log in again |
-| Debian / Ubuntu | `sudo apt install python3-venv usbmuxd android-sdk-platform-tools-common libmtp-runtime openssh-client` |
+1. Download the `.AppImage` file from the [releases](https://github.com/iamryan-create/mobidiag/releases/latest).
+2. In the folder where it is:
 
-`libirecovery` is only for iPhones in recovery mode: it brings the udev rules for them.
-If an `adb` server is already running on your system, mobidiag uses that one.
+```bash
+chmod +x mobidiag-*.AppImage
+```
 
-## Install
+```bash
+./mobidiag-*.AppImage setup
+```
+
+```bash
+./mobidiag-*.AppImage
+```
+
+`setup` is needed once. It installs one file of [udev rules](src/mobidiag/data/70-mobidiag.rules), which let you use
+phones and consoles without being root, and tells you which command installs what is missing: `usbmuxd` for
+the iPhone, `ssh` for the Steam Deck. `setup --check` only looks. If the file does not start because FUSE is missing,
+add `--appimage-extract-and-run`.
+
+- **Graphics:** a driver with OpenGL for the glass. Without one the window uses plain panels.
+- **Controllers** need nothing more on most desktops, except the 2026 Steam Controller: Linux 7.3 or later. If mobidiag
+  says that it may not read one, install the udev rules for game devices (Arch: `game-devices-udev`, from the AUR).
+- **Sound:** `pw-play`, `paplay`, `aplay`, `ffplay` or `mpv` to hear the ringtones. Most desktops have one.
+- **Android:** `adb` is included. If an `adb` server is already running, mobidiag uses that one.
+- iPods other than the iPod touch are not supported: they do not run iOS.
+
+## Install on Windows
+
+For Windows 10 version 1809 or later and Windows 11, 64-bit. Download the `-setup.exe` file from the
+[releases](https://github.com/iamryan-create/mobidiag/releases/latest) and open it. It needs no administrator. There is
+also a `.zip` to use without installing: open `mobidiag.exe` in it. The files are not signed, so Windows may say that it
+does not know the publisher: *More info*, then *Run anyway*.
+
+- **iPhone / iPad:** install *Apple Devices* from the Microsoft Store, or iTunes, and open it once.
+- **Android:** if the phone does not appear, install the USB driver of its maker
+  ([Google's](https://developer.android.com/studio/run/win-usb) for the Pixel).
+- **Installing firmware** is left to Apple Devices or iTunes: mobidiag downloads and checks the file and says how. It
+  cannot take a device out of recovery mode there.
+- **Switch:** copy the album in File Explorer, or from the microSD card with mobidiag. Windows keeps the console for its
+  own driver.
+- **Controllers** are read with [SDL](https://libsdl.org), which also knows both Steam Controllers.
+
+`mobidiag-cli.exe`, in the same folder, is the [command line](#command-line).
+
+## Install from the source
+
+Needs Python 3.10 or later, and on Linux the packages that `setup` names.
 
 ```bash
 git clone https://github.com/iamryan-create/mobidiag.git
+```
+
+```bash
 cd mobidiag
+```
+
+```bash
 python3 -m venv .venv
+```
+
+```bash
 .venv/bin/pip install -e .
 ```
 
-To update it later, run `git pull` and then the last command again: a new version can need new packages.
-
-To add mobidiag to your application menu:
+```bash
+.venv/bin/mobidiag setup
+```
 
 ```bash
-scripts/install-desktop-entry.sh
+.venv/bin/mobidiag-gui
 ```
+
+To update it later, run `git pull` and then the `pip` command again: a new version can need new packages.
+`scripts/install-desktop-entry.sh` adds mobidiag to your application menu.
 
 ## Prepare the device
 
@@ -128,19 +176,14 @@ scripts/install-desktop-entry.sh
   *Trust this computer?* prompt. mobidiag waits up to 30 seconds for it.
   If pairing fails with "does not recognize this computer's pairing record", reset the trust
   settings on the device (*Settings → General → Reset → Reset Location & Privacy*), reconnect it
-  and run `.venv/bin/pymobiledevice3 lockdown pair`.
-
+  and try again.
 - **Steam Deck:** in Desktop Mode open Konsole, choose a password with `passwd`, then start SSH with
   `sudo systemctl start sshd` (it stops at the next restart). Give its address on the Consoles page.
 
 ## Graphical interface
 
-```bash
-.venv/bin/mobidiag-gui
-```
-
-Devices appear by themselves when you connect them. `mobidiag-gui --demo` shows invented devices:
-nothing it does reaches a real phone.
+Devices appear by themselves when you connect them. `./mobidiag-*.AppImage gui --demo`, or `mobidiag.exe --demo` on
+Windows, shows invented devices: nothing it does reaches a real phone.
 
 Ctrl+1 to Ctrl+9 open the pages, F5 reads the devices again, Ctrl+, opens the settings: light, dark
 or system theme, one of three backgrounds, and glass, movement and photos on or off.
@@ -180,9 +223,10 @@ mobidiag report --serial R5CW1234
 mobidiag report --json          # machine-readable output
 mobidiag report -o report.json  # text on screen, JSON to a file
 mobidiag report --identifiers   # include IMEI, addresses and other private identifiers
+mobidiag setup --check          # on Linux: what is missing to reach devices
 ```
 
-Run the commands as `.venv/bin/mobidiag …`, or activate the virtualenv first.
+`mobidiag` stands for `./mobidiag-*.AppImage`, `mobidiag-cli.exe` or `.venv/bin/mobidiag`, whichever you installed.
 
 Exit codes: `0` all good, `1` at least one warning, critical check or unreadable device,
 `2` no devices found.
@@ -222,6 +266,8 @@ The tests use recorded command outputs and invented devices, so they need no pho
 
 | Script | What it makes |
 |---|---|
+| `packaging/build_appimage.py` | the AppImage for Linux |
+| `packaging/build_windows.py` | the installer and the ZIP for Windows, also on Linux |
 | `scripts/build_shaders.sh` | the compiled shaders, after a change to a `.frag` file |
 | `scripts/build_apple_devices.py` | names, chips and colours of Apple devices, from AppleDB |
 | `scripts/build_phone_art.py` | the Pixel frames, from the source code of Android Studio |
@@ -236,6 +282,9 @@ GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
 [adbutils](https://github.com/openatx/adbutils) (MIT), [PySide6](https://doc.qt.io/qtforpython-6/)
 (LGPL-3.0), [PyAV](https://github.com/PyAV-Org/PyAV) (BSD-3-Clause),
 [PyUSB](https://github.com/pyusb/pyusb) (BSD-3-Clause) and [ifaddr](https://github.com/ifaddr/ifaddr) (MIT).
+The Windows version also contains [Python](https://www.python.org) (PSF), [SDL](https://libsdl.org) (Zlib) and
+[libusb](https://libusb.info) (LGPL-2.1); the AppImage contains Python and a few X11 libraries from Ubuntu, with their
+licences in `usr/licenses`.
 
 - Jailbreak data and device colours: [AppleDB](https://github.com/littlebyteorg/appledb) (MIT).
 - Photos of Apple devices and the pictures of iOS versions belong to Apple. They are not part of this project:

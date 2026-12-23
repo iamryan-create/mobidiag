@@ -1,0 +1,11 @@
+#!/bin/sh
+# Starts mobidiag from the AppImage: the window without arguments, the command line with them.
+here=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+python="$here/usr/bin/python3"
+case "$1" in
+    "") exec "$python" -I -m mobidiag.gui ;;
+    # Used by mobidiag for work that has to outlive its window.
+    --python) shift; exec "$python" -I "$@" ;;
+    gui) shift; exec "$python" -I -m mobidiag.gui "$@" ;;
+    *) exec "$python" -I -m mobidiag "$@" ;;
+esac

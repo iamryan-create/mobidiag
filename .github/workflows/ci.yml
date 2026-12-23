@@ -20,3 +20,119 @@ jobs:
       - run: pytest -q
         env:
           QT_QPA_PLATFORM: offscreen
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 nsis squashfs-tools libegl1 libgl1
+      - run: pip install uv pillow PySide6-Essentials
+      - run: python packaging/build_appimage.py
+      - run: python packaging/build_windows.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/
+          compression-level: 0
+
+  distributions:
+    needs: packages
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:22.04
+          - ubuntu:24.04
+          - ubuntu:26.04
+          - debian:12
+          - debian:13
+          - fedora:latest
+          - almalinux:9
+          - almalinux:10
+          - rockylinux/rockylinux:10
+          - archlinux:latest
+          - manjarolinux/base:latest
+          - opensuse/leap:16.0
+          - opensuse/tumbleweed:latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: packages
+      - run: sudo apt-get update && sudo apt-get install -y xvfb imagemagick
+      - name: Open the window there
+        run: |
+          chmod +x *.AppImage && ./*.AppImage --appimage-extract > /dev/null
+          Xvfb :7 -screen 0 1280x860x24 -ac > /dev/null 2>&1 &
+          (while sleep 5; do DISPLAY=:7 import -window root now.png && mv now.png window.png; done) &
+          docker run --rm -e DISPLAY=:7 -v /tmp/.X11-unix:/tmp/.X11-unix -v "$PWD/squashfs-root:/app:ro" \
+            -v "$PWD/packaging/linux/try.sh:/try.sh:ro" ${{ matrix.image }} sh /try.sh
+      - run: echo "name=window-$(echo '${{ matrix.image }}' | tr '/:' '--')" >> "$GITHUB_OUTPUT"
+        id: picture
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ steps.picture.outputs.name }}
+          path: window.png
+
+  windows:
+    needs: packages
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v7
+        with:
+          name: packages
+          path: packages
+      - name: Install
+        run: |
+          $setup = Get-Item packages/*-setup.exe
+          Start-Process -Wait $setup /S
+          $folder = "$env:LOCALAPPDATA\Programs\mobidiag"
+          "folder=$folder" >> $env:GITHUB_ENV
+          "MOBIDIAG_SDL=$folder\python\SDL3.dll" >> $env:GITHUB_ENV
+      - name: Command line
+        run: |
+          & "$env:folder\mobidiag-cli.exe" --version
+          & "$env:folder\mobidiag-cli.exe" setup
+          # No phone is connected: 2 is right, and adb must start.
+          $said = & "$env:folder\mobidiag-cli.exe" report 2>&1 | Out-String
+          $said
+          if ($LASTEXITCODE -ne 2 -or $said -match "ADB server not reachable") { exit 1 }
+          exit 0
+      - name: Window
+        run: |
+          Start-Process "$env:folder\mobidiag.exe" --demo
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD\window.png")
+          if (-not (Get-Process pythonw -ErrorAction SilentlyContinue)) { "The window closed by itself"; exit 1 }
+          Stop-Process -Name pythonw
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: window-windows
+          path: window.png
+      - run: pip install -e '.[dev]'
+      - run: pytest -q
+        env:
+          QT_QPA_PLATFORM: offscreen
+      - name: Uninstall
+        run: |
+          Stop-Process -Name adb -ErrorAction SilentlyContinue
+          Start-Process -Wait "$env:folder\uninstall.exe" "/S _?=$env:folder"
+          if (Test-Path "$env:folder\python") { exit 1 }

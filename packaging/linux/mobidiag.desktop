@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=mobidiag
+Comment=Check and manage phones, game controllers and consoles
+Exec=mobidiag
+Icon=mobidiag
+Terminal=false
+Categories=Utility;System;
+StartupWMClass=mobidiag
