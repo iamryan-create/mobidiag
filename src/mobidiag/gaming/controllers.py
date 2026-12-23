@@ -442,8 +442,8 @@ def watch(
         device = ev.InputDevice(dev / pad.event)
     except PermissionError as exc:
         raise ToolError(
-            "This user may not read the controller. Reconnect it; if that does not help, install the udev "
-            "rules for controllers (on Arch: game-devices-udev, from the AUR)."
+            "This user may not read the controller. Reconnect it; if that does not help, install your distribution's "
+            "udev rules for game devices."
         ) from exc
     except OSError as exc:
         raise ToolError("The controller was disconnected.") from exc

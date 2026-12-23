@@ -15,6 +15,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..system import WINDOWS, windows_disks
 from ..tools import ToolError
 from ..tools.media import CopyResult, FileProgress
 from . import copying
@@ -59,6 +60,8 @@ class Card:
 
 def mounted(mounts: Path = MOUNTS) -> list[Path]:
     """Where the disks with a card's file system are mounted."""
+    if WINDOWS and mounts is MOUNTS:
+        return windows_disks()
     try:
         lines = mounts.read_text(encoding="utf-8", errors="surrogateescape").splitlines()
     except OSError:

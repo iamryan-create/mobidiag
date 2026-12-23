@@ -8,6 +8,9 @@ from pathlib import Path
 import pytest
 
 from mobidiag import net
+from mobidiag.system import WINDOWS
+
+linux_only = pytest.mark.skipif(WINDOWS, reason="needs Linux")
 
 DATA = bytes(range(256)) * 4000
 
@@ -119,6 +122,7 @@ def test_two_downloads_of_one_file_do_not_disturb_each_other(server, tmp_path):
     assert not (tmp_path / "file.part").exists()
 
 
+@linux_only
 def test_a_partial_file_that_vanishes_while_it_is_claimed_is_opened_anew(server, tmp_path, monkeypatch):
     look, gone = Path.stat, []
 

@@ -12,7 +12,10 @@ import pytest
 from mobidiag.gaming import cards, copying, deck, models, mtp, network, switch
 from mobidiag.models import Status
 from mobidiag.net import Cancelled
+from mobidiag.system import WINDOWS
 from mobidiag.tools import ToolError
+
+linux_only = pytest.mark.skipif(WINDOWS, reason="needs Linux")
 
 NOTHING = lambda *_: None  # noqa: E731
 
@@ -424,6 +427,7 @@ def test_a_failing_disk_and_a_bare_computer():
     assert deck.build(deck.parse("smart\tnonsense\nwear\t{\nbattery.capacity\tx\n")).checks == []
 
 
+@linux_only
 def test_the_script_runs_here():
     console = deck.read(lambda: deck.run_local(threading.Event()), "local", "local")
     assert console.name == os.uname().nodename and console.contents.tables
@@ -435,6 +439,7 @@ def fake_ssh(tmp_path, monkeypatch, body):
     monkeypatch.setenv("PATH", f"{program.parent}:{os.environ['PATH']}")
 
 
+@linux_only
 def test_the_password_is_not_on_the_command_line(tmp_path, monkeypatch):
     fake_ssh(
         tmp_path,
@@ -443,11 +448,12 @@ def test_the_password_is_not_on_the_command_line(tmp_path, monkeypatch):
     )
     output = deck.run_ssh("192.0.2.1", "deck", "se'cr$et", threading.Event())
     assert "\nend\tok" in output
-    assert (tmp_path / "typed").read_text() == "se'cr$et\n"
-    arguments = (tmp_path / "args").read_text()
+    assert (tmp_path / "typed").read_text(encoding="utf-8") == "se'cr$et\n"
+    arguments = (tmp_path / "args").read_text(encoding="utf-8")
     assert "cr$et" not in arguments and arguments.endswith("-l deck -- 192.0.2.1 sh\n")
 
 
+@linux_only
 @pytest.mark.parametrize(
     ("said", "expected"),
     [
@@ -470,6 +476,7 @@ def test_odd_addresses_never_reach_ssh(address):
         deck.run_ssh(address, "deck", "", threading.Event())
 
 
+@linux_only
 def test_a_silent_handheld_can_be_given_up(tmp_path, monkeypatch):
     fake_ssh(tmp_path, monkeypatch, "sleep 30")
     stop = threading.Event()

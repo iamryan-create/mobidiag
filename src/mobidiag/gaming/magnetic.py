@@ -1,6 +1,6 @@
 """Which controllers have magnetic sticks.
 
-Linux does not tell how a stick measures its position. Most use potentiometers: a contact slides on a
+The system does not tell how a stick measures its position. Most use potentiometers: a contact slides on a
 track and wears, and a worn track is what makes a stick drift. Hall effect and TMR sensors read a
 magnet instead, without touching it. These are the models whose maker says so (for the Razer and the
 Nacon, the reviews), with their product IDs from the kernel's xpad driver and from SDL.

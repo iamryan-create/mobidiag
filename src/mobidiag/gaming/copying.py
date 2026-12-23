@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from ..net import Cancelled
+from ..system import file_name
 from ..tools import ToolError
 from ..tools.media import CopyResult, FileProgress
 
@@ -29,7 +30,7 @@ def inside(folder: Path, relative: PurePosixPath) -> Path:
     parts = relative.parts
     if not parts or relative.is_absolute() or any(p in ("", ".", "..") or "/" in p or "\0" in p for p in parts):
         raise ToolError(f"The console sent an invalid file name: {str(relative)!r}")
-    return folder.joinpath(*parts)
+    return folder.joinpath(*map(file_name, parts))
 
 
 def from_disk(root: Path, files: Iterable[Path], stop: threading.Event) -> list[Item]:

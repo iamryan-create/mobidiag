@@ -7,14 +7,12 @@ that process and follows its log.
 
 from __future__ import annotations
 
-import fcntl
 import os
 import plistlib
 import re
 import secrets
 import shutil
 import subprocess
-import sys
 import threading
 import time
 import zipfile
@@ -26,6 +24,7 @@ from .appledb import Firmware
 from .models import DeviceReport, PowerState
 from .net import Cancelled, Progress, download
 from .paths import data_dir
+from .system import SYS_USB, WINDOWS, command, lasting_python, try_lock, usb_devices
 
 #: Below this level the battery could run out during the restore.
 MINIMUM_BATTERY = 30
@@ -51,11 +50,12 @@ class RecoveryDevice:
     ecid: int | None
     product_type: str | None
     name: str
-    node: Path
+    #: Its file below /dev, or None where there is no way to talk to it.
+    node: Path | None
 
     @property
     def accessible(self) -> bool:
-        return os.access(self.node, os.R_OK | os.W_OK)
+        return self.node is not None and os.access(self.node, os.R_OK | os.W_OK)
 
 
 @dataclass
@@ -123,12 +123,21 @@ def read_ipsw(path: Path) -> IpswInfo:
         raise FirmwareError(f"{path.name} is not a complete iPhone or iPad firmware file.") from exc
 
 
+#: A restore that loses the device half way leaves it unusable, and nobody has seen this one work there.
+WINDOWS_HINT = (
+    "On Windows, install it with Apple's own app: open Apple Devices or iTunes, hold Shift, click “Update” or "
+    "“Restore” and choose the downloaded file."
+)
+
+
 def plan_restore(report: DeviceReport, ipsw: IpswInfo, signed: bool | None, erase: bool) -> Plan:
     """Check a restore before it starts.
 
     :param signed: whether Apple still signs the build; None when it could not be looked up.
     """
     plan = Plan()
+    if WINDOWS:
+        plan.problems.append(WINDOWS_HINT)
     product = report.product_type or ""
     if product not in ipsw.product_types:
         plan.problems.append(
@@ -172,7 +181,14 @@ _BOOT_MODES = {
 }
 
 
-def recovery_devices(root: Path = Path("/sys/bus/usb/devices")) -> list[RecoveryDevice]:
+def recovery_devices(root: Path = SYS_USB) -> list[RecoveryDevice]:
+    if WINDOWS and root is SYS_USB:
+        return [
+            _boot_device(_BOOT_MODES[product], serial, None)
+            for vendor, product, serial in usb_devices()
+            if vendor == 0x05AC and product in _BOOT_MODES
+        ]
+
     def read(folder: Path, name: str) -> str:
         try:
             return (folder / name).read_text(encoding="utf-8", errors="replace").strip()
@@ -186,11 +202,16 @@ def recovery_devices(root: Path = Path("/sys/bus/usb/devices")) -> list[Recovery
         mode = _BOOT_MODES.get(int(read(folder, "idProduct") or "0", 16))
         if mode is None:
             continue
-        fields = dict(re.findall(r"(\w+):\[?([0-9A-Fa-f]+)", read(folder, "serial")))
-        product, name = _boot_product(fields)
         node = Path("/dev/bus/usb") / read(folder, "busnum").zfill(3) / read(folder, "devnum").zfill(3)
-        found.append(RecoveryDevice(mode, int(fields["ECID"], 16) if "ECID" in fields else None, product, name, node))
+        found.append(_boot_device(mode, read(folder, "serial"), node))
     return found
+
+
+def _boot_device(mode: str, serial: str, node: Path | None) -> RecoveryDevice:
+    # Windows writes the spaces between the fields as underscores.
+    fields = dict(re.findall(r"([A-Z]+):\[?([0-9A-Fa-f]+)", serial.replace("_", " ")))
+    product, name = _boot_product(fields)
+    return RecoveryDevice(mode, int(fields["ECID"], 16) if "ECID" in fields else None, product, name, node)
 
 
 def _boot_product(fields: dict[str, str]) -> tuple[str | None, str]:
@@ -204,9 +225,16 @@ def _boot_product(fields: dict[str, str]) -> tuple[str | None, str]:
     return None, "Apple device"
 
 
-UDEV_HINT = (
-    "Linux may not let this user talk to a device in recovery mode. On Arch, install “libirecovery”, "
-    "which brings the udev rules, then unplug and reconnect the device."
+RECOVERY_HINT = (
+    (
+        "On Windows, use Apple Devices or iTunes for a device in recovery mode. To leave it, hold the side button and "
+        "volume down (Home on older ones) until the Apple logo appears."
+    )
+    if WINDOWS
+    else (
+        f"This user may not talk to a device in recovery mode yet. Run “{command()} setup” once in a terminal, then "
+        "reconnect the device."
+    )
 )
 
 
@@ -219,7 +247,7 @@ def exit_recovery(ecid: int | None) -> None:
         device.set_autoboot(True)
         device.reboot()
     except (PyMobileDevice3Exception, OSError) as exc:
-        raise FirmwareError(f"The device did not accept the command. {UDEV_HINT}") from exc
+        raise FirmwareError(f"The device did not accept the command. {RECOVERY_HINT}") from exc
 
 
 # --- Running the restore --------------------------------------------------------------------------
@@ -254,12 +282,15 @@ class RestoreJob:
 
 
 def restore_command(path: Path, ecid: int, erase: bool) -> list[str]:
-    command = [sys.executable, "-m", "pymobiledevice3", "restore", "update", "--ecid", hex(ecid), "--ipsw", str(path)]
-    return [*command, "--erase"] if erase else command
+    program = [*lasting_python(), "-m", "pymobiledevice3"]
+    options = ["restore", "update", "--ecid", hex(ecid), "--ipsw", str(path)]
+    return [*program, *options, "--erase"] if erase else [*program, *options]
 
 
 def start_restore(path: Path, ecid: int, erase: bool) -> RestoreJob:
     """Start the restore in its own session, with everything it prints going to a file."""
+    if WINDOWS:
+        raise FirmwareError(WINDOWS_HINT)
     folder = data_dir() / "restore-logs"
     temporary = data_dir() / "tmp"
     for needed in (folder, temporary):
@@ -267,11 +298,9 @@ def start_restore(path: Path, ecid: int, erase: bool) -> RestoreJob:
     log = folder / f"{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}.log"
     # The restore inherits this lock and holds it as long as it runs, even without a window.
     lock = (data_dir() / "restore.lock").open("w")
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError as exc:
+    if not try_lock(lock):
         lock.close()
-        raise FirmwareError("Another installation is still running. Wait until it ends.") from exc
+        raise FirmwareError("Another installation is still running. Wait until it ends.")
     # /tmp is kept in memory on many distributions, and firmware parts are large.
     environment = {
         **os.environ,

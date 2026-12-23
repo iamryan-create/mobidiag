@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mobidiag"
 dynamic = ["version"]
-description = "Check and manage phones, game controllers and consoles from a Linux PC"
+description = "Check and manage phones, game controllers and consoles from a Linux or Windows PC"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
@@ -19,11 +19,13 @@ dependencies = [
     "requests>=2.31",
     "pyusb>=1.2",
     "ifaddr>=0.2",
+    "libusb-package>=1.0.26.1; sys_platform == 'win32'",
 ]
 classifiers = [
     "Environment :: Console",
     "Environment :: X11 Applications :: Qt",
     "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
     "Topic :: System :: Hardware",
     "Topic :: Utilities",

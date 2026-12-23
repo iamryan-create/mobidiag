@@ -1,0 +1,17 @@
+# Lets the person in front of this computer use, without being root, what mobidiag reads over USB.
+# Installed by "mobidiag setup". "uaccess" works on every distribution with systemd or elogind.
+ACTION=="remove", GOTO="mobidiag_end"
+SUBSYSTEM!="usb", GOTO="mobidiag_end"
+ENV{DEVTYPE}!="usb_device", GOTO="mobidiag_end"
+
+# Android phones with USB debugging on, of any maker, and in bootloader mode.
+ENV{ID_USB_INTERFACES}=="*:ff4201:*", TAG+="uaccess"
+ENV{ID_USB_INTERFACES}=="*:ff4203:*", TAG+="uaccess"
+
+# iPhone, iPad and iPod touch in DFU and recovery mode.
+ATTR{idVendor}=="05ac", ATTR{idProduct}=="1227|1280|1281|1282|1283", TAG+="uaccess"
+
+# Nintendo Switch and Switch 2 with the album open.
+ATTR{idVendor}=="057e", ATTR{idProduct}=="2000|201d|2061", TAG+="uaccess"
+
+LABEL="mobidiag_end"

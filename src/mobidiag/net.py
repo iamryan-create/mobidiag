@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -15,6 +14,7 @@ from typing import Any, BinaryIO
 
 from . import REPOSITORY_URL, __version__
 from .paths import cache_dir
+from .system import WINDOWS, try_lock
 
 #: Wikimedia also asks for a way to reach the project: only it is given one.
 USER_AGENT = f"mobidiag/{__version__}"
@@ -114,33 +114,37 @@ def download(
     target.parent.mkdir(parents=True, exist_ok=True)
     with _claim(target.with_name(target.name + ".part"), stop) as (part, waited):
         if waited and target.exists():
-            Path(part.name).unlink()  # someone else has just finished it
+            _drop(part)  # someone else has just finished it
             return target
         _fetch_all(url, part, progress, stop)
         if checksum is not None:
             algorithm, expected = checksum
             if file_digest(Path(part.name), algorithm, stop) != expected.lower():
-                Path(part.name).unlink()
+                _drop(part)
                 raise NetworkError(f"{target.name} does not match its published checksum and was deleted.")
+        if WINDOWS:
+            part.close()  # it does not rename or delete a file that is open
         Path(part.name).replace(target)
     return target
+
+
+def _drop(part: BinaryIO) -> None:
+    if WINDOWS:
+        part.close()
+    Path(part.name).unlink()
 
 
 @contextmanager
 def _claim(path: Path, stop: threading.Event | None) -> Iterator[tuple[BinaryIO, bool]]:
     """Open a partial file for one download at a time, also among several windows."""
+    if WINDOWS:
+        with _claim_beside(path, stop) as claimed:
+            yield claimed
+        return
     waited = False
     while True:
         with path.open("ab") as file:
-            while True:
-                try:
-                    fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    waited = True
-                    if stop is not None and stop.is_set():
-                        raise Cancelled from None
-                    time.sleep(0.1)
+            waited = _wait_for(file, stop) or waited
             # The one we waited for has renamed or deleted the file we opened: open it anew.
             # It can also vanish while we look, so ask only once.
             try:
@@ -150,6 +154,33 @@ def _claim(path: Path, stop: threading.Event | None) -> Iterator[tuple[BinaryIO,
             if ours:
                 yield file, waited
                 return
+
+
+def _wait_for(file: BinaryIO, stop: threading.Event | None) -> bool:
+    """Lock a file. True when somebody else had it before."""
+    waited = False
+    while not try_lock(file):
+        waited = True
+        if stop is not None and stop.is_set():
+            raise Cancelled
+        time.sleep(0.1)
+    return waited
+
+
+@contextmanager
+def _claim_beside(path: Path, stop: threading.Event | None) -> Iterator[tuple[BinaryIO, bool]]:
+    """The same with a second file for the lock, for a system that cannot rename the one that is open."""
+    guard = path.with_name(path.name + ".lock")
+    try:
+        with guard.open("ab") as lock:
+            waited = _wait_for(lock, stop)
+            with path.open("ab") as file:
+                yield file, waited
+    finally:
+        try:
+            guard.unlink()
+        except OSError:
+            pass  # someone else waits for it
 
 
 def _fetch_all(url: str, part: BinaryIO, progress: Progress | None, stop: threading.Event | None) -> None:

@@ -8,6 +8,8 @@ import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
+from .system import WINDOWS, python, quiet
+
 RATE = 44100
 #: iOS plays ringtones of up to 40 seconds.
 IPHONE_LIMIT = 39.0
@@ -130,8 +132,14 @@ _PLAYERS = (
 )
 
 
+#: Windows plays it by itself. In a process of its own it can be stopped like the others.
+_WINDOWS_PLAYER = "import sys, winsound; winsound.PlaySound(sys.argv[1], winsound.SND_FILENAME)"
+
+
 def play(path: Path) -> subprocess.Popen:
     """Start playing a WAV file. Stop it by terminating the returned process."""
+    if WINDOWS:
+        return subprocess.Popen([python(), "-I", "-c", _WINDOWS_PLAYER, str(path)], **quiet())
     for command in _PLAYERS:
         if shutil.which(command[0]):
             return subprocess.Popen(

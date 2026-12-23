@@ -10,6 +10,9 @@ from mobidiag import firmware
 from mobidiag.appledb import Firmware
 from mobidiag.models import Battery, DeviceReport, PowerState
 from mobidiag.net import Cancelled
+from mobidiag.system import WINDOWS
+
+linux_only = pytest.mark.skipif(WINDOWS, reason="needs Linux")
 
 APPLE = "https://updates.cdn-apple.com/x/iPhone13,2,iPhone13,3_27.3.1_24C101_Restore.ipsw"
 
@@ -27,7 +30,8 @@ def ipsw(tmp_path, build="24C101", products=("iPhone13,2", "iPhone13,3")):
     return firmware.read_ipsw(path)
 
 
-def test_a_normal_update_has_no_problems(tmp_path):
+def test_a_normal_update_has_no_problems(tmp_path, monkeypatch):
+    monkeypatch.setattr(firmware, "WINDOWS", False)
     plan = firmware.plan_restore(report(), ipsw(tmp_path), signed=True, erase=False)
     assert plan.problems == []
     assert any("backup" in warning for warning in plan.warnings)
@@ -48,7 +52,8 @@ def test_problems(tmp_path, changes, file, signed, erase, problem):
     assert any(problem in text for text in plan.problems)
 
 
-def test_going_back_is_possible_with_an_erase(tmp_path):
+def test_going_back_is_possible_with_an_erase(tmp_path, monkeypatch):
+    monkeypatch.setattr(firmware, "WINDOWS", False)
     plan = firmware.plan_restore(report(build="24D10"), ipsw(tmp_path), signed=True, erase=True)
     assert plan.problems == []
     assert any("Everything on the device is deleted" in warning for warning in plan.warnings)
@@ -109,6 +114,20 @@ def test_cancelling_works_only_before_the_device_is_touched(tmp_path):
     assert seen == ["Sending iBSS", "done"]
 
 
+def test_windows_leaves_restores_to_apple(tmp_path, monkeypatch):
+    monkeypatch.setattr(firmware, "WINDOWS", True)
+    serial = "CPID:8930_CPRV:20_CPFM:03_SCEP:01_BDID:00_ECID:00000123456789AB_IBFL:1B_SRNM:[X]"
+    monkeypatch.setattr(firmware, "usb_devices", lambda: [(0x05AC, 0x1281, serial), (0x05AC, 0x12A8, "x")])
+    plan = firmware.plan_restore(report(), ipsw(tmp_path), signed=True, erase=False)
+    assert "Apple Devices or iTunes" in plan.problems[0]
+    with pytest.raises(firmware.FirmwareError, match="Apple Devices"):
+        firmware.start_restore(tmp_path / "a.ipsw", 1, False)
+    (device,) = firmware.recovery_devices()
+    assert (device.mode, device.product_type, device.ecid) == ("Recovery mode", "iPhone3,1", 0x123456789AB)
+    assert not device.accessible
+
+
+@linux_only
 def test_recovery_devices_from_sysfs(tmp_path):
     values = {
         "1-2": {"idVendor": "05ac", "idProduct": "1281", "busnum": "1", "devnum": "7"},
@@ -125,6 +144,7 @@ def test_recovery_devices_from_sysfs(tmp_path):
     assert str(device.node) == "/dev/bus/usb/001/007"
 
 
+@linux_only
 def test_a_second_restore_waits_for_the_first(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     monkeypatch.setattr(firmware, "restore_command", lambda *_: ["sleep", "30"])

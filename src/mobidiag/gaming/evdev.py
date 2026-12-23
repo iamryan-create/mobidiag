@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import array
-import fcntl
 import os
 import struct
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # Windows: only the names and numbers below are used there
+    fcntl = None  # type: ignore[assignment]
 
 EV_KEY, EV_ABS, EV_FF = 0x01, 0x03, 0x15
 SYN_DROPPED = 3

@@ -9,7 +9,10 @@ import pytest
 from mobidiag.gaming import controllers, magnetic, sticks
 from mobidiag.gaming import evdev as ev
 from mobidiag.models import Status
+from mobidiag.system import WINDOWS
 from mobidiag.tools import ToolError
+
+pytestmark = pytest.mark.skipif(WINDOWS, reason="reads Linux's input devices; Windows has test_sdl")
 
 
 def bitmap(bits) -> str:

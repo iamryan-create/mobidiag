@@ -17,6 +17,7 @@ from .android_details import (
 )
 from .health import evaluate
 from .models import BackendUnavailable, Battery, Component, DeviceReport, Memory, PowerState, State, Storage
+from .system import command
 
 # android.os.BatteryManager constants
 _HEALTH = {
@@ -309,9 +310,8 @@ def describe_state(adb_state: str) -> tuple[State, str]:
         return State.UNAUTHORIZED, "Unlock the phone and accept the 'Allow USB debugging' prompt."
     if adb_state in ("no", "no permissions"):
         return State.ERROR, (
-            "This computer has no permission to use the phone over USB. Install the udev rules for "
-            "Android devices (see README), add your user to their group (adbusers on Arch), "
-            "log out and back in, then reconnect the phone."
+            f"This computer has no permission to use the phone over USB. Run “{command()} setup” once in a "
+            "terminal, then reconnect the phone. If adb was already running, run “adb kill-server” too."
         )
     if adb_state in ("recovery", "sideload", "bootloader", "rescue"):
         return State.OFFLINE, f"The phone is in {adb_state} mode. Start Android normally and retry."

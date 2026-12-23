@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from ..net import Cancelled
+from ..system import file_name
 from . import ToolError, android_device, run_ios
 
 _ANDROID_FOLDERS = ("/storage/emulated/0/DCIM", "/storage/emulated/0/Pictures", "/storage/emulated/0/Movies")
@@ -81,7 +82,7 @@ def local_path(folder: Path, remote: str, root: str) -> Path:
     parts = PurePosixPath(remote).relative_to(root).parts
     if not parts or any(part in ("", ".", "..") or "/" in part or "\0" in part for part in parts):
         raise ToolError(f"The phone sent an invalid file name: {remote!r}")
-    return folder.joinpath(*parts)
+    return folder.joinpath(*map(file_name, parts))
 
 
 def _already_copied(target: Path, size: int) -> bool:

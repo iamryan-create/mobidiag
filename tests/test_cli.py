@@ -47,7 +47,7 @@ def test_report_json_and_file(fake_backends, tmp_path):
     target = tmp_path / "r.json"
     code, out, _ = run(["report", "--json", "-o", str(target)])
     data = json.loads(out)
-    assert data == json.loads(target.read_text())
+    assert data == json.loads(target.read_text(encoding="utf-8"))
     assert data[0]["battery"]["level_percent"] == 85
     assert data[0]["storage"]["used_percent"] == 90.8
     assert data[0]["overall"] == "warning"

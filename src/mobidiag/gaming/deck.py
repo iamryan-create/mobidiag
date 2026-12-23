@@ -10,6 +10,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 from collections.abc import Callable
@@ -19,6 +20,7 @@ from pathlib import Path
 from ..health import BATTERY_CAPACITY_WARNING, STORAGE_CRITICAL, STORAGE_WARNING
 from ..models import Check, Status, Storage
 from ..net import Cancelled
+from ..system import WINDOWS, install_command, python, quiet
 from ..tools import ToolError
 from .models import Console
 
@@ -126,9 +128,7 @@ def run_ssh(address: str, user: str, password: str, stop: threading.Event) -> st
     if not password:
         return _run(["ssh", *options, "-o", "BatchMode=yes", "-l", user, "--", address, "sh"], None, stop)
     with tempfile.TemporaryDirectory(prefix="mobidiag-") as folder:
-        answer = Path(folder) / "answer"
-        answer.write_text("#!/bin/sh\nprintf '%s\\n' \"$MOBIDIAG_ANSWER\"\n")
-        answer.chmod(0o700)
+        answer = _answer(Path(folder))
         environment = os.environ | {
             "SSH_ASKPASS": str(answer),
             "SSH_ASKPASS_REQUIRE": "force",
@@ -140,6 +140,21 @@ def run_ssh(address: str, user: str, password: str, stop: threading.Event) -> st
         )
 
 
+def _answer(folder: Path) -> Path:
+    """The program that ssh asks for the password. It holds none: it passes on what is in the environment."""
+    if WINDOWS:
+        ready = Path(sys.executable).with_name("mobidiag-answer.exe")  # comes with the installer
+        if ready.exists():
+            return ready
+        answer = folder / "answer.cmd"
+        answer.write_text(f'@"{python()}" -I -c "import os; print(os.environ[\'MOBIDIAG_ANSWER\'])"\n')
+        return answer
+    answer = folder / "answer"
+    answer.write_text("#!/bin/sh\nprintf '%s\\n' \"$MOBIDIAG_ANSWER\"\n")
+    answer.chmod(0o700)
+    return answer
+
+
 def _run(command: list[str], environment: dict[str, str] | None, stop: threading.Event) -> str:
     try:
         process = subprocess.Popen(
@@ -148,10 +163,13 @@ def _run(command: list[str], environment: dict[str, str] | None, stop: threading
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env=environment,
-            start_new_session=True,  # without a terminal, ssh asks through the program above
+            start_new_session=not WINDOWS,  # without a terminal, ssh asks through the program above
+            **quiet(),
         )
     except FileNotFoundError as exc:
-        raise ToolError("The ssh program is missing: install the package openssh.") from exc
+        if WINDOWS:
+            raise ToolError("The ssh program is missing: add “OpenSSH Client” in Settings › System.") from exc
+        raise ToolError(f"The ssh program is missing: {install_command('ssh')}") from exc
     done: list[tuple[bytes, bytes]] = []
     worker = threading.Thread(target=lambda: done.append(process.communicate(SCRIPT.encode())), daemon=True)
     worker.start()

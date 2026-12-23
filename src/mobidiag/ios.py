@@ -8,6 +8,7 @@ from typing import Any
 from .health import evaluate
 from .ios_details import DOMAINS, battery_value, build_components, build_storage, screen_px
 from .models import BackendUnavailable, Battery, DeviceReport, PowerState, State
+from .system import WINDOWS, install_command
 
 #: Seconds to wait for the user to tap "Trust" on the device.
 PAIR_TIMEOUT = 30
@@ -134,7 +135,14 @@ async def _collect_all() -> list[DeviceReport]:
     try:
         devices = await list_devices()
     except (ConnectionFailedToUsbmuxdError, OSError) as exc:
-        raise BackendUnavailable(f"usbmuxd not reachable ({exc!r}). Is the usbmuxd service installed?") from exc
+        if WINDOWS:
+            raise BackendUnavailable(
+                "Apple's USB service does not answer. Install “Apple Devices” from the Microsoft Store, or iTunes, "
+                "and open it once."
+            ) from exc
+        raise BackendUnavailable(
+            f"usbmuxd not reachable ({exc!r}). If it is missing: {install_command('usbmuxd')}"
+        ) from exc
 
     # A device on USB and Wi-Fi at once is listed twice: keep one entry, preferring USB.
     by_udid: dict[str, Any] = {}

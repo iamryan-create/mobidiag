@@ -7,7 +7,7 @@ import json
 import sys
 from typing import TextIO
 
-from . import __version__, core
+from . import __version__, core, system
 from .core import format_gb as _gb
 from .models import DeviceReport, State, Status
 
@@ -112,6 +112,8 @@ def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--platform", choices=["all", "android", "ios"], default="all")
 
+    setup = sub.add_parser("setup", help="let this user reach devices over USB (Linux)")
+    setup.add_argument("--check", action="store_true", help="only say what is missing")
     sub.add_parser("list", parents=[common], help="list connected devices")
     report = sub.add_parser("report", parents=[common], help="full diagnosis (default)")
     report.add_argument("--serial", help="only the device with this serial number")
@@ -128,6 +130,11 @@ def main(argv: list[str] | None = None, out: TextIO | None = None, err: TextIO |
     err = err or sys.stderr
     args = build_parser().parse_args(argv)
     command = args.command or "report"
+    if command == "setup":
+        from .setup import main as setup
+
+        return setup(args.check, out, err)
+    system.find_libraries()
     platform = getattr(args, "platform", "all")
     serial = getattr(args, "serial", None)
 

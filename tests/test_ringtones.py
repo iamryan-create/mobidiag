@@ -163,7 +163,7 @@ def test_install_android_as_default(tmp_path, monkeypatch):
     assert message == "“Song” is now the phone's ringtone."
     assert phone.files["/storage/emulated/0/Ringtones/Song (2).ogg"] == 5
     assert phone.settings["ringtone"] == "content://media/external/audio/media/42"
-    assert "internal/audio/media/7" in (tmp_path / "mobidiag/default-sounds.json").read_text()
+    assert "internal/audio/media/7" in (tmp_path / "mobidiag/default-sounds.json").read_text(encoding="utf-8")
 
 
 def test_install_android_says_when_the_default_was_refused(tmp_path, monkeypatch):

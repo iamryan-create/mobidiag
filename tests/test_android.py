@@ -86,7 +86,7 @@ def test_parse_components_tolerates_missing_output():
     ("adb_state", "state", "hint"),
     [
         ("unauthorized", State.UNAUTHORIZED, "Allow USB debugging"),
-        ("no", State.ERROR, "adbusers"),
+        ("no", State.ERROR, "setup"),
         ("offline", State.OFFLINE, "reconnect the cable"),
         ("recovery", State.OFFLINE, "recovery mode"),
     ],

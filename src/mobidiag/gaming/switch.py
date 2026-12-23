@@ -13,12 +13,12 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
 from ..net import Cancelled
+from ..system import SYS_USB, WINDOWS, usb_devices
 from ..tools import ToolError
 from ..tools.media import CopyResult, FileProgress
 from . import copying, mtp
 from .models import Console, switch_from_serial
 
-SYS_USB = Path("/sys/bus/usb/devices")
 NINTENDO = 0x057E
 #: Product: family and whether its album is open. From libmtp and usb.ids.
 PRODUCTS = {0x2000: ("switch", False), 0x201D: ("switch", True), 0x2061: ("switch2", True)}
@@ -26,6 +26,8 @@ HOW = (
     "On the console, open System Settings › Data Management › Manage Screenshots and Videos › Copy to PC via USB "
     "Connection. Connect the cable to the console itself, not to the dock."
 )
+#: Windows keeps the console for its own driver.
+WINDOWS_HOW = "Open File Explorer › This PC › Nintendo Switch, and copy the folders from there."
 _DEPTH = 6
 
 
@@ -37,30 +39,37 @@ def _read(path: Path) -> str:
 
 
 def find(root: Path = SYS_USB) -> list[Console]:
-    """Every Switch on USB. This only looks at what Linux already knows: it opens nothing."""
+    """Every Switch on USB. This only looks at what the system already knows: it opens nothing."""
+    if WINDOWS and root is SYS_USB:
+        return [
+            _console(product, serial, serial, windows=True)
+            for vendor, product, serial in usb_devices()
+            if vendor == NINTENDO and product in PRODUCTS
+        ]
     found = []
     for folder in sorted(root.glob("*")):
         if _read(folder / "idVendor") != f"{NINTENDO:04x}":
             continue
-        known = PRODUCTS.get(int(_read(folder / "idProduct") or "0", 16))
-        if known is None:
-            continue
-        family, album = known
-        serial = _read(folder / "serial")
-        model = switch_from_serial(serial) if family == "switch" else "switch-2"
-        found.append(
-            Console(
-                f"{family}:{serial or folder.name}",
-                family,
-                "usb",
-                model=model,
-                status="Album open" if album else "Connected",
-                contents="album" if album else None,
-                private={"Serial number": serial} if model and serial else {},
-                hint="" if album else HOW,
-            )
-        )
+        product = int(_read(folder / "idProduct") or "0", 16)
+        if product in PRODUCTS:
+            serial = _read(folder / "serial")
+            found.append(_console(product, serial, serial or folder.name))
     return found
+
+
+def _console(product: int, serial: str, key: str, windows: bool = False) -> Console:
+    family, album = PRODUCTS[product]
+    model = switch_from_serial(serial) if family == "switch" else "switch-2"
+    return Console(
+        f"{family}:{key}",
+        family,
+        "usb",
+        model=model,
+        status="Album open" if album else "Connected",
+        contents="album" if album and not windows else None,
+        private={"Serial number": serial} if model and serial else {},
+        hint="" if album and not windows else WINDOWS_HOW if album else HOW,
+    )
 
 
 def desktop_mount(runtime: str | None = None) -> Path | None:
@@ -84,7 +93,7 @@ def _session(product_ids: tuple[int, ...]) -> Iterator[mtp.Session]:
             None,
         )
     except usb.core.NoBackendError as exc:
-        raise ToolError("libusb is missing: install the package libusb.") from exc
+        raise ToolError("libusb is missing: install your distribution's package for libusb 1.0.") from exc
     if device is None:
         raise ToolError(f"The console's album is not open. {HOW}")
     pipe = mtp.UsbPipe(device)
