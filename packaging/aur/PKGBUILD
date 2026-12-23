@@ -18,7 +18,7 @@ options=('!strip' '!debug')
 _file="mobidiag-$pkgver-x86_64.AppImage"
 source=("$url/releases/download/v$pkgver/$_file")
 noextract=("$_file")
-sha256sums=('SKIP')
+sha256sums=('bd62fc9da59937792857eff285e7b79ed43ef7a865efea14a0d44a0006a83d1f')
 
 prepare() {
     chmod +x "$_file"
