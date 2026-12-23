@@ -20,14 +20,14 @@ esac
 /app/AppRun --version
 /app/AppRun setup --check > /tmp/said || true
 cat /tmp/said
-# zypper takes no answers from a pipe.
-plain='s/sudo //g; s/zypper install/zypper -n install/g'
+# These ask in ways that a pipe cannot answer.
+plain='s/sudo //g; s/zypper install/zypper -n install/g; s/dnf install/dnf -y install/g'
 sed -n 's/^  sudo /sudo /p' /tmp/said | sed "$plain" | while read -r command; do
     echo "== $command"
     yes | sh -c "$command"
 done
 /app/AppRun setup --check > /tmp/said || true
-if grep '^\[--\].*(iPhone\|^\[--\].*(Steam' /tmp/said; then
+if grep '^  sudo ' /tmp/said; then
     echo "these packages do not bring what they should"
     exit 1
 fi

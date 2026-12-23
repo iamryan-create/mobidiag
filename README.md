@@ -108,7 +108,8 @@ chmod +x mobidiag-*.AppImage
 
 `setup` is needed once. It installs one file of [udev rules](src/mobidiag/data/70-mobidiag.rules), which let you use
 phones and consoles without being root, and tells you which command installs what is missing: `usbmuxd` for
-the iPhone, `ssh` for the Steam Deck. `setup --check` only looks. If the file does not start because FUSE is missing,
+the iPhone, `ssh` for the Steam Deck. RHEL, AlmaLinux and Rocky 9 have no package of `usbmuxd`, so iPhones cannot be
+read there; version 10 has it in EPEL. `setup --check` only looks. If the file does not start because FUSE is missing,
 add `--appimage-extract-and-run`.
 
 - **Graphics:** a driver with OpenGL for the glass. Without one the window uses plain panels.

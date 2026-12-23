@@ -231,7 +231,7 @@ PACKAGES = {
 }
 
 
-#: Red Hat's family has these only in Fedora's extra repository.
+#: Red Hat's family has these only in Fedora's extra repository, and there not for version 9.
 IN_EPEL = {"usbmuxd"}
 
 
@@ -264,5 +264,7 @@ def install_command(program: str, release: dict[str, str] | None = None) -> str:
     package = PACKAGES[program].get(kind, program)
     if not kind:
         return f"the package {package}"
+    if program in IN_EPEL and _epel(release) and release.get("VERSION_ID", "").split(".")[0] == "9":
+        return f"no {program} package exists for version 9 of this distribution, which only matters for iPhones"
     first = f"{INSTALL[kind]} {epel} && " if program in IN_EPEL and (epel := _epel(release)) else ""
     return f"{first}{INSTALL[kind]} {package}"

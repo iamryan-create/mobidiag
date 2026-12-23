@@ -55,8 +55,9 @@ def test_distributions(release, family, command):
 
 
 def test_red_hat_gets_usbmuxd_from_epel():
-    alma = {"ID": "almalinux", "ID_LIKE": "rhel centos fedora", "VERSION_ID": "9.9"}
+    alma = {"ID": "almalinux", "ID_LIKE": "rhel centos fedora", "VERSION_ID": "10.1"}
     assert system.install_command("usbmuxd", alma) == "sudo dnf install epel-release && sudo dnf install usbmuxd"
+    assert system.install_command("usbmuxd", {**alma, "VERSION_ID": "9.9"}).startswith("no usbmuxd package")
     assert system.install_command("ssh", alma) == "sudo dnf install openssh-clients"
     assert "epel-release-latest-10.noarch" in system.install_command("usbmuxd", {"ID": "rhel", "VERSION_ID": "10.1"})
     assert system.install_command("usbmuxd", {"ID": "fedora", "VERSION_ID": "45"}) == "sudo dnf install usbmuxd"

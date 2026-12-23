@@ -70,9 +70,12 @@ jobs:
         run: |
           chmod +x *.AppImage && ./*.AppImage --appimage-extract > /dev/null
           Xvfb :7 -screen 0 1280x860x24 -ac > /dev/null 2>&1 &
-          (while sleep 5; do DISPLAY=:7 import -window root now.png && mv now.png window.png; done) &
+          (while sleep 5; do DISPLAY=:7 import -window root now.png &&
+            [ "$(stat -c %s now.png)" -gt 50000 ] && mv now.png window.png; done) &
           docker run --rm -e DISPLAY=:7 -v /tmp/.X11-unix:/tmp/.X11-unix -v "$PWD/squashfs-root:/app:ro" \
             -v "$PWD/packaging/linux/try.sh:/try.sh:ro" ${{ matrix.image }} sh /try.sh
+          # An empty window makes a tiny picture, which is not kept.
+          ls -l window.png
       - run: echo "name=window-$(echo '${{ matrix.image }}' | tr '/:' '--')" >> "$GITHUB_OUTPUT"
         id: picture
         if: always()
