@@ -231,6 +231,20 @@ PACKAGES = {
 }
 
 
+#: Red Hat's family has these only in Fedora's extra repository.
+IN_EPEL = {"usbmuxd"}
+
+
+def _epel(release: dict[str, str]) -> str:
+    """The package that adds EPEL, or nothing where it does not apply."""
+    name, major = release.get("ID", ""), release.get("VERSION_ID", "").split(".")[0]
+    if name == "rhel":
+        return f"https://dl.fedoraproject.org/pub/epel/epel-release-latest-{major}.noarch.rpm"
+    if name == "ol":
+        return f"oracle-epel-release-el{major}"
+    return "epel-release" if name == "centos" or "rhel" in release.get("ID_LIKE", "").split() else ""
+
+
 def family(release: dict[str, str] | None = None) -> str:
     """ "arch", "debian", "fedora", "suse", or nothing for the others."""
     release = _os_release() if release is None else release
@@ -245,6 +259,10 @@ def family(release: dict[str, str] | None = None) -> str:
 
 def install_command(program: str, release: dict[str, str] | None = None) -> str:
     """What to type to install something here, such as "sudo pacman -S --needed usbmuxd"."""
+    release = _os_release() if release is None else release
     kind = family(release)
     package = PACKAGES[program].get(kind, program)
-    return f"{INSTALL[kind]} {package}" if kind else f"the package {package}"
+    if not kind:
+        return f"the package {package}"
+    first = f"{INSTALL[kind]} {epel} && " if program in IN_EPEL and (epel := _epel(release)) else ""
+    return f"{first}{INSTALL[kind]} {package}"

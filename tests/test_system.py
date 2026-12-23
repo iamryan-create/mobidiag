@@ -54,6 +54,14 @@ def test_distributions(release, family, command):
     assert system.install_command("ssh", release) == command
 
 
+def test_red_hat_gets_usbmuxd_from_epel():
+    alma = {"ID": "almalinux", "ID_LIKE": "rhel centos fedora", "VERSION_ID": "9.9"}
+    assert system.install_command("usbmuxd", alma) == "sudo dnf install epel-release && sudo dnf install usbmuxd"
+    assert system.install_command("ssh", alma) == "sudo dnf install openssh-clients"
+    assert "epel-release-latest-10.noarch" in system.install_command("usbmuxd", {"ID": "rhel", "VERSION_ID": "10.1"})
+    assert system.install_command("usbmuxd", {"ID": "fedora", "VERSION_ID": "45"}) == "sudo dnf install usbmuxd"
+
+
 def test_a_file_is_locked_once(tmp_path):
     with (tmp_path / "x").open("wb") as first, (tmp_path / "x").open("ab") as second:
         assert system.try_lock(first)

@@ -20,7 +20,9 @@ esac
 /app/AppRun --version
 /app/AppRun setup --check > /tmp/said || true
 cat /tmp/said
-sed -n 's/^  sudo //p' /tmp/said | while read -r command; do
+# zypper takes no answers from a pipe.
+plain='s/sudo //g; s/zypper install/zypper -n install/g'
+sed -n 's/^  sudo /sudo /p' /tmp/said | sed "$plain" | while read -r command; do
     echo "== $command"
     yes | sh -c "$command"
 done
@@ -32,7 +34,7 @@ fi
 
 if ! /app/AppRun gui --version > /tmp/said 2>&1; then
     cat /tmp/said
-    command=$(sed -n 's/.*does not have: sudo //p' /tmp/said)
+    command=$(sed -n 's/.*does not have: sudo /sudo /p' /tmp/said | sed "$plain")
     [ -n "$command" ] || exit 1
     echo "== $command"
     yes | sh -c "$command"

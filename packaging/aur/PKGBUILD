@@ -1,0 +1,44 @@
+# Maintainer: TheOneThatExists <370476601+iamryan-create@users.noreply.github.com>
+pkgname=mobidiag-bin
+pkgver=1.1.0
+pkgrel=1
+pkgdesc='Check and manage phones, game controllers and consoles over USB'
+arch=('x86_64')
+url='https://github.com/iamryan-create/mobidiag'
+license=('GPL-3.0-or-later')
+depends=('dbus' 'fontconfig' 'freetype2' 'glib2' 'glibc' 'hicolor-icon-theme' 'libglvnd' 'libx11' 'libxcb'
+         'libxkbcommon' 'libxkbcommon-x11' 'usbmuxd' 'xcb-util' 'xcb-util-cursor' 'xcb-util-image'
+         'xcb-util-keysyms' 'xcb-util-renderutil' 'xcb-util-wm')
+optdepends=('openssh: read a Steam Deck'
+            'libpulse: hear the ringtones'
+            'alsa-utils: hear the ringtones without PipeWire or PulseAudio')
+provides=('mobidiag')
+conflicts=('mobidiag')
+options=('!strip' '!debug')
+_file="mobidiag-$pkgver-x86_64.AppImage"
+source=("$url/releases/download/v$pkgver/$_file")
+noextract=("$_file")
+sha256sums=('SKIP')
+
+prepare() {
+    chmod +x "$_file"
+    "./$_file" --appimage-extract > /dev/null
+}
+
+package() {
+    cd squashfs-root
+    install -d "$pkgdir/opt/mobidiag" "$pkgdir/usr/bin"
+    cp -a --no-preserve=ownership usr/. "$pkgdir/opt/mobidiag/"
+    chmod -R u=rwX,go=rX "$pkgdir/opt/mobidiag"
+    # Arch has these: they are for systems that do not.
+    rm -r "$pkgdir/opt/mobidiag/lib/spare"
+
+    printf '#!/bin/sh\nexec /opt/mobidiag/bin/python3 -I -m mobidiag "$@"\n' > "$pkgdir/usr/bin/mobidiag"
+    printf '#!/bin/sh\nexec /opt/mobidiag/bin/python3 -I -m mobidiag.gui "$@"\n' > "$pkgdir/usr/bin/mobidiag-gui"
+    chmod 755 "$pkgdir/usr/bin/"*
+
+    sed 's/^Exec=.*/Exec=mobidiag-gui/' mobidiag.desktop | install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/mobidiag.desktop"
+    install -Dm644 mobidiag.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/mobidiag.svg"
+    install -Dm644 usr/lib/python3.*/site-packages/mobidiag/data/70-mobidiag.rules \
+        "$pkgdir/usr/lib/udev/rules.d/70-mobidiag.rules"
+}

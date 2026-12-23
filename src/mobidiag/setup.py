@@ -18,6 +18,8 @@ from typing import TextIO
 from .system import WINDOWS, install_command
 
 RULES = Path("/etc/udev/rules.d/70-mobidiag.rules")
+#: Where the package of a distribution puts the same file.
+PACKAGED = Path("/usr/lib/udev/rules.d/70-mobidiag.rules")
 _SBIN = os.pathsep.join(("/usr/sbin", "/usr/local/sbin", "/sbin"))
 
 
@@ -66,7 +68,7 @@ def main(check: bool, out: TextIO, err: TextIO, target: Path = RULES) -> int:
     if WINDOWS:
         print("Nothing to set up on Windows. For iPhones, install “Apple Devices” from the Microsoft Store.", file=out)
         return 0
-    ready = rules_installed(target)
+    ready = rules_installed(target) or rules_installed(PACKAGED)
     if not ready and not check:
         print(f"Installing {target}: this asks for your password.", file=out, flush=True)
         ready = install_rules(target=target)

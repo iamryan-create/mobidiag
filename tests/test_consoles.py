@@ -354,6 +354,7 @@ def test_switches_on_usb(tmp_path):
     assert (second.family, second.model) == ("switch2", "switch-2")
 
 
+@linux_only
 def test_the_album_opened_by_the_desktop(tmp_path, monkeypatch):
     put(tmp_path / "gvfs" / "mtp:host=Nintendo_Nintendo_Switch_1" / "Album" / "Game" / "a.jpg")
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
