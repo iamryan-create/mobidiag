@@ -26,6 +26,9 @@ jobs:
       - run: winget settings --enable LocalManifestFiles
       - name: Install
         run: |
+          # winget trusts the installers of its own catalogue, but not those of a local manifest: SmartScreen would
+          # ask about this one, which is not signed, and nobody is here to answer.
+          Set-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer SmartScreenEnabled Off
           $job = Start-Process winget -PassThru -NoNewWindow -ArgumentList "install --manifest packaging\winget --accept-package-agreements --accept-source-agreements --disable-interactivity"
           $null = $job.Handle
           if (-not $job.WaitForExit(150000)) {
