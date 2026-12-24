@@ -14,7 +14,8 @@ case "$ID $ID_LIKE" in
     *debian*) apt-get -q update; apt-get -qy install libgtk-3-0 ;;
     *arch*) pacman -Syu --noconfirm gtk3 ;;
     *fedora*) dnf -qy install gtk3 ;;
-    *suse*) zypper -n install libgtk-3-0 ;;
+    # Its mirrors sometimes stop answering in the middle.
+    *suse*) timeout 180 zypper -n install libgtk-3-0 || zypper -n install libgtk-3-0 ;;
 esac
 
 /app/AppRun --version

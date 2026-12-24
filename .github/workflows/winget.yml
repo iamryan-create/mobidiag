@@ -1,0 +1,29 @@
+# Installs the published version the way winget will, before its manifests are sent to microsoft/winget-pkgs.
+name: winget
+
+on:
+  push:
+    paths:
+      - packaging/winget/**
+      - .github/workflows/winget.yml
+  workflow_dispatch:
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - run: winget --version
+      - run: winget validate --manifest packaging\winget
+      - run: winget settings --enable LocalManifestFiles
+      - run: winget install --manifest packaging\winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+      - run: '& "$env:LOCALAPPDATA\Programs\mobidiag\mobidiag-cli.exe" --version'
+      - run: winget list --name mobidiag --accept-source-agreements --disable-interactivity
+      - run: winget uninstall --name mobidiag --accept-source-agreements --disable-interactivity
+      - run: |
+          Start-Sleep 10
+          if (Test-Path "$env:LOCALAPPDATA\Programs\mobidiag") { throw "still there" }
