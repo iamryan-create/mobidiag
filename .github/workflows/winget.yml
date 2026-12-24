@@ -6,7 +6,6 @@ on:
     paths:
       - packaging/winget/**
       - .github/workflows/winget.yml
-      - .gitattributes
   workflow_dispatch:
 
 jobs:
@@ -18,7 +17,11 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v7
-      - run: winget --version
+      - name: The latest winget, because an old one does not know the current manifests
+        run: |
+          Install-Module Microsoft.WinGet.Client -Force -Repository PSGallery
+          Repair-WinGetPackageManager -Latest -Force
+          winget --version
       - run: winget validate --manifest packaging\winget
       - run: winget settings --enable LocalManifestFiles
       - run: winget install --manifest packaging\winget --accept-package-agreements --accept-source-agreements --disable-interactivity
