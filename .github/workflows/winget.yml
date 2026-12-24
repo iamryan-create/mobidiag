@@ -24,7 +24,16 @@ jobs:
           winget --version
       - run: winget validate --manifest packaging\winget
       - run: winget settings --enable LocalManifestFiles
-      - run: winget install --manifest packaging\winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+      - name: Install
+        run: |
+          $job = Start-Process winget -PassThru -NoNewWindow -ArgumentList "install --manifest packaging\winget --accept-package-agreements --accept-source-agreements --disable-interactivity"
+          $null = $job.Handle
+          if (-not $job.WaitForExit(150000)) {
+            Get-Process | Where-Object MainWindowTitle | Format-Table Id, ProcessName, MainWindowTitle -AutoSize | Out-String -Width 200
+            Get-Process *setup*, *mobidiag*, *smartscreen*, *consent* | Format-Table Id, ProcessName, CPU, StartTime -AutoSize | Out-String -Width 200
+            throw "winget waits for something"
+          }
+          exit $job.ExitCode
       - run: '& "$env:LOCALAPPDATA\Programs\mobidiag\mobidiag-cli.exe" --version'
       - run: winget list --name mobidiag --accept-source-agreements --disable-interactivity
       - run: winget uninstall --name mobidiag --accept-source-agreements --disable-interactivity
