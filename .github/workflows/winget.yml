@@ -6,6 +6,7 @@ on:
     paths:
       - packaging/winget/**
       - .github/workflows/winget.yml
+      - .gitattributes
   workflow_dispatch:
 
 jobs:

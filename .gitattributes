@@ -1,0 +1,2 @@
+# winget rejects the headers of its manifests when their lines end as on Windows.
+packaging/winget/*.yaml text eol=lf
