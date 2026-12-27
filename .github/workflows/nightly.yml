@@ -31,9 +31,10 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.NIGHTLY_KEYSTORE }}
           NIGHTLY_PASSWORD: ${{ secrets.NIGHTLY_PASSWORD }}
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           [ -n "$KEYSTORE" ] || { echo "::error::Add the secrets NIGHTLY_KEYSTORE and NIGHTLY_PASSWORD, or updates would not install"; exit 1; }
+          # The first builds were numbered by hand, and Android refuses to go back.
+          export BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 100))
           export NIGHTLY_KEYSTORE="$RUNNER_TEMP/nightly.p12"
           base64 --decode <<< "$KEYSTORE" > "$NIGHTLY_KEYSTORE"
           ./gradlew --no-configuration-cache :app:assembleNightly
@@ -74,4 +75,4 @@ jobs:
             'The newest build, for testing: things may not work. Android 8 or newer.' '' \
             "Built from $GITHUB_SHA. SHA-256 of the file: \`$(sha256sum files/*.apk | cut -d' ' -f1)\`"
           gh release delete nightly --cleanup-tag --yes || true
-          gh release create nightly files/*.apk --prerelease --target "$GITHUB_SHA" --title "Nightly $GITHUB_RUN_NUMBER" --notes-file notes.md
+          gh release create nightly files/*.apk --prerelease --target "$GITHUB_SHA" --title "Nightly $((GITHUB_RUN_NUMBER + 100))" --notes-file notes.md
