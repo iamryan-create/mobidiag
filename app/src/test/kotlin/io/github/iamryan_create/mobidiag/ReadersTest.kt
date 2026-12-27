@@ -14,6 +14,7 @@ import io.github.iamryan_create.mobidiag.probe.Processor
 import io.github.iamryan_create.mobidiag.probe.Screen
 import io.github.iamryan_create.mobidiag.probe.Software
 import io.github.iamryan_create.mobidiag.probe.parseProperties
+import io.github.iamryan_create.mobidiag.ui.isNear
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -107,6 +108,13 @@ class ReadersTest {
     @Test fun `a question without an answer does not lose the others`() {
         val group = facts { add("One", 1); error("no answer") }
         assertEquals(listOf("One"), group.facts.map { it.label })
+    }
+
+    @Test fun `five centimetres is far`() {
+        assertEquals(false, isNear(5f, 5f))
+        assertTrue(isNear(0f, 5f))
+        assertEquals(false, isNear(8f, 10f))
+        assertEquals(false, isNear(1f, 1f))
     }
 
     @Test fun `system properties`() {

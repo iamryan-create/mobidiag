@@ -18,6 +18,7 @@ import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.InputDevice
@@ -131,6 +132,7 @@ fun TestPage(test: Test, results: Results, onClose: () -> Unit) {
                 Test.Vibration -> judge = vibrationTest()
                 Test.Buttons -> ButtonTest()
                 Test.Sensors -> judge = sensorTest()
+                Test.Proximity -> judge = proximityTest()
                 Test.Torch -> judge = torchTest()
                 Test.Controller -> judge = controllerTest()
             }
@@ -143,13 +145,13 @@ fun TestPage(test: Test, results: Results, onClose: () -> Unit) {
 }
 
 @Composable
-private fun missing(text: String): Boolean {
+internal fun missing(text: String): Boolean {
     Say(text)
     return false
 }
 
 @Composable
-private fun Say(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge, color = LocalLook.current.ink2)
+internal fun Say(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge, color = LocalLook.current.ink2)
 
 /** Hides the bars and keeps the display on until the test is over. */
 @Composable
@@ -356,14 +358,26 @@ private fun vibrationTest(): Boolean {
     val context = LocalContext.current
     val vibrator = remember { context.getSystemService(Vibrator::class.java) }
     if (!vibrator.hasVibrator()) return missing("This phone has no vibration motor.")
-    Say(
-        if (vibrator.hasAmplitudeControl()) "Hold the phone: three pulses, each stronger than the one before."
-        else "Hold the phone: three pulses. This motor has one strength only.",
-    )
-    Pill("Vibrate", Modifier.fillMaxWidth(), R.drawable.ic_vibrate, strong = true) {
-        vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 300, 250, 300, 250, 500), intArrayOf(0, 70, 0, 150, 0, 255), -1))
+    Say("Hold the phone and try both. They vibrate like an alarm, so silent mode does not stop them. If nothing happens, see whether vibration is off in the settings.")
+    Pill("One long pulse", Modifier.fillMaxWidth(), R.drawable.ic_vibrate, strong = true) {
+        vibrator.pulse(VibrationEffect.createOneShot(800, VibrationEffect.DEFAULT_AMPLITUDE))
     }
+    Pill("Three pulses", Modifier.fillMaxWidth(), R.drawable.ic_vibrate, strong = true) {
+        vibrator.pulse(VibrationEffect.createWaveform(longArrayOf(0, 400, 300, 400, 300, 600), intArrayOf(0, 90, 0, 170, 0, 255), -1))
+    }
+    Say(if (vibrator.hasAmplitudeControl()) "Each of the three has to be stronger than the one before." else "This motor has one strength only, so the three feel the same.")
     return true
+}
+
+/**
+ * Android drops vibrations without a purpose, and says nothing, when those of media are off or the battery saver is on.
+ * Alarms get through.
+ */
+@Suppress("DEPRECATION")
+private fun Vibrator.pulse(effect: VibrationEffect) {
+    cancel()
+    if (Build.VERSION.SDK_INT >= 33) vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+    else vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
 }
 
 @Composable
@@ -404,7 +418,6 @@ private fun sensorTest(): Boolean {
             Live(Sensor.TYPE_ACCELEROMETER, "Accelerometer", "Tilt the phone", "m/s²"),
             Live(Sensor.TYPE_GYROSCOPE, "Gyroscope", "Turn it quickly", "rad/s"),
             Live(Sensor.TYPE_MAGNETIC_FIELD, "Compass", "Turn it slowly, away from metal", "µT"),
-            Live(Sensor.TYPE_PROXIMITY, "Proximity", "Cover the top of the display", "cm"),
             Live(Sensor.TYPE_LIGHT, "Light", "Move it to a lamp, then to the dark", "lux"),
             Live(Sensor.TYPE_PRESSURE, "Barometer", "It changes with height and weather", "hPa"),
         ).mapNotNull { kind -> manager.getDefaultSensor(kind.type)?.let { kind to it } }
@@ -438,7 +451,7 @@ private fun sensorTest(): Boolean {
                 if (kind.type in moved) Glyph(R.drawable.ic_circle_check, look.good, description = "It reacts")
             }
             val now = values[kind.type]
-            val single = kind.type in setOf(Sensor.TYPE_PROXIMITY, Sensor.TYPE_LIGHT, Sensor.TYPE_PRESSURE)
+            val single = kind.type in setOf(Sensor.TYPE_LIGHT, Sensor.TYPE_PRESSURE)
             Text(
                 now?.let { (if (single) it.take(1) else it).joinToString("   ") { value -> "%.1f".format(value) } + " ${kind.unit}" } ?: "Waiting…",
                 style = MaterialTheme.typography.bodyMedium,

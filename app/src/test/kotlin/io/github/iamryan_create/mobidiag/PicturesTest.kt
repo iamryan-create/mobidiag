@@ -4,6 +4,12 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
+import android.os.Looper
+import android.os.PowerManager
+import android.os.VibrationAttributes
+import android.os.Vibrator
+import android.view.Display
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Arrangement
@@ -35,8 +41,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.SensorEventBuilder
+import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowSensor
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.io.File
 
 /** Opens every page. The pictures land in build/pictures. */
@@ -53,9 +61,10 @@ class PicturesTest {
     }
 
     /** Data is read away from the main thread, where the clock of the test does not reach. */
-    private fun settle() = repeat(8) {
+    private fun settle(times: Int = 8) = repeat(times) {
         Thread.sleep(40)
-        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.advanceTimeBy(if (times > 8) 1000 else 100)
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun shoot(name: String) {
@@ -126,6 +135,55 @@ class PicturesTest {
         settle()
         shoot("sensors")
         compose.onNodeWithContentDescription("It reacts").assertExists()
+    }
+
+    /** Without a purpose Android may drop them in silence. */
+    @Test fun vibrationsAreAlarms() {
+        val vibrator = shadowOf(context.getSystemService(Vibrator::class.java))
+        vibrator.setHasVibrator(true)
+        show("vibration", test = io.github.iamryan_create.mobidiag.Test.Vibration)
+        for (button in listOf("One long pulse", "Three pulses")) {
+            compose.onNodeWithText(button).performClick()
+            check(vibrator.isVibrating)
+            check((vibrator.vibrationAttributesFromLastVibration as VibrationAttributes).usage == VibrationAttributes.USAGE_ALARM)
+        }
+    }
+
+    @Test fun proximity() {
+        val manager = shadowOf(context.getSystemService(SensorManager::class.java))
+        val sensor = ShadowSensor.newInstance(Sensor.TYPE_PROXIMITY)
+        ReflectionHelpers.setField(sensor, "mName", "Sample proximity")
+        ReflectionHelpers.setField(sensor, "mVendor", "Sample")
+        shadowOf(sensor).setMaximumRange(5f)
+        manager.addSensor(sensor)
+        shadowOf(context.getSystemService(PowerManager::class.java)).setIsWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, true)
+        show("proximity", test = io.github.iamryan_create.mobidiag.Test.Proximity)
+        fun send(distance: Float) {
+            manager.sendSensorEventToListeners(SensorEventBuilder.newBuilder().setSensor(sensor).setValues(floatArrayOf(distance)).build())
+            settle()
+        }
+        send(5f)
+        compose.onNodeWithText("Far").assertExists()
+        compose.onNodeWithContentDescription("It reacts").assertDoesNotExist()
+        send(0f)
+        compose.onNodeWithText("Near").assertExists()
+        compose.onNodeWithContentDescription("It reacts").assertExists()
+
+        val display = shadowOf(context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY))
+        compose.onNodeWithText("Start").performClick()
+        settle()
+        check(ShadowPowerManager.getLatestWakeLock()!!.isHeld)
+        display.setState(Display.STATE_OFF)
+        settle()
+        display.setState(Display.STATE_ON)
+        settle()
+        compose.onNodeWithText("The display went dark: the sensor works.").assertExists()
+        check(!ShadowPowerManager.getLatestWakeLock().isHeld)
+        shoot("proximity")
+        compose.onNodeWithText("Start").performClick()
+        settle(30)
+        compose.onNodeWithText("The display stayed on.", substring = true).assertExists()
+        check(!ShadowPowerManager.getLatestWakeLock().isHeld)
     }
 
     @Test fun crashIsShownOnce() {
