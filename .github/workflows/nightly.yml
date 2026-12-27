@@ -1,0 +1,77 @@
+# Tests every change and publishes it as the "nightly" pre-release, in the place of the one before.
+name: Nightly
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "fastlane/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+      - name: Build
+        env:
+          KEYSTORE: ${{ secrets.NIGHTLY_KEYSTORE }}
+          NIGHTLY_PASSWORD: ${{ secrets.NIGHTLY_PASSWORD }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "::error::Add the secrets NIGHTLY_KEYSTORE and NIGHTLY_PASSWORD, or updates would not install"; exit 1; }
+          export NIGHTLY_KEYSTORE="$RUNNER_TEMP/nightly.p12"
+          base64 --decode <<< "$KEYSTORE" > "$NIGHTLY_KEYSTORE"
+          ./gradlew --no-configuration-cache :app:assembleNightly
+          rm "$NIGHTLY_KEYSTORE"
+      - name: Check the file
+        run: |
+          mkdir files
+          cp app/build/outputs/apk/nightly/app-nightly.apk files/mobidiag-android-nightly.apk
+          tools=$ANDROID_HOME/build-tools/37.0.0
+          "$tools/apksigner" verify --print-certs files/*.apk | grep "CN=mobidiag nightly"
+          ! "$tools/aapt2" dump permissions files/*.apk | grep android.permission.INTERNET
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nightly
+          path: files
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: app/build/pictures
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: nightly
+          path: files
+      - name: Publish
+        run: |
+          printf '%s\n' > notes.md \
+            'The newest build, for testing: things may not work. Android 8 or newer.' '' \
+            "Built from $GITHUB_SHA. SHA-256 of the file: \`$(sha256sum files/*.apk | cut -d' ' -f1)\`"
+          gh release delete nightly --cleanup-tag --yes || true
+          gh release create nightly files/*.apk --prerelease --target "$GITHUB_SHA" --title "Nightly $GITHUB_RUN_NUMBER" --notes-file notes.md
