@@ -18,9 +18,9 @@ Everything else is so far tested only with simulated devices: firmware, backups,
 controllers and consoles. Read [Before you change anything](#before-you-change-anything), and please
 [report](https://github.com/iamryan-create/mobidiag/issues) what works and what does not.
 
-The application itself was opened on Ubuntu 22.04 and 26.04, Linux Mint 22, Debian 12 and 13, Fedora 45, Red Hat
-Enterprise Linux 9.7, Arch Linux and openSUSE Leap 16, each in a container with invented devices. The Windows version
-has so far run only under Wine.
+The application itself is opened with invented devices, after every change, on Ubuntu 22.04, 24.04 and 26.04, Debian 12
+and 13, Fedora, AlmaLinux 9 and 10, Rocky Linux 10, Arch Linux, Manjaro, openSUSE Leap 16 and Tumbleweed, each in a
+container, and on Windows, where the installer is tried too. No real device has been tried on Windows yet.
 
 ## What it does
 
