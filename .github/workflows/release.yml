@@ -6,11 +6,11 @@ on:
     inputs:
       version:
         description: Version
-        default: "1.1.0"
+        default: "2.0.0"
         required: true
       run:
         description: CI run with the tested files
-        default: "51456069619"
+        default: "52375887074"
         required: true
 
 permissions:
@@ -34,13 +34,14 @@ jobs:
           [ "$result" = success ]
           git diff --exit-code "$commit" HEAD -- src pyproject.toml packaging/*.py packaging/linux packaging/windows
       - run: gh run download "$RUN" --name packages --dir files
-      - name: The files are the ones that the AUR and winget expect
+      - name: The files are all there, and of this version
         run: |
           cd files
-          appimage=$(sed -n "s/^sha256sums=('\(.*\)')/\1/p" ../packaging/aur/PKGBUILD)
-          setup=$(sed -n 's/^ *InstallerSha256: //p' ../packaging/winget/*.installer.yaml)
-          echo "$appimage  mobidiag-$VERSION-x86_64.AppImage" | sha256sum --check
-          echo "${setup,,}  mobidiag-$VERSION-windows-x64-setup.exe" | sha256sum --check
+          for name in "$VERSION-x86_64.AppImage" "$VERSION-windows-x64-setup.exe" "$VERSION-windows-x64.zip"; do
+            test -s "mobidiag-$name"
+          done
+          # For packaging/aur and packaging/winget, which point to the published files.
+          sha256sum * | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish
         run: |
           cp packaging/release-notes.md notes.md
