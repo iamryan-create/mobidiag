@@ -3,7 +3,6 @@ package io.github.iamryan_create.mobidiag.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -21,9 +20,7 @@ import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.view.InputDevice
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,11 +32,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,7 +59,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -75,19 +68,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import io.github.iamryan_create.mobidiag.Drift
 import io.github.iamryan_create.mobidiag.Pad
 import io.github.iamryan_create.mobidiag.R
 import io.github.iamryan_create.mobidiag.Results
 import io.github.iamryan_create.mobidiag.Test
 import io.github.iamryan_create.mobidiag.attempt
-import io.github.iamryan_create.mobidiag.probe.Attached
-import io.github.iamryan_create.mobidiag.short
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -132,7 +121,6 @@ fun TestPage(test: Test, results: Results, onClose: () -> Unit) {
                 Test.Vibration -> judge = vibrationTest()
                 Test.Buttons -> ButtonTest()
                 Test.Sensors -> judge = sensorTest()
-                Test.Proximity -> judge = proximityTest()
                 Test.Torch -> judge = torchTest()
                 Test.Controller -> judge = controllerTest()
             }
@@ -394,7 +382,7 @@ private fun ButtonTest() {
 
 /** Lights up while pressed, and keeps a tick once it was. */
 @Composable
-private fun Lamp(name: String, on: Boolean, seen: Boolean, modifier: Modifier = Modifier) {
+internal fun Lamp(name: String, on: Boolean, seen: Boolean, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     val ink = if (on) look.accentInk else look.ink
     Row(
@@ -479,127 +467,4 @@ private fun torchTest(): Boolean {
         if (!failed) on = !on
     }
     return true
-}
-
-@Composable
-private fun controllerTest(): Boolean {
-    DisposableEffect(Unit) {
-        Pad.start(controller = true)
-        onDispose { Pad.stop() }
-    }
-    val found = live(1500) { Attached.controllers() }.orEmpty()
-    val device = Pad.device?.let(InputDevice::getDevice) ?: found.firstOrNull()
-        ?: return missing("Connect a controller by USB or Bluetooth, then press one of its buttons.")
-    val pad = remember(device.id) {
-        Gamepad(
-            name = device.name,
-            vendor = device.vendorId,
-            right = rightStick(device),
-            triggers = triggers.filter { (_, axes) -> axes.any { device.getMotionRange(it) != null } },
-            rumble = { rumble(device) },
-        )
-    }
-    ControllerPanes(pad)
-    return true
-}
-
-private val triggers = listOf("Left trigger" to listOf(MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE), "Right trigger" to listOf(MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS))
-
-class Gamepad(val name: String, val vendor: Int, val right: Pair<Int, Int>?, val triggers: List<Pair<String, List<Int>>>, val rumble: () -> Unit)
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun ControllerPanes(pad: Gamepad) {
-    val look = LocalLook.current
-    val sticks = listOfNotNull(
-        "Left stick" to (MotionEvent.AXIS_X to MotionEvent.AXIS_Y),
-        pad.right?.let { "Right stick" to it },
-    )
-    val drift = remember(pad) { mutableStateMapOf<String, Drift>() }
-    var measuring by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    Pane(title = pad.name, icon = R.drawable.ic_gamepad_2) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            sticks.forEach { (name, axes) ->
-                val x = Pad.axes[axes.first] ?: 0f
-                val y = Pad.axes[axes.second] ?: 0f
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(6.dp)) {
-                        val reach = size.minDimension / 2 - 8.dp.toPx()
-                        drawCircle(look.line, reach)
-                        drawCircle(look.ink3, reach, style = Stroke(1.dp.toPx()))
-                        drawLine(look.line, center.copy(x = center.x - reach), center.copy(x = center.x + reach), 1.dp.toPx())
-                        drawLine(look.line, center.copy(y = center.y - reach), center.copy(y = center.y + reach), 1.dp.toPx())
-                        drawCircle(look.accent, 8.dp.toPx(), center + Offset(x, y) * reach)
-                    }
-                    Text(name, style = MaterialTheme.typography.bodySmall, color = look.ink2)
-                    Text("${(x * 100).roundToInt()}, ${(y * 100).roundToInt()}", style = MaterialTheme.typography.bodyMedium, color = look.ink)
-                    drift[name]?.let {
-                        Text("${it.percent.short()}% at rest", style = MaterialTheme.typography.bodyMedium, color = look.of(it.level), textAlign = TextAlign.Center)
-                        Text(it.meaning, style = MaterialTheme.typography.bodySmall, color = look.ink2, textAlign = TextAlign.Center)
-                    }
-                }
-            }
-        }
-        Pill(
-            if (measuring) "Do not touch the sticks…" else "Measure the drift",
-            Modifier.fillMaxWidth().padding(top = 14.dp),
-            enabled = !measuring && Pad.axes.isNotEmpty(),
-        ) {
-            measuring = true
-            scope.launch {
-                delay(700)
-                val samples = sticks.associate { it.first to mutableListOf<Pair<Float, Float>>() }
-                repeat(40) {
-                    sticks.forEach { (name, axes) -> samples.getValue(name) += (Pad.axes[axes.first] ?: 0f) to (Pad.axes[axes.second] ?: 0f) }
-                    delay(50)
-                }
-                samples.forEach { (name, all) -> Drift.of(all)?.let { drift[name] = it } }
-                measuring = false
-            }
-        }
-        Text(
-            if (Pad.axes.isEmpty()) "Move both sticks around first." else "Move both sticks, let them go, then measure.",
-            style = MaterialTheme.typography.bodySmall,
-            color = look.ink3,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-    }
-    if (pad.triggers.isNotEmpty()) {
-        Pane(title = "Triggers") {
-            pad.triggers.forEach { (name, axes) ->
-                val value = axes.maxOf { Pad.axes[it] ?: 0f }
-                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, style = MaterialTheme.typography.bodyMedium, color = look.ink2, modifier = Modifier.weight(0.4f))
-                    Meter(value, Modifier.weight(0.42f))
-                    Text("${(value * 100).roundToInt()}%", style = MaterialTheme.typography.bodyMedium, color = look.ink, textAlign = TextAlign.End, modifier = Modifier.weight(0.18f))
-                }
-            }
-        }
-    }
-    Pane(title = "Buttons") {
-        if (Pad.seen.isEmpty()) Say("Press them all, one by one.")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pad.seen.forEach { Lamp(Pad.name(it, pad.vendor), it in Pad.pressed, true) }
-        }
-        cross().takeIf { it.isNotEmpty() }?.let { Text("Directional pad: $it", style = MaterialTheme.typography.bodyMedium, color = look.ink, modifier = Modifier.padding(top = 8.dp)) }
-    }
-    Pill("Vibrate", Modifier.fillMaxWidth(), R.drawable.ic_vibrate, onClick = pad.rumble)
-}
-
-/** Most controllers use Z and RZ, a few RX and RY. */
-private fun rightStick(device: InputDevice): Pair<Int, Int>? = listOf(MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ, MotionEvent.AXIS_RX to MotionEvent.AXIS_RY)
-    .firstOrNull { device.getMotionRange(it.first) != null && device.getMotionRange(it.second) != null }
-
-private fun cross(): String {
-    val x = Pad.axes[MotionEvent.AXIS_HAT_X] ?: 0f
-    val y = Pad.axes[MotionEvent.AXIS_HAT_Y] ?: 0f
-    return listOfNotNull("up".takeIf { y < -0.5f }, "down".takeIf { y > 0.5f }, "left".takeIf { x < -0.5f }, "right".takeIf { x > 0.5f }).joinToString(" and ")
-}
-
-@Suppress("DEPRECATION")
-private fun rumble(device: InputDevice) {
-    val effect = VibrationEffect.createOneShot(500, 255)
-    attempt { if (Build.VERSION.SDK_INT >= 31) device.vibratorManager.defaultVibrator.vibrate(effect) else device.vibrator.vibrate(effect) }
 }

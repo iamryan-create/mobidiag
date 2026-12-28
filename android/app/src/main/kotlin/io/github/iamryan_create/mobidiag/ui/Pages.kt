@@ -260,7 +260,7 @@ fun DevicesPage(phone: Phone, testController: () -> Unit) {
         }
         items(devices) { device ->
             GroupPane(device.group.copy(title = device.name), device.icon) {
-                if (device.input != null) Pill("Test it", Modifier.padding(top = 10.dp), R.drawable.ic_gamepad_2, onClick = testController)
+                if (device.controller) Pill("Test it", Modifier.padding(top = 10.dp), R.drawable.ic_gamepad_2, onClick = testController)
             }
         }
     }

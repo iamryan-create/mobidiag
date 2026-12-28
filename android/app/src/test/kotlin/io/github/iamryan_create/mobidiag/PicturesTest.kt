@@ -4,12 +4,9 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.hardware.Sensor
 import android.hardware.SensorManager
-import android.hardware.display.DisplayManager
 import android.os.Looper
-import android.os.PowerManager
 import android.os.VibrationAttributes
 import android.os.Vibrator
-import android.view.Display
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.foundation.background
@@ -39,6 +36,10 @@ import io.github.iamryan_create.mobidiag.ui.Accent
 import io.github.iamryan_create.mobidiag.ui.Ground
 import io.github.iamryan_create.mobidiag.ui.Look
 import io.github.iamryan_create.mobidiag.ui.Taste
+import io.github.iamryan_create.mobidiag.ui.steamPad
+import io.github.iamryan_create.mobidiag.steam.SteamLink
+import io.github.iamryan_create.mobidiag.steam.SteamModel
+import io.github.iamryan_create.mobidiag.steam.SteamReader
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import org.junit.Rule
@@ -47,10 +48,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.SensorEventBuilder
-import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowSensor
 import org.robolectric.annotation.Config
-import org.robolectric.util.ReflectionHelpers
 import java.io.File
 
 /** Opens every page. The pictures land in build/pictures. */
@@ -148,7 +147,7 @@ class PicturesTest {
         Pad.axes.putAll(mapOf(MotionEvent.AXIS_X to 0.42f, MotionEvent.AXIS_Y to -0.61f, MotionEvent.AXIS_Z to 0.02f, MotionEvent.AXIS_RZ to 0.01f, MotionEvent.AXIS_BRAKE to 0.7f))
         Pad.seen.addAll(listOf(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_L1))
         Pad.pressed.add(KeyEvent.KEYCODE_BUTTON_Y)
-        val pad = Gamepad("DualSense Wireless Controller", 0x054c, MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ, listOf("Left trigger" to listOf(MotionEvent.AXIS_BRAKE), "Right trigger" to listOf(MotionEvent.AXIS_GAS))) {}
+        val pad = Gamepad("DualSense Wireless Controller", 0x054c, MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ, listOf("Left trigger" to listOf(MotionEvent.AXIS_BRAKE), "Right trigger" to listOf(MotionEvent.AXIS_GAS)), rumble = {})
         compose.setContent { AppTheme(Ground.Black) { Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp), Arrangement.spacedBy(12.dp)) { ControllerPanes(pad) } } }
         compose.onNodeWithText("Measure the drift").performClick()
         compose.mainClock.advanceTimeBy(4000)
@@ -182,41 +181,22 @@ class PicturesTest {
         }
     }
 
-    @Test fun proximity() {
-        val manager = shadowOf(context.getSystemService(SensorManager::class.java))
-        val sensor = ShadowSensor.newInstance(Sensor.TYPE_PROXIMITY)
-        ReflectionHelpers.setField(sensor, "mName", "Sample proximity")
-        ReflectionHelpers.setField(sensor, "mVendor", "Sample")
-        shadowOf(sensor).setMaximumRange(5f)
-        manager.addSensor(sensor)
-        shadowOf(context.getSystemService(PowerManager::class.java)).setIsWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, true)
-        show("proximity", test = io.github.iamryan_create.mobidiag.Test.Proximity)
-        fun send(distance: Float) {
-            manager.sendSensorEventToListeners(SensorEventBuilder.newBuilder().setSensor(sensor).setValues(floatArrayOf(distance)).build())
-            settle()
-        }
-        send(5f)
-        compose.onNodeWithText("Far").assertExists()
-        compose.onNodeWithContentDescription("It reacts").assertDoesNotExist()
-        send(0f)
-        compose.onNodeWithText("Near").assertExists()
-        compose.onNodeWithContentDescription("It reacts").assertExists()
+    @Test fun steamController() {
+        Pad.start(controller = true)
+        val reader = SteamReader(SteamModel.Second)
+        reader.read(steamReport(buttons = 0x01 or 0x20000 or 0x02000000, left = 20000 to 9000, pad = -12000 to 15000))
+        Pad.steam(SteamLink.News(reader.pressed, reader.pressed, reader.axes, 80 to false))
+        compose.setContent { AppTheme(Ground.Black) { Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp), Arrangement.spacedBy(12.dp)) { ControllerPanes(steamPad(SteamModel.Second) {}) } } }
+        settle()
+        shoot("steam-controller")
+        compose.onNodeWithText("L4").assertExists()
+        compose.onNodeWithText("Battery 80%").assertExists()
+        Pad.stop()
+    }
 
-        val display = shadowOf(context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY))
-        compose.onNodeWithText("Start").performClick()
-        settle()
-        check(ShadowPowerManager.getLatestWakeLock()!!.isHeld)
-        display.setState(Display.STATE_OFF)
-        settle()
-        display.setState(Display.STATE_ON)
-        settle()
-        compose.onNodeWithText("The display went dark: the sensor works.").assertExists()
-        check(!ShadowPowerManager.getLatestWakeLock().isHeld)
-        shoot("proximity")
-        compose.onNodeWithText("Start").performClick()
-        settle(30)
-        compose.onNodeWithText("The display stayed on.", substring = true).assertExists()
-        check(!ShadowPowerManager.getLatestWakeLock().isHeld)
+    @Test fun noController() {
+        show("no-controller", test = io.github.iamryan_create.mobidiag.Test.Controller)
+        compose.onNodeWithText("Allow nearby devices").assertExists()
     }
 
     @Test fun crashIsShownOnce() {

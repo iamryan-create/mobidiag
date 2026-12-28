@@ -5,6 +5,7 @@ Shows what an Android phone is made of, checks it, and tests its parts. It runs 
 - **Phone**: processor and its cores with live clocks, graphics processor (Adreno, Mali, Immortalis, Xclipse, PowerVR) with OpenGL ES and Vulkan, memory, storage, battery with live power, display, cameras, sensors, connections, sound, security and system.
 - **Devices**: controllers, headphones, drives, keyboards, displays and anything else connected by USB or Bluetooth.
 - **Tests**: touch, display, speakers, microphone, vibration, buttons, sensors, flash, and controllers with stick drift.
+- **Steam Controller**: both models are read directly, by cable or Bluetooth, because without Steam Android sees only a mouse and a keyboard in them. So far checked only against the layouts that Linux and SDL document, not with a real controller.
 - **Look**: plain black or plain white, with nine colours for the interface.
 - **Report**: everything as text, to share or keep. It holds no serial number, IMEI, address or phone number. The names of connected devices are in it.
 
