@@ -31,15 +31,12 @@ Window {
     ]
     function open(id) {
         if (id === tab) return
-        const from = tabs.findIndex(t => t.id === tab), to = tabs.findIndex(t => t.id === id)
         tab = id
-        backdrop.phase += (to > from ? 1 : -1) * 0.55
     }
 
     Component.onCompleted: {
         Theme.scene = scene
         Theme.overlay = overlay
-        Theme.backdrop = picture
     }
     Item {
         id: probe
@@ -51,15 +48,7 @@ Window {
     Item {
         id: scene
         anchors.fill: parent
-        Backdrop { id: backdrop; anchors.fill: parent }
-        ShaderEffectSource {
-            id: picture
-            visible: false
-            sourceItem: Theme.glass ? backdrop : null
-            textureSize: Qt.size(Math.ceil(scene.width), Math.ceil(scene.height))
-            width: scene.width; height: scene.height
-            smooth: true
-        }
+        Rectangle { anchors.fill: parent; color: Theme.ground }
         Item {
             id: pages
             anchors { fill: parent; leftMargin: sidebar.x + sidebar.width }
@@ -85,29 +74,13 @@ Window {
             }
         }
         // What scrolls up dissolves before the edge of the window.
-        Item {
+        Rectangle {
             x: pages.x
             width: scene.width - x
             height: 84
-            Loader {
-                anchors.fill: parent
-                active: Theme.glass
-                sourceComponent: ShaderEffect {
-                    property variant source: picture
-                    property real solid: 0.22
-                    property point origin: Qt.point(pages.x, 0)
-                    property size size: Qt.size(width, height)
-                    property size extent: Qt.size(scene.width, scene.height)
-                    fragmentShader: "../shaders/fade.frag.qsb"
-                }
-            }
-            Rectangle {
-                anchors.fill: parent
-                visible: !Theme.glass
-                gradient: Gradient {
-                    GradientStop { position: 0.22; color: Theme.ground }
-                    GradientStop { position: 1; color: Qt.rgba(Theme.ground.r, Theme.ground.g, Theme.ground.b, 0) }
-                }
+            gradient: Gradient {
+                GradientStop { position: 0.22; color: Theme.ground }
+                GradientStop { position: 1; color: Theme.faint(Theme.ground, 0) }
             }
         }
     }

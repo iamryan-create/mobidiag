@@ -24,8 +24,8 @@ Rectangle {
         y: 3
         height: parent.height - 6
         radius: height / 2
-        color: Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : "#ffffff"
-        border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.05)
+        color: Theme.chosen
+        border.color: Theme.chosenEdge
         Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
         Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
     }

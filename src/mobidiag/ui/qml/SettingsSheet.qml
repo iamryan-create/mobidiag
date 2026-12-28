@@ -4,7 +4,7 @@ import "."
 Sheet {
     id: root
     title: "Settings"
-    sheetWidth: 580
+    sheetWidth: 640
 
     component Line: Item {
         property string text: ""
@@ -23,25 +23,46 @@ Sheet {
     }
 
     Line {
-        text: "Appearance"
+        text: "Background"
         Segmented {
-            options: [{ value: "system", text: "System" }, { value: "light", text: "Light" }, { value: "dark", text: "Dark" }]
+            options: [{ value: "system", text: "System" }, { value: "dark", text: "Black" }, { value: "light", text: "White" }]
             value: app.prefs.theme
             onPicked: value => app.prefs.theme = value
         }
     }
     Line {
-        text: "Background"
-        Segmented {
-            enabled: Theme.shaders
-            options: [{ value: "soft", text: "Soft" }, { value: "spheres", text: "Spheres" }, { value: "waves", text: "Waves" }]
-            value: app.prefs.backdrop
-            onPicked: value => app.prefs.backdrop = value
+        text: "Colour"
+        detail: app.prefs.accent === "phone" ? "That of the selected phone" : app.prefs.accents.find(a => a.value === app.prefs.accent).text
+        Row {
+            spacing: 4
+            Repeater {
+                model: app.prefs.accents
+                Press {
+                    id: swatch
+                    required property var modelData
+                    readonly property bool chosen: modelData.value === app.prefs.accent
+                    label: modelData.text
+                    width: 32; height: 32
+                    onClicked: app.prefs.accent = modelData.value
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checked: chosen
+                    Rectangle {
+                        anchors.fill: parent; radius: width / 2; color: "transparent"
+                        border.width: 2; border.color: swatch.chosen ? Theme.ink : "transparent"
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent; width: 22; height: 22; radius: 11
+                        color: swatch.modelData.color || "transparent"
+                        border.color: swatch.modelData.color ? "transparent" : Theme.ink3
+                        Icon { visible: !swatch.modelData.color; anchors.centerIn: parent; name: "smartphone"; size: 14; color: Theme.ink2 }
+                    }
+                }
+            }
         }
     }
     Line {
         text: "Glass"
-        detail: Theme.shaders ? "Turn it off on slow graphics cards." : "Not available: the window is drawn without a graphics card."
+        detail: Theme.shaders ? "What passes behind the bars shows through. Turn it off on slow graphics cards." : "Not available: the window is drawn without a graphics card."
         Toggle { checked: Theme.glass; enabled: Theme.shaders; label: "Glass"; onToggled: value => app.prefs.glass = value }
     }
     Line {

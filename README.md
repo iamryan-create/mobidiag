@@ -186,10 +186,10 @@ To update it later, run `git pull` and then the `pip` command again: a new versi
 Devices appear by themselves when you connect them. `./mobidiag-*.AppImage gui --demo`, or `mobidiag.exe --demo` on
 Windows, shows invented devices: nothing it does reaches a real phone.
 
-Ctrl+1 to Ctrl+9 open the pages, F5 reads the devices again, Ctrl+, opens the settings: light, dark
-or system theme, one of three backgrounds, and glass, movement and photos on or off.
+Ctrl+1 to Ctrl+9 open the pages, F5 reads the devices again, Ctrl+, opens the settings: a plain
+black or white background, the colour of the interface, and glass, movement and photos on or off.
 
-The window colour follows the phone. iOS does not tell which colour a phone is, so pick it once
+The colour is one of nine, or that of the selected phone. iOS does not tell which colour a phone is, so pick it once
 under the picture; Android phones have no public list of colours and get a neutral one.
 
 ## Before you change anything

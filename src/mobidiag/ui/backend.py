@@ -39,8 +39,20 @@ _POWER_TITLES = {
 }
 
 
-#: The pictures behind the glass; the first is the one a new installation starts with.
-BACKDROPS = ("soft", "spheres", "waves")
+#: The colours of the interface: name, shade on black and shade on white. Both can be read there.
+#: "phone" follows the selected phone and has none of its own.
+ACCENTS = {
+    "phone": ("Phone", "", ""),
+    "teal": ("Teal", "#4fd8cf", "#0f766e"),
+    "red": ("Red", "#ff5252", "#c62828"),
+    "orange": ("Orange", "#ff9233", "#b04a08"),
+    "yellow": ("Yellow", "#ffd23f", "#7d5a00"),
+    "green": ("Green", "#3ddc84", "#0f7a3d"),
+    "blue": ("Blue", "#5aa9ff", "#1d5fd1"),
+    "purple": ("Purple", "#b388ff", "#6d3fd1"),
+    "pink": ("Pink", "#ff6fb5", "#b8256e"),
+    "grey": ("Grey", "#e6e6e6", "#3a3a3a"),
+}
 
 
 class Preferences(QObject):
@@ -73,13 +85,20 @@ class Preferences(QObject):
             return QGuiApplication.styleHints().colorScheme() != Qt.ColorScheme.Light
         return theme == "dark"
 
-    def _get_backdrop(self) -> str:
-        value = str(self._settings.value("backdrop", BACKDROPS[0]))
-        return value if value in BACKDROPS else BACKDROPS[0]
+    def _get_accent(self) -> str:
+        value = str(self._settings.value("accent", "phone"))
+        return value if value in ACCENTS else "phone"
 
-    def _set_backdrop(self, value: str) -> None:
-        self._settings.setValue("backdrop", value)
+    def _set_accent(self, value: str) -> None:
+        self._settings.setValue("accent", value)
         self.changed.emit()
+
+    def _shade(self, value: str) -> str:
+        _, black, white = ACCENTS[value]
+        return black if self._dark() else white
+
+    def _accents(self) -> list[dict[str, str]]:
+        return [{"value": value, "text": ACCENTS[value][0], "color": self._shade(value)} for value in ACCENTS]
 
     def _flag(self, name: str, default: bool) -> bool:
         return str(self._settings.value(name, default)).lower() == "true"
@@ -90,7 +109,10 @@ class Preferences(QObject):
 
     theme = Property(str, _get_theme, _set_theme, notify=changed)
     dark = Property(bool, _dark, notify=changed)
-    backdrop = Property(str, _get_backdrop, _set_backdrop, notify=changed)
+    accent = Property(str, _get_accent, _set_accent, notify=changed)
+    #: Empty when it follows the phone.
+    accentColor = Property(str, lambda self: self._shade(self._get_accent()), notify=changed)
+    accents = Property("QVariantList", _accents, notify=changed)
     glass = Property(
         bool, lambda self: self._flag("glass", True), lambda self, v: self._set_flag("glass", v), notify=changed
     )

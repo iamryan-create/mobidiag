@@ -79,8 +79,8 @@ Item {
         anchors.fill: parent
         visible: !Theme.glass
         radius: root.radius
-        color: Theme.barFlat
-        border.color: Theme.hairline
+        color: Theme.pane
     }
+    Rectangle { anchors.fill: parent; radius: root.radius; color: "transparent"; border.color: Theme.edge }
     Item { id: inner; anchors.fill: parent }
 }

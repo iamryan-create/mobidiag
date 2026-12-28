@@ -15,8 +15,6 @@ Flickable {
     readonly property real bottomInset: 104
     boundsBehavior: Flickable.StopAtBounds
     clip: false
-    onContentYChanged: if (visible) Theme.scroll = contentY
-    onVisibleChanged: if (visible) Theme.scroll = contentY
 
     Column {
         id: column
