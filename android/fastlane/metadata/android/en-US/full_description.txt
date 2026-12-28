@@ -6,6 +6,7 @@ mobidiag shows what your phone is made of, checks it, and tests its parts.
 * Battery with live power, to tell a weak charger or cable from a good one
 * Connected devices: controllers, headphones, drives, keyboards and displays
 * Guided tests: touch, display, speakers, microphone, vibration, buttons, sensors, flash, and controllers with stick drift
+* Steam Controller: both models are read directly, by cable or Bluetooth, without Steam
 * A report in plain text, to share or keep
 
 The app has no network permission, no trackers and no ads. The microphone is asked for only when you test it.

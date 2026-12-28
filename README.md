@@ -7,18 +7,23 @@ Game controllers and consoles too.
 
 Made by [TheOneThatExists](https://github.com/iamryan-create).
 
-**[mobidiag for Android](android/README.md)** checks the phone it runs on, without a computer. It is a beta: its file
-is in [Nightly](https://github.com/iamryan-create/mobidiag/releases/tag/nightly), with the newest test builds for Linux
-and Windows.
+## New in 2.0
+
+- **Android support has arrived:** [mobidiag for Android](android/README.md) checks the phone it runs on, without a
+  computer. It is a beta: get `mobidiag-android-nightly.apk` from
+  [Nightly](https://github.com/iamryan-create/mobidiag/releases/tag/nightly).
+- **Steam Controller support on Android:** the app reads both models directly, by cable or Bluetooth, without Steam.
+- **338 new sounds** for ringtones, messages and alarms, from free music libraries and sorted by style.
+- **A new look:** plain black or white, a colour of your choice, and real photos of many more phones and controllers.
 
 ## Tested on
 
 | Device | What was tried |
 |---|---|
-| Android 17 | reading the phone, and version 1.2.0 |
+| Android 17 | reading the phone, and a test build of 2.0 |
 | iPhone 12 Pro | reading the phone |
-| iPhone 6s | version 1.2.0 |
-| iPhone 4 | version 1.2.0 |
+| iPhone 6s | a test build of 2.0 |
+| iPhone 4 | a test build of 2.0 |
 
 Everything else is so far tested only with simulated devices: firmware, backups, ringtones, apps, the live tests,
 controllers and consoles. Read [Before you change anything](#before-you-change-anything), and please
