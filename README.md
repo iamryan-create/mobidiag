@@ -16,8 +16,10 @@ Made by [TheOneThatExists](https://github.com/iamryan-create).
 
 | Device | What was tried |
 |---|---|
-| Android 17 | reading the phone |
+| Android 17 | reading the phone, and the nightly of 1.2.0 |
 | iPhone 12 Pro | reading the phone |
+| iPhone 6s | the nightly of 1.2.0 |
+| iPhone 4 | the nightly of 1.2.0 |
 
 Everything else is so far tested only with simulated devices: firmware, backups, ringtones, apps, the live tests,
 controllers and consoles. Read [Before you change anything](#before-you-change-anything), and please
@@ -31,8 +33,8 @@ container, and on Windows, where the installer is tried too. No real device has 
 
 | Page | Android | iPhone, iPad, iPod touch |
 |---|---|---|
-| **Overview** | photo of the Pixels, for the others an outline from the display's own geometry; battery, storage by kind, memory | photo in the colour of yours, or an outline to scale; battery, storage by kind |
-| **Diagnosis** | checks, live charging power, touchscreen and button test, hardware details | checks, live charging power, hardware details |
+| **Overview** | photo of the Pixels, the Nexus and some Galaxy, Huawei, Redmi and Nothing models, for the others an outline from the display's own geometry; battery, storage by kind, memory | photo in the colour of yours, or an outline to scale; battery, storage by kind |
+| **Diagnosis** | checks, touchscreen and button test, hardware details | checks, hardware details |
 | **Apps** | list with sizes, install APK, uninstall | list with sizes, install IPA (signed for the device), uninstall |
 | **Backup** | copy photos and videos | copy photos and videos, full backup in Apple's format |
 | **Ringtones** | install and set ringtones, message sounds and alarms | install ringtones |
@@ -64,7 +66,9 @@ measures them: a magnetic stick can be badly calibrated or damaged.
 or with its receiver. On Linux the 2026 one needs version 7.3 or later, and starts as a mouse: hold the Menu button for
 half a second to make it a controller. The trackpads are shown too.
 
-A photo of your own is shown instead of a drawing when `~/.local/share/mobidiag/controllers` has both the picture, such
+The DualSense, the DualShock 3 and 4, the Xbox 360, One and Series controllers, the Switch Pro Controller and the Steam
+Controller of 2015 are shown in a photo, the others in a drawing.
+A photo of your own is shown instead when `~/.local/share/mobidiag/controllers` has both the picture, such
 as `steam-2026.png`, and a `steam-2026.json` that tells where its buttons are, in pixels of the photo: `controls` and
 `trackpads` as `[x, y, width, height, radius, angle]` from their centre, `sticks` as `[x, y, radius]`, `shoulders` like
 the controls, and `lift`, the room above the photo.
@@ -194,7 +198,7 @@ Windows, shows invented devices: nothing it does reaches a real phone.
 Ctrl+1 to Ctrl+9 open the pages, F5 reads the devices again, Ctrl+, opens the settings: a plain
 black or white background, the colour of the interface, and glass, movement and photos on or off.
 
-The colour is one of nine, or that of the selected phone. iOS does not tell which colour a phone is, so pick it once
+The colour is black and white unless you choose one of the other eight, or that of the selected phone. iOS does not tell which colour a phone is, so pick it once
 under the picture; Android phones have no public list of colours and get a neutral one.
 
 ## Before you change anything
@@ -216,7 +220,8 @@ What leaves your computer: with photos on, [AppleDB](https://appledb.dev) is ask
 iPhone, so it sees the model, and the first time you open the Consoles page the photos of all consoles that are not
 in the package come from [Wikimedia Commons](https://commons.wikimedia.org); the Firmware page asks [ipsw.me](https://ipsw.me) and AppleDB about the model
 and its versions, and Apple's servers for the firmware; the Ringtones
-page downloads the sound you choose from GitHub. The Consoles page asks the local network which consoles
+page downloads the sound you choose from GitHub; “Check for updates” asks GitHub for the newest version, only when
+you press it. The Consoles page asks the local network which consoles
 are there. Nothing else is sent, and there are no statistics.
 
 ## Command line
@@ -276,7 +281,9 @@ The tests use recorded command outputs and invented devices, so they need no pho
 | `packaging/build_windows.py` | the installer and the ZIP for Windows, also on Linux |
 | `scripts/build_shaders.sh` | the compiled shaders, after a change to a `.frag` file |
 | `scripts/build_apple_devices.py` | names, chips and colours of Apple devices, from AppleDB |
-| `scripts/build_phone_art.py` | the Pixel frames, from the source code of Android Studio |
+| `scripts/build_phone_art.py` | the Nexus and Pixel frames, from the source code of Android Studio |
+| `scripts/build_android_art.py` | the easter eggs and wallpapers of Android, from its source code |
+| `scripts/cut_phone_photos.py`, `scripts/cut_pad_photos.py` | the photos of phones and controllers |
 | `scripts/build_ringtone_catalog.py` | the catalogue of sounds, with sizes and checksums |
 
 ## License and credits
@@ -299,7 +306,12 @@ licences in `usr/licenses`.
   and in the public domain. Author and licence are below each photo and in
   [credits.json](src/mobidiag/art/consoles/credits.json). Those in the package were made smaller and trimmed, and the Kinect was
   taken out of the one of the Xbox One.
-- Pixel frames: [Android Studio](https://github.com/JetBrains/android), Android Open Source Project (Apache-2.0).
+- Photos of other phones and of controllers: Wikimedia Commons, author and licence below each photo and in the
+  credits.json of [phones](src/mobidiag/art/phones/credits.json) and
+  [controllers](src/mobidiag/art/controllers/credits.json). They were cut out of their background, straightened and made
+  smaller, and in some the screen was replaced; those under CC BY-SA stay under the same licence.
+- Nexus and Pixel frames: [Android Studio](https://github.com/JetBrains/android); easter eggs and wallpapers of Android:
+  [Android](https://github.com/aosp-mirror/platform_frameworks_base). Android Open Source Project (Apache-2.0).
 - Icons: [Lucide](https://lucide.dev) (ISC). Typeface:
   [Instrument Sans](https://github.com/Instrument/instrument-sans) (SIL Open Font License 1.1).
 - Sounds, downloaded only when you choose them: Android Open Source Project (Apache-2.0),
@@ -307,7 +319,7 @@ licences in `usr/licenses`.
   CC0) and [akx/Notifications](https://github.com/akx/Notifications) (CC0). The Ringtones page shows
   the author and licence of each.
 
-The drawings of phones, consoles and controllers are the project's own and carry no logos; the screenshots here show
-those. Apple, iPhone,
+The drawings of phones, consoles and controllers are the project's own and carry no logos. The screenshots here show
+invented devices. Apple, iPhone,
 Android, Pixel, PlayStation, Xbox, Nintendo Switch, Steam and the other names belong to their owners, who have no
 part in this project.
