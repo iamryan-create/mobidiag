@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: iamryan-create.mobidiag
-PackageVersion: 1.1.0
+PackageVersion: 2.0.0
 PackageLocale: en-US
 Publisher: TheOneThatExists
 PublisherUrl: https://github.com/iamryan-create
