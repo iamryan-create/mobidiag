@@ -224,6 +224,23 @@ def test_catalogue_is_searched_by_every_word(backend):
     assert first.title in [sound["title"] for sound in page.sounds]
 
 
+def test_music_is_chosen_by_style_and_starts_at_its_best_part(backend, monkeypatch, tmp_path):
+    page = backend.ringtones
+    page.style = "Synthwave"
+    assert {sound["source"].split(" · ")[1] for sound in page.sounds} == {"Synthwave"}
+    page.kind = "alarm"  # music wakes people up as well
+    index = next(sound["id"] for sound in page.sounds if ringtones.catalog()[sound["id"]].start > 20)
+    path = audio.save(array.array("h", [900, -900] * (audio.RATE * 50)), tmp_path / "music.wav")
+    monkeypatch.setattr(ringtones, "fetch", lambda sound, stop=None: path)
+    page.choose(index)
+    until(lambda: page.ready)
+    assert page.current["kind"] == "alarm"
+    assert page.trimEnd - page.trimStart == pytest.approx(ringtones.CLIP)
+    assert page.trimStart == pytest.approx(min(ringtones.catalog()[index].start, 20), abs=0.1)
+    page.kind = "notification"  # which have no styles
+    assert len(page.sounds) > 30
+
+
 def test_on_windows_apple_installs_the_file(backend, monkeypatch):
     monkeypatch.setattr(firmware, "WINDOWS", True)
     page = backend.firmware

@@ -22,7 +22,7 @@ class RingtonesPage(Page):
 
     def __init__(self, backend) -> None:
         super().__init__(backend)
-        self._query, self._kind = "", "ringtone"
+        self._query, self._kind, self._style = "", "ringtone", ""
         self._current: dict = {}
         self._path: Path | None = None
         self._samples = None
@@ -52,18 +52,25 @@ class RingtonesPage(Page):
         words = self._query.lower().split()
         found = []
         for index, sound in enumerate(ringtones.catalog()):
-            text = f"{sound.title} {sound.source} {sound.author}".lower()
-            if (self._kind == "all" or sound.kind == self._kind) and all(word in text for word in words):
+            text = f"{sound.title} {sound.source} {sound.author} {sound.style}".lower()
+            if self._fits(sound) and all(word in text for word in words):
                 found.append(
                     {
                         "id": index,
                         "title": sound.title,
-                        "source": sound.source,
+                        "source": f"{sound.author} · {sound.style}" if sound.style else sound.source,
                         "duration": duration(sound.seconds) if sound.seconds >= 1 else "0:01",
                         "levels": sound.levels,
                     }
                 )
         return found
+
+    def _fits(self, sound: ringtones.Sound) -> bool:
+        """Music serves as a ringtone and as an alarm alike."""
+        if self._kind != "notification" and self._style and sound.style != self._style:
+            return False
+        music = self._kind == "alarm" and sound.kind == "ringtone" and sound.style != ringtones.CLASSIC
+        return self._kind in ("all", sound.kind) or music
 
     def _set_query(self, value: str) -> None:
         self._query = value
@@ -73,9 +80,15 @@ class RingtonesPage(Page):
         self._kind = value
         self.changed.emit()
 
+    def _set_style(self, value: str) -> None:
+        self._style = value
+        self.changed.emit()
+
     sounds = Property("QVariantList", _shown, notify=changed)
     query = Property(str, lambda self: self._query, _set_query, notify=changed)
     kind = Property(str, lambda self: self._kind, _set_kind, notify=changed)
+    style = Property(str, lambda self: self._style, _set_style, notify=changed)
+    styles = Property("QStringList", lambda self: ringtones.styles(), constant=True)
 
     # --- the chosen sound ---
 
@@ -98,6 +111,10 @@ class RingtonesPage(Page):
             length = audio.seconds(self._samples)
             self._current = {**info, "levels": levels, "seconds": length, "duration": duration(length)}
             self._start, self._end = 0.0, min(length, self._limit())
+            if "from" in info and length > ringtones.CLIP + 10:
+                # Nobody lets a phone ring for minutes: begin with the best part, the rest is one drag away.
+                self._start = max(0.0, min(info["from"], length - ringtones.CLIP))
+                self._end = self._start + ringtones.CLIP
             self._preparing = False
             self.currentChanged.emit()
 
@@ -118,11 +135,13 @@ class RingtonesPage(Page):
         if self._current.get("id") == index:
             return
         sound = ringtones.catalog()[index]
+        kind = "alarm" if self._kind == "alarm" and sound.style else sound.kind
         info = {
             "id": index,
             "title": sound.title,
-            "kind": sound.kind,
-            "kindLabel": _KIND_LABELS[sound.kind],
+            "kind": kind,
+            "kindLabel": _KIND_LABELS[kind],
+            "from": sound.start,
             "credit": f"{sound.author} · {sound.source}" if sound.author != sound.source else sound.source,
             "licence": sound.licence,
             "licenceUrl": ringtones.LICENCE_LINKS.get(sound.licence, ""),

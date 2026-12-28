@@ -39,9 +39,34 @@ Item {
                 options: [{ value: "ringtone", text: "Ringtones" }, { value: "notification", text: "Notifications" }, { value: "alarm", text: "Alarms" }]
                 onPicked: value => root.page.kind = value
             }
+            Flow {
+                id: styles
+                anchors { top: kinds.bottom; topMargin: visible ? 10 : 0; left: tools.left }
+                width: tools.width
+                height: visible ? implicitHeight : 0
+                visible: root.page.kind !== "notification"
+                spacing: 6
+                Repeater {
+                    model: ["", ...root.page.styles]
+                    Press {
+                        id: chip
+                        required property string modelData
+                        readonly property bool on: root.page.style === modelData
+                        width: chipText.implicitWidth + 22
+                        height: 28
+                        focusRadius: 14
+                        label: chipText.text
+                        onClicked: root.page.style = modelData
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checked: on
+                        Rectangle { anchors.fill: parent; radius: 14; color: chip.on ? Theme.accent : chip.hovered ? Theme.hover : Theme.well }
+                        Label { id: chipText; anchors.centerIn: parent; text: chip.modelData || "All"; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: chip.on ? Theme.accentInk : Theme.ink2 }
+                    }
+                }
+            }
             ListView {
                 id: list
-                anchors { top: kinds.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; bottomMargin: 10 }
+                anchors { top: styles.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; bottomMargin: 10 }
                 clip: true
                 model: root.page.sounds
                 boundsBehavior: Flickable.StopAtBounds
@@ -113,7 +138,7 @@ Item {
                         Label { text: "Pick a sound"; strong: true; font.pixelSize: Theme.heading }
                         Label {
                             width: parent.width; wrapMode: Text.Wrap; color: Theme.ink2
-                            text: "All of them are free to use: they come from open source projects and each shows its author and licence. A song of yours works too: drop it on the list, then cut the part you want."
+                            text: "All of them are free to use: music by independent artists, message sounds, and the tones of open source phone systems. Each shows its author and licence.\n\nFor a long track the liveliest half minute is chosen for you; drag the edges to change it. A song of yours works too: drop it on the list."
                         }
                     }
                     Column {

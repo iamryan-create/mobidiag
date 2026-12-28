@@ -37,7 +37,7 @@ container, and on Windows, where the installer is tried too. No real device has 
 | **Diagnosis** | checks, touchscreen and button test, hardware details | checks, hardware details |
 | **Apps** | list with sizes, install APK, uninstall | list with sizes, install IPA (signed for the device), uninstall |
 | **Backup** | copy photos and videos | copy photos and videos, full backup in Apple's format |
-| **Ringtones** | install and set ringtones, message sounds and alarms | install ringtones |
+| **Ringtones** | hundreds of free sounds, from chiptune to calm piano; install and set ringtones, message sounds and alarms | the same sounds, installed as ringtones |
 | **Firmware** | restart into the bootloader or recovery | versions Apple signs, update or erase with an IPSW file, leave recovery mode, list of compatible jailbreaks |
 | **Logs** | live log, crash summary | live log, crash reports, reading of kernel panics |
 
@@ -284,7 +284,8 @@ The tests use recorded command outputs and invented devices, so they need no pho
 | `scripts/build_phone_art.py` | the Nexus and Pixel frames, from the source code of Android Studio |
 | `scripts/build_android_art.py` | the easter eggs and wallpapers of Android, from its source code |
 | `scripts/cut_phone_photos.py`, `scripts/cut_pad_photos.py` | the photos of phones and controllers |
-| `scripts/build_ringtone_catalog.py` | the catalogue of sounds, with sizes and checksums |
+| `scripts/build_music_catalog.py` | the music and message sounds of free libraries, with authors and checksums |
+| `scripts/build_ringtone_catalog.py` | the sounds of open source phone systems, with sizes and checksums |
 
 ## License and credits
 
@@ -314,7 +315,9 @@ licences in `usr/licenses`.
   [Android](https://github.com/aosp-mirror/platform_frameworks_base). Android Open Source Project (Apache-2.0).
 - Icons: [Lucide](https://lucide.dev) (ISC). Typeface:
   [Instrument Sans](https://github.com/Instrument/instrument-sans) (SIL Open Font License 1.1).
-- Sounds, downloaded only when you choose them: Android Open Source Project (Apache-2.0),
+- Sounds, downloaded only when you choose them: music from FreePD.com (CC0, some tracks CC BY 4.0)
+  and [OpenGameArt](https://opengameart.org) (CC0), message sounds from
+  [SFX Kit](https://github.com/wyzowl/sfx-kit) (CC0), and the tones of Android Open Source Project (Apache-2.0),
   Ubuntu Touch (CC BY-SA 3.0, CC BY 4.0, CC BY 3.0, CC0), KDE Plasma Mobile (CC BY 4.0, CC BY-SA 4.0,
   CC0) and [akx/Notifications](https://github.com/akx/Notifications) (CC0). The Ringtones page shows
   the author and licence of each.
