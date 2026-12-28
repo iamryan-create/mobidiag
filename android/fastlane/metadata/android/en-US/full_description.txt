@@ -1,0 +1,11 @@
+mobidiag shows what your phone is made of, checks it, and tests its parts.
+
+* Processor and its cores, with live clocks
+* Graphics processor: Adreno, Mali, Immortalis, Xclipse or PowerVR, with OpenGL ES and Vulkan
+* Memory, storage, display, cameras, sensors, connections, sound, security and system
+* Battery with live power, to tell a weak charger or cable from a good one
+* Connected devices: controllers, headphones, drives, keyboards and displays
+* Guided tests: touch, display, speakers, microphone, vibration, buttons, sensors, flash, and controllers with stick drift
+* A report in plain text, to share or keep
+
+The app has no network permission, no trackers and no ads. The microphone is asked for only when you test it.
