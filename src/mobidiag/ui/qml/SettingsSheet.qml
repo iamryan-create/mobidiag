@@ -72,7 +72,7 @@ Sheet {
     }
     Line {
         text: "Photos"
-        detail: "Of the phone and of each iOS version, where there are any. The Apple ones come from AppleDB, which sees the model."
+        detail: "Of the phone, the controller and each iOS version, where there are any. The Apple ones come from AppleDB, which sees the model."
         Toggle { checked: app.prefs.photos; label: "Photos"; onToggled: value => app.prefs.photos = value }
     }
     Rectangle { width: parent.width; height: 1; color: Theme.hairline }
@@ -88,14 +88,14 @@ Sheet {
         font.pixelSize: Theme.small
         text: "mobidiag is free software under the GNU GPL, version 3 or later. It sends nothing about you or your phone. "
             + "With photos on, AppleDB is asked for the picture of your iPhone, and Wikimedia Commons for those of the consoles. The Firmware page asks ipsw.me and AppleDB about its model and build; the Ringtones page downloads the sound you choose from GitHub. "
-            + "The Consoles page asks the local network which consoles are there, and nothing beyond it."
+            + "“Check for updates” asks GitHub for the newest version, and only when you press it. The Consoles page asks the local network which consoles are there, and nothing beyond it."
     }
     Label {
         width: parent.width
         wrapMode: Text.Wrap
         color: Theme.ink3
         font.pixelSize: Theme.small
-        text: "Jailbreak and colour data: AppleDB (MIT). Photos of Apple devices and iOS pictures: Apple, through AppleDB. Pixel frames: Android Open Source Project (Apache 2.0). Photos of consoles: Wikimedia Commons, author and licence below each. Icons: Lucide (ISC). Typeface: Instrument Sans (OFL). Each ringtone shows its author and licence."
+        text: "Jailbreak and colour data: AppleDB (MIT). Photos of Apple devices and iOS pictures: Apple, through AppleDB. Nexus and Pixel frames, wallpapers and easter eggs of Android: Android Open Source Project (Apache 2.0). Photos of other phones, controllers and consoles: Wikimedia Commons, author and licence below each. Icons: Lucide (ISC). Typeface: Instrument Sans (OFL). Each ringtone shows its author and licence."
     }
     Row {
         spacing: 10

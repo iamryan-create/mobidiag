@@ -27,6 +27,7 @@ enum class Ground(val title: String) { System("System"), Black("Black"), White("
 
 /** The colour of the interface: one shade for black, a darker one for white, both easy to read there. */
 enum class Accent(val title: String, val onBlack: Color, val onWhite: Color) {
+    Mono("Black & white", Color.White, Color.Black),
     Teal("Teal", Color(0xFF4FD8CF), Color(0xFF0F766E)),
     Red("Red", Color(0xFFFF5252), Color(0xFFC62828)),
     Orange("Orange", Color(0xFFFF9233), Color(0xFFB04A08)),
@@ -35,7 +36,6 @@ enum class Accent(val title: String, val onBlack: Color, val onWhite: Color) {
     Blue("Blue", Color(0xFF5AA9FF), Color(0xFF1D5FD1)),
     Purple("Purple", Color(0xFFB388FF), Color(0xFF6D3FD1)),
     Pink("Pink", Color(0xFFFF6FB5), Color(0xFFB8256E)),
-    Grey("Grey", Color(0xFFE6E6E6), Color(0xFF3A3A3A)),
 }
 
 /** What the user chose, kept on the phone. */
@@ -43,7 +43,7 @@ class Taste(context: Context) {
     private val store = context.getSharedPreferences("taste", Context.MODE_PRIVATE)
     var ground by mutableStateOf(Ground.entries.find { it.name == store.getString("ground", null) } ?: Ground.System)
         private set
-    var accent by mutableStateOf(Accent.entries.find { it.name == store.getString("accent", null) } ?: Accent.Teal)
+    var accent by mutableStateOf(Accent.entries.find { it.name == store.getString("accent", null) } ?: Accent.Mono)
         private set
 
     fun choose(ground: Ground = this.ground, accent: Accent = this.accent) {

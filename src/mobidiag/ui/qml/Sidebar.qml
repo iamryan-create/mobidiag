@@ -32,7 +32,7 @@ GlassBar {
         id: list
         y: 60
         width: parent.width
-        height: parent.height - y - 48
+        height: parent.height - y - 78
         contentHeight: navigation.y + navigation.height
         interactive: contentHeight > height + 1
         boundsBehavior: Flickable.StopAtBounds
@@ -166,6 +166,23 @@ GlassBar {
         }
     }
 
+    Press {
+        readonly property bool found: app.updates.url !== ""
+        anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 41 }
+        width: Math.min(update.implicitWidth + 24, parent.width - 24)
+        height: 28
+        enabled: !app.updates.checking
+        label: app.updates.text
+        onClicked: found ? app.openUrl(app.updates.url) : app.updates.check()
+        Rectangle { anchors.fill: parent; radius: 14; color: Theme.hover; visible: parent.hovered }
+        Row {
+            id: update
+            anchors.centerIn: parent
+            spacing: 7
+            Icon { name: parent.parent.found ? "arrow-down-to-line" : app.updates.current ? "check" : "refresh-cw"; size: 13; color: parent.parent.found ? Theme.accent : Theme.ink3; anchors.verticalCenter: parent.verticalCenter }
+            Label { text: app.updates.text; color: parent.parent.found ? Theme.accent : Theme.ink2; font.pixelSize: Theme.tiny; font.weight: Font.Medium }
+        }
+    }
     Press {
         anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 12 }
         width: version.implicitWidth + 24

@@ -18,7 +18,7 @@ from mobidiag import audio, firmware, ringtones  # noqa: E402
 from mobidiag.firmware import RecoveryDevice  # noqa: E402
 from mobidiag.ui import app as ui  # noqa: E402
 from mobidiag.ui.backend import Backend  # noqa: E402
-from mobidiag.ui.demo import DemoServices, iphone, waiting, xiaomi  # noqa: E402
+from mobidiag.ui.demo import DemoServices, iphone, pixel, waiting  # noqa: E402
 from mobidiag.ui.services import Found  # noqa: E402
 from mobidiag.ui.viewmodel import device_view, gb, storage_view  # noqa: E402
 
@@ -295,19 +295,15 @@ def test_log_is_filtered_and_saved(backend, tmp_path):
     assert len((tmp_path / "log.txt").read_text(encoding="utf-8").splitlines()) == page.count
 
 
-def test_live_battery_and_touch_test(backend, services):
-    services.collect = lambda: Found([xiaomi()])
+def test_touch_test(backend, services):
+    services.collect = lambda: Found([pixel()])
     backend.refresh()
     until(lambda: not backend.loading)
     page = backend.live
-    page.startBattery()
-    until(lambda: len(page.samples) > 3)
-    assert page.samples[-1]["watts"] < 0
     page.startTest()
     until(lambda: page.coverage > 0.1 and any(b["pressed"] for b in page.buttons))
     page.stopTest()
-    page.stopBattery()
-    until(lambda: not page.testing and not page.watching)
+    until(lambda: not page.testing)
 
 
 def test_export_leaves_out_private_identifiers(backend, tmp_path):
@@ -343,7 +339,7 @@ def shown_text(window):
     return [text for text in texts if isinstance(text, str) and text]
 
 
-@pytest.mark.parametrize("reports", [[iphone], [xiaomi], [waiting], []], ids=["iphone", "android", "waiting", "none"])
+@pytest.mark.parametrize("reports", [[iphone], [pixel], [waiting], []], ids=["iphone", "android", "waiting", "none"])
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_every_page_loads_without_warnings(window, backend, services, capfd, reports, theme):
     services.collect = lambda: Found([make() for make in reports])
@@ -458,13 +454,13 @@ def test_the_open_page_follows_the_selected_device(window, backend, services, ta
 
 def test_the_colour_is_chosen_in_the_settings(backend):
     prefs = backend.prefs
-    assert (prefs.accent, prefs.accentColor) == ("phone", "")
+    assert (prefs.accent, prefs.accentColor) == ("mono", "#ffffff" if prefs.dark else "#000000")
     prefs.theme, prefs.accent = "dark", "red"
     assert (prefs.accent, prefs.accentColor) == ("red", "#ff5252")
     prefs.theme = "light"
     assert prefs.accentColor == "#c62828"
     backend.settings.setValue("accent", "from another version")
-    assert prefs.accent == "phone"
+    assert prefs.accent == "mono"
 
 
 def _contrast(one, other) -> float:
@@ -495,7 +491,7 @@ def test_text_stays_readable_whatever_the_colour(window, backend, theme):
     for name in ACCENTS:
         backend.prefs.accent = name
         check(name)
-    backend.prefs.accent = "phone"
+    backend.prefs.accent = "mono"
     for value in ("#f5d64a", "#e3cba0", "#4c6a55", "#3b6ea8", "#b3122a", "#5b5f66"):
         backend.pickColor(value)
         check(value)
@@ -571,3 +567,26 @@ def test_the_firmware_page_shows_the_picture_of_each_version(backend, services, 
     until(lambda: backend.firmware.pictures and len(asked) == 2)
     assert backend.firmware.pictures["27"] == QUrl.fromLocalFile(str(photo.path))
     assert asked[0] == ["iOS 27.2.1"]
+
+
+def test_check_for_updates(backend, services):
+    from mobidiag.updates import Update
+
+    updates = backend.updates
+    assert updates.text == "Check for updates" and not updates.url
+    services.find_update = lambda: None
+    updates.check()
+    until(lambda: updates.current)
+    assert updates.text == "Up to date"
+    services.find_update = lambda: Update("9.0.0", "https://example.org/9")
+    updates.check()
+    until(lambda: updates.url)
+    assert updates.text == "Get 9.0.0" and not updates.current
+
+
+def test_the_easter_egg_of_the_phone(backend, services):
+    assert backend.firmware.androidLogo.isEmpty(), "this is an iPhone"
+    services.collect = lambda: Found([pixel()])
+    backend.refresh()
+    until(lambda: not backend.loading)
+    assert backend.firmware.androidLogo.toLocalFile().endswith("android/17.webp")

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import datetime
-import math
 import random
 import threading
 import time
@@ -41,7 +40,7 @@ def iphone() -> DeviceReport:
         "UniqueChipID": 0x1A2B3C4D5E6F,
         "InternationalMobileEquipmentIdentity": "350000000000006",
         "WiFiAddress": "02:00:00:00:00:01",
-        "SerialNumber": "DEMO12PRO001",
+        "SerialNumber": "EXAMPLE0001",
     }
     domains = {
         "itunes": {"ScreenWidth": 1170, "ScreenHeight": 2532, "ScreenScaleFactor": 3.0},
@@ -50,15 +49,15 @@ def iphone() -> DeviceReport:
         "backup": {"WillEncrypt": True},
         "international": {"Language": "it", "Locale": "it_IT"},
     }
-    raw = {"Serial": "F8YDEMO0001", "DesignCapacity": 2815, "NominalChargeCapacity": 2562, "AppleRawMaxCapacity": 2646}
+    raw = {"Serial": "EXAMPLE0002", "DesignCapacity": 2815, "NominalChargeCapacity": 2562, "AppleRawMaxCapacity": 2646}
     report = DeviceReport(
         "ios",
-        "DEMO12PRO001",
+        "EXAMPLE0001",
         manufacturer="Apple",
         model="iPhone 12 Pro",
         product_type="iPhone13,3",
         udid="demo-iphone",
-        name="Demo iPhone",
+        name="iPhone",
         os_version="iOS 27.2.1",
         build="24B156",
         screen_px=(1170, 2532),
@@ -89,20 +88,19 @@ def iphone() -> DeviceReport:
     return report
 
 
-def xiaomi() -> DeviceReport:
+def pixel() -> DeviceReport:
     # Two months old whatever the date, so that the pictures do not age.
     patch = (datetime.date.today().replace(day=1) - datetime.timedelta(days=40)).replace(day=1)
     report = DeviceReport(
         "android",
         "demo-android",
-        manufacturer="Xiaomi",
-        model="Xiaomi demo phone",
-        model_number="2510EPC8BG",
-        codename="flourite",
-        os_version="Android 16 (SDK 36)",
-        build="OS3.0.4.0",
-        screen_px=(1220, 2712),
-        screen=ScreenGeometry(1220, 2712, 446.4, 446.9, 140, [(572, 40, 648, 110)]),
+        manufacturer="Google",
+        model="Pixel 9 Pro",
+        codename="caiman",
+        os_version="Android 17 (SDK 37)",
+        build="CP1A.260605.012",
+        screen_px=(1280, 2856),
+        screen=ScreenGeometry(1280, 2856, 495.0, 495.0, 170, [(585, 40, 695, 150)]),
         battery=Battery(
             46,
             False,
@@ -110,8 +108,8 @@ def xiaomi() -> DeviceReport:
             29.8,
             3870,
             "good",
-            design_capacity_mah=6500,
-            full_charge_capacity_mah=6370,
+            design_capacity_mah=4700,
+            full_charge_capacity_mah=4512,
             current_ma=-412,
             capacity_estimated=True,
         ),
@@ -129,18 +127,18 @@ def xiaomi() -> DeviceReport:
                 "Other": 9 * GB,
             },
         ),
-        memory=Memory(12 * GB, int(5.2 * GB)),
+        memory=Memory(16 * GB, int(6.9 * GB)),
         components=[
             Component(
                 "Display",
-                {"Resolution": "1220x2712 px", "Refresh rate": "60 / 120 Hz", "HDR": "HDR10, HLG", "Diagonal": "6.66″"},
+                {"Resolution": "1280x2856 px", "Refresh rate": "60 / 120 Hz", "HDR": "HDR10, HLG", "Diagonal": "6.3″"},
             ),
-            Component("Touchscreen", {"Controller": "goodix_ts"}),
-            Component("Cameras", {"Count": "3", "Back": "50.3 MP, 8.0 MP", "Front": "20.2 MP"}),
+            Component("Touchscreen", {"Controller": "synaptics_tcm"}),
+            Component("Cameras", {"Count": "4", "Back": "50.0 MP, 48.0 MP, 48.0 MP", "Front": "42.0 MP"}),
             Component("Fingerprint", {"Present": "yes"}),
             Component("NFC", {"Present": "yes"}),
             Component("Infrared", {"Present": "no"}),
-            Component("Processor", {"Cores": "8", "Clusters": "1 × 3.20 GHz + 3 × 3.00 GHz + 4 × 1.80 GHz"}),
+            Component("Processor", {"Cores": "8", "Clusters": "1 × 3.10 GHz + 3 × 2.60 GHz + 4 × 1.92 GHz"}),
             Component(
                 "Security",
                 {
@@ -151,7 +149,7 @@ def xiaomi() -> DeviceReport:
                 },
             ),
             Component("Temperatures", {"CPU": "38.2 °C", "Battery": "29.8 °C", "Surface": "31.0 °C"}),
-            Component("Sensors", {"Accelerometer": "lsm6dsv (STMicro)", "Gyroscope": "lsm6dsv (STMicro)"}),
+            Component("Sensors", {"Accelerometer": "ICM45631 (TDK)", "Gyroscope": "ICM45631 (TDK)"}),
         ],
     )
     report.checks = evaluate(report)
@@ -185,7 +183,7 @@ class DemoServices(DemoGaming, Services):
 
     def collect(self) -> Found:
         time.sleep(0.4 * self.pace)
-        return Found([iphone(), xiaomi(), waiting()])
+        return Found([iphone(), pixel(), waiting()])
 
     def power(self, report, action) -> None:
         time.sleep(1.2 * self.pace)
@@ -255,24 +253,6 @@ class DemoServices(DemoGaming, Services):
     def save_crash_reports(self, report, folder) -> int:
         time.sleep(0.8 * self.pace)
         return 23
-
-    def watch_battery(self, report, emit, stop) -> None:
-        step = 0
-        sign = 1 if report.battery.power is PowerState.CHARGING else -1
-        while True:
-            wave = math.sin(step / 6) * 260 + math.sin(step / 2.3) * 90
-            emit(
-                Battery(
-                    report.battery.level_percent + sign * step // 90,
-                    power=report.battery.power,
-                    temperature_c=round(report.battery.temperature_c + math.sin(step / 20), 1),
-                    voltage_mv=report.battery.voltage_mv + int(wave / 40),
-                    current_ma=int(report.battery.current_ma + wave * (1 if sign > 0 else 0.5)),
-                )
-            )
-            step += 1
-            if stop.wait(0.35 * self.pace + 0.001):
-                return
 
     def watch_input(self, report, ready, emit, stop) -> None:
         ready(True, ["Volume up", "Volume down", "Power"])

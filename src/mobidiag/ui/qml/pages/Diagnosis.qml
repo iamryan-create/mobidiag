@@ -6,8 +6,7 @@ Item {
     property bool active: false
     readonly property var device: app.device
     readonly property var live: app.live
-    readonly property var reading: live.samples.length ? live.samples[live.samples.length - 1] : null
-    onActiveChanged: if (!active) { live.stopBattery(); live.stopTest() }
+    onActiveChanged: if (!active) live.stopTest()
 
     // The longer sections go to the shorter column.
     readonly property var columns: {
@@ -47,48 +46,6 @@ Item {
 
         Pane {
             width: parent.width
-            visible: !!root.device.battery
-            title: "Battery, live"
-            icon: "activity"
-            corner: Button {
-                text: root.live.watching ? "Stop" : "Start"
-                icon: root.live.watching ? "square" : "play"
-                onClicked: root.live.watching ? root.live.stopBattery() : root.live.startBattery()
-            }
-            Label {
-                width: parent.width
-                wrapMode: Text.Wrap
-                color: Theme.ink2
-                visible: !root.live.samples.length || root.live.batteryError
-                text: root.live.batteryError || (root.live.watching ? "Waiting for the first reading…"
-                    : "Watch the power that goes into or out of the battery. It tells a weak cable or charger from a good one: try another and compare.")
-            }
-            Row {
-                visible: root.reading !== null
-                spacing: 34
-                component Reading: Column {
-                    property string value: ""
-                    property string text: ""
-                    visible: value
-                    Label { text: parent.value; font.pixelSize: 20; font.weight: Font.Medium }
-                    Label { text: parent.text; color: Theme.ink3; font.pixelSize: Theme.tiny }
-                }
-                Reading { value: root.reading && root.reading.watts !== null ? root.reading.watts.toFixed(2) + " W" : ""; text: root.reading && root.reading.watts < 0 ? "Leaving the battery" : "Into the battery" }
-                Reading { value: root.reading && root.reading.voltage ? root.reading.voltage.toFixed(2) + " V" : ""; text: "Voltage" }
-                Reading { value: root.reading && root.reading.current !== null ? root.reading.current + " mA" : ""; text: "Current" }
-                Reading { value: root.reading && root.reading.temperature !== null ? root.reading.temperature.toFixed(1) + " °C" : ""; text: "Temperature" }
-                Reading { value: root.reading && root.reading.level !== null ? root.reading.level + "%" : ""; text: "Level" }
-            }
-            LineChart {
-                width: parent.width
-                height: 190
-                visible: root.live.samples.length > 1
-                samples: root.live.samples
-            }
-        }
-
-        Pane {
-            width: parent.width
             visible: root.device.can !== undefined && root.device.can.touchTest
             title: "Touchscreen and buttons"
             icon: "pointer"
@@ -101,7 +58,7 @@ Item {
                 id: test
                 width: parent.width
                 spacing: 26
-                readonly property bool begun: root.live.testing || root.live.cells.length > 0
+                readonly property bool begun: root.live.testing || root.live.coverage > 0
                 Rectangle {
                     id: pad
                     visible: test.begun && root.live.hasTouch
@@ -115,14 +72,25 @@ Item {
                         anchors.margins: 6
                         columns: root.live.columns
                         rows: root.live.rows
+                        Connections {
+                            target: root.live
+                            function onCellTouched(index) { parts.itemAt(index).hit = true }
+                            function onTestChanged() {
+                                if (root.live.cells.length) return
+                                finger.moved = false
+                                for (let i = 0; i < parts.count; i++) parts.itemAt(i).hit = false
+                            }
+                        }
                         Repeater {
+                            id: parts
                             model: root.live.columns * root.live.rows
                             Item {
                                 id: cell
                                 required property int index
                                 width: cells.width / root.live.columns
                                 height: cells.height / root.live.rows
-                                readonly property bool hit: root.live.cells.indexOf(index) >= 0
+                                property bool hit: false
+                                Component.onCompleted: hit = root.live.cells.indexOf(index) >= 0
                                 Rectangle {
                                     anchors { fill: parent; margins: 1 }
                                     radius: 3

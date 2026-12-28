@@ -7,10 +7,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import appledb, core, firmware, pictures, ringtones
+from .. import __version__, appledb, core, firmware, pictures, ringtones, updates
 from ..gaming import cards, controllers, deck, network, sdl, switch
 from ..gaming.models import Console
-from ..models import Battery, DeviceReport
+from ..models import DeviceReport
 from ..system import WINDOWS
 from ..tools import apps, backup, live, logs, media, power
 
@@ -30,6 +30,9 @@ class Services:
     def collect(self) -> Found:
         reports, problems = core.collect()
         return Found(reports, problems, firmware.recovery_devices())
+
+    def find_update(self) -> updates.Update | None:
+        return updates.find_update(__version__)
 
     # --- tools ---
 
@@ -75,9 +78,6 @@ class Services:
 
     def save_crash_reports(self, report: DeviceReport, folder: Path) -> int:
         return logs.save_crash_reports(report.platform, report.address, folder)
-
-    def watch_battery(self, report: DeviceReport, emit: Callable[[Battery], None], stop: threading.Event) -> None:
-        live.watch_battery(report.platform, report.address, emit, stop)
 
     def watch_input(
         self,

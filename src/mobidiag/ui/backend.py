@@ -18,6 +18,7 @@ from ..ringtones import clean_title
 from ..shapes import colors_for, shape_for
 from ..system import usb_mark
 from ..tools import power
+from ..updates import Update
 from .figure import NEUTRAL
 from .jobs import Activity, Jobs
 from .pages.apps import AppsPage
@@ -40,8 +41,9 @@ _POWER_TITLES = {
 
 
 #: The colours of the interface: name, shade on black and shade on white. Both can be read there.
-#: "phone" follows the selected phone and has none of its own.
+#: "mono" is white on black and black on white, "phone" follows the selected phone and has none of its own.
 ACCENTS = {
+    "mono": ("Black and white", "#ffffff", "#000000"),
     "phone": ("Phone", "", ""),
     "teal": ("Teal", "#4fd8cf", "#0f766e"),
     "red": ("Red", "#ff5252", "#c62828"),
@@ -51,7 +53,6 @@ ACCENTS = {
     "blue": ("Blue", "#5aa9ff", "#1d5fd1"),
     "purple": ("Purple", "#b388ff", "#6d3fd1"),
     "pink": ("Pink", "#ff6fb5", "#b8256e"),
-    "grey": ("Grey", "#e6e6e6", "#3a3a3a"),
 }
 
 
@@ -86,8 +87,8 @@ class Preferences(QObject):
         return theme == "dark"
 
     def _get_accent(self) -> str:
-        value = str(self._settings.value("accent", "phone"))
-        return value if value in ACCENTS else "phone"
+        value = str(self._settings.value("accent", "mono"))
+        return value if value in ACCENTS else "mono"
 
     def _set_accent(self, value: str) -> None:
         self._settings.setValue("accent", value)
@@ -124,6 +125,46 @@ class Preferences(QObject):
     )
 
 
+class Updates(QObject):
+    """Whether there is a newer version. Nothing is asked until the user does."""
+
+    changed = Signal()
+
+    def __init__(self, backend: Backend) -> None:
+        super().__init__(backend)
+        self._backend = backend
+        self._checking, self._current, self._url = False, False, ""
+        self._text = "Check for updates"
+
+    def _set(self, text: str, checking: bool = False, current: bool = False, url: str = "") -> None:
+        self._text, self._checking, self._current, self._url = text, checking, current, url
+        self.changed.emit()
+
+    @Slot()
+    def check(self) -> None:
+        if self._checking:
+            return
+        self._set("Checking…", checking=True)
+
+        def done(update: Update | None) -> None:
+            if update is None:
+                self._set("Up to date", current=True)
+            else:
+                self._set(f"Get {update.name}", url=update.url)
+
+        def failed(text: str) -> None:
+            self._set("Check for updates")
+            self._backend.notice.emit("warning", text)
+
+        self._backend.jobs.start(lambda job: self._backend.services.find_update(), done, failed)
+
+    text = Property(str, lambda self: self._text, notify=changed)
+    checking = Property(bool, lambda self: self._checking, notify=changed)
+    current = Property(bool, lambda self: self._current, notify=changed)
+    #: The page of the new version, once there is one.
+    url = Property(str, lambda self: self._url, notify=changed)
+
+
 class Backend(QObject):
     devicesChanged = Signal()
     loadingChanged = Signal()
@@ -138,6 +179,7 @@ class Backend(QObject):
         self.jobs = Jobs(self)
         self.activity_ = Activity(self.jobs, self.notice.emit, self)
         self._preferences = Preferences(self.settings, self)
+        self._updates = Updates(self)
         self._found = Found()
         self._views: list[dict] = []
         self._selected = ""
@@ -433,6 +475,7 @@ class Backend(QObject):
         self._pages["ringtones"].stop()
         return self.jobs.stop_all()
 
+    updates = Property(QObject, lambda self: self._updates, constant=True)
     version = Property(str, lambda self: __version__, constant=True)
     repositoryUrl = Property(str, lambda self: REPOSITORY_URL, constant=True)
     author = Property(str, lambda self: AUTHOR, constant=True)

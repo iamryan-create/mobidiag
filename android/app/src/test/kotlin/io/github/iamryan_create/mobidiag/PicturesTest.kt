@@ -60,7 +60,7 @@ class PicturesTest {
     @get:Rule val compose = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
-    private fun show(name: String, dark: Boolean = true, tab: Tab = Tab.Phone, topic: Topic? = null, test: io.github.iamryan_create.mobidiag.Test? = null, phone: Phone = SamplePhone, crash: String? = null, accent: Accent = Accent.Teal, look: Boolean = false) {
+    private fun show(name: String, dark: Boolean = true, tab: Tab = Tab.Phone, topic: Topic? = null, test: io.github.iamryan_create.mobidiag.Test? = null, phone: Phone = SamplePhone, crash: String? = null, accent: Accent = Accent.Mono, look: Boolean = false) {
         compose.setContent { AppTheme(if (dark) Ground.Black else Ground.White, accent) { App(phone, Results(context), Taste(context), crash, tab, topic, test, look) } }
         settle()
         shoot(name)
