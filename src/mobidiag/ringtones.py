@@ -12,6 +12,7 @@ import shlex
 import string
 import threading
 import time
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.resources import files
@@ -32,8 +33,13 @@ _ANDROID = {
 }
 #: Where every Android version since 4.4 keeps the owner's shared files.
 _SHARED = "/storage/emulated/0"
-#: Containers every Android version plays; anything else is converted.
-_ANDROID_READS = {".ogg", ".oga", ".mp3", ".m4a", ".flac", ".wav"}
+#: What every Android version plays; anything else is converted, WAV because it can hold 24 bits.
+_ANDROID_READS = {".ogg", ".oga", ".mp3", ".m4a", ".flac"}
+
+#: The style of the sounds that phone systems bring along.
+CLASSIC = "Classic"
+#: How much of a long track is chosen at first, in seconds.
+CLIP = 30.0
 
 _IOS_FOLDER = "/iTunes_Control/Ringtones"
 _IOS_LIST = "/iTunes_Control/iTunes/Ringtones.plist"
@@ -64,6 +70,8 @@ class Sound:
     sha256: str
     url: str
     peaks: str
+    style: str = ""  # of music only
+    start: float = 0.0  # where the best part of a long track begins
 
     @property
     def levels(self) -> list[float]:
@@ -82,8 +90,21 @@ class PhoneTone:
 
 @lru_cache(maxsize=1)
 def catalog() -> list[Sound]:
-    text = (files(__package__) / "data" / "ringtones.json").read_text(encoding="utf-8")
-    return [Sound(**entry) for entry in json.loads(text)]
+    """Music and message sounds from free libraries, then the sounds of open source phone systems."""
+    data = files(__package__) / "data"
+    music = [Sound(**entry) for entry in json.loads((data / "music.json").read_text(encoding="utf-8"))]
+    phones = [
+        Sound(**entry, style="" if entry["kind"] == NOTIFICATION else CLASSIC)
+        for entry in json.loads((data / "ringtones.json").read_text(encoding="utf-8"))
+    ]
+    return music + phones
+
+
+@lru_cache(maxsize=1)
+def styles() -> list[str]:
+    """The styles of the music, the most common first and the sounds of phones last."""
+    count = Counter(sound.style for sound in catalog() if sound.style not in ("", CLASSIC))
+    return [style for style, _ in count.most_common()] + [CLASSIC]
 
 
 def fetch(sound: Sound, progress: Progress | None = None, stop: threading.Event | None = None) -> Path:

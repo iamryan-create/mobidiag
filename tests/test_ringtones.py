@@ -19,9 +19,14 @@ def tone(length: float) -> array.array:
 
 def test_catalog_is_complete_and_pinned():
     sounds = ringtones.catalog()
-    assert len(sounds) > 250
+    assert len(sounds) > 580
+    assert {"FreePD", "OpenGameArt", "SFX Kit"} < {sound.source for sound in sounds}
+    assert sounds[0].style != ringtones.CLASSIC  # the list does not open with the tones of phones
     for sound in sounds:
         assert sound.kind in ringtones._ANDROID
+        assert sound.author
+        assert 0 <= sound.start < sound.seconds
+        assert (sound.kind == ringtones.RINGTONE) <= (sound.style in ringtones.styles())
         assert sound.licence in ringtones.LICENCE_LINKS
         # A commit in the address: the file behind it can never change.
         assert re.match(r"https://raw\.githubusercontent\.com/[^/]+/[^/]+/[0-9a-f]{40}/", sound.url)
@@ -42,6 +47,12 @@ def test_prepare_for_android_sends_the_original(tmp_path):
     source = tmp_path / "a.ogg"
     source.write_bytes(b"x")
     assert ringtones.prepare(source, "android", "A")[0] == source
+
+
+def test_prepare_for_android_converts_wav(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    source = audio.save(tone(1), tmp_path / "a.wav")
+    assert ringtones.prepare(source, "android", "A")[0].suffix == ".m4a"
 
 
 def test_not_a_sound(tmp_path):
