@@ -55,6 +55,14 @@ def _get(url: str, **kwargs: Any) -> Any:
     return response
 
 
+def fetch_json(url: str) -> Any:
+    """Fetch JSON as it is now."""
+    try:
+        return _get(url).json()
+    except ValueError as exc:
+        raise NetworkError(f"{url.split('/')[2]} sent something unexpected.") from exc
+
+
 def get_json(urls: str | list[str], max_age: float = 3600) -> Any:
     """Fetch JSON from the first address that answers, keeping it on disk for ``max_age`` seconds.
 
@@ -73,12 +81,9 @@ def get_json(urls: str | list[str], max_age: float = 3600) -> Any:
     problem: NetworkError | None = None
     for url in urls:
         try:
-            data = _get(url).json()
+            data = fetch_json(url)
         except NetworkError as exc:
             problem = problem or exc
-            continue
-        except ValueError:
-            problem = problem or NetworkError(f"{url.split('/')[2]} sent something unexpected.")
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")

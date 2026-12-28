@@ -4,7 +4,6 @@ import threading
 
 import pytest
 
-from mobidiag.models import PowerState
 from mobidiag.net import Cancelled
 from mobidiag.tools import ToolError, apps, backup, live, logs, media
 
@@ -134,16 +133,6 @@ def test_dropbox():
     assert logs.parse_dropbox(text).by_name == [("App crash", 2), ("App not responding", 1)]
 
 
-DUMP = "Current Battery Service state:\n  USB powered: {}\n  status: {}\n  level: 80\n  scale: 100\n  voltage: 4200\n  temperature: 301\n"
-
-
-def test_live_current_takes_its_sign_from_the_state():
-    charging = live.android_battery(DUMP.format("true", 2), "current_now=-1500000\n")
-    assert (charging.power, charging.current_ma) == (PowerState.CHARGING, 1500)
-    used = live.android_battery(DUMP.format("false", 3), "current_now=450\n")
-    assert (used.power, used.current_ma) == (PowerState.ON_BATTERY, -450)
-
-
 GETEVENT = """add device 1: /dev/input/event3
   name:     "touch"
   events:
@@ -153,7 +142,7 @@ GETEVENT = """add device 1: /dev/input/event3
 add device 2: /dev/input/event0
   name:     "gpio-keys"
   events:
-    KEY (0001): KEY_VOLUMEUP          KEY_POWER
+    KEY (0001): KEY_VOLUMEUP          KEY_POWER             KEY_BACK
 """
 
 

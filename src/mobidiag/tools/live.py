@@ -1,78 +1,14 @@
-"""Readings that change while you watch: battery, touches, buttons."""
+"""What happens on the screen and the buttons of a phone while you watch."""
 
 from __future__ import annotations
 
 import re
 import threading
-import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from ..android import parse_dumpsys_battery
-from ..android_details import parse_battery_sys
-from ..ios import power_state
-from ..models import Battery, PowerState
-from . import ToolError, android_device, run_ios
+from . import ToolError, android_device
 from .logs import stream_android_lines
-
-INTERVAL = 2.0
-
-
-def android_battery(dump: str, sysfs: str) -> Battery:
-    battery = parse_dumpsys_battery(dump)
-    current = parse_battery_sys(sysfs).get("current_now")
-    if current is not None:
-        # Drivers disagree on the unit (µA or mA) and on the sign, so the sign comes from the state.
-        milliamps = abs(current) // 1000 if abs(current) > 20_000 else abs(current)
-        battery.current_ma = -milliamps if battery.power is PowerState.ON_BATTERY else milliamps
-    return battery
-
-
-def watch_battery(platform: str, address: str, emit: Callable[[Battery], None], stop: threading.Event) -> None:
-    """Read the battery every INTERVAL seconds until ``stop`` is set."""
-    if platform == "android":
-        from adbutils.errors import AdbError
-
-        device = android_device(address)
-        while not stop.is_set():
-            try:
-                dump = device.shell("dumpsys battery", timeout=10)
-                sysfs = device.shell(
-                    "printf current_now=; cat /sys/class/power_supply/battery/current_now 2>/dev/null; echo",
-                    timeout=10,
-                )
-            except AdbError as exc:
-                raise ToolError(f"The phone stopped answering: {exc}") from exc
-            emit(android_battery(dump, sysfs))
-            stop.wait(INTERVAL)
-        return
-
-    import asyncio
-
-    from pymobiledevice3.services.diagnostics import BatteryInfo, DiagnosticsService
-
-    async def act(lockdown) -> None:
-        async with DiagnosticsService(lockdown) as diagnostics:
-            while not stop.is_set():
-                raw = await diagnostics.get_battery()
-                if raw is None:
-                    raise ToolError("This iOS version does not report live battery data.")
-                info = BatteryInfo.from_ioregistry(raw)
-                emit(
-                    Battery(
-                        level_percent=info.level,
-                        charging=info.is_charging,
-                        power=power_state(info),
-                        temperature_c=info.temperature,
-                        voltage_mv=info.voltage,
-                        current_ma=info.instant_amperage,
-                    )
-                )
-                until = time.monotonic() + INTERVAL
-                while not stop.is_set() and time.monotonic() < until:
-                    await asyncio.sleep(0.1)
-
-    run_ios(address, act)
 
 
 @dataclass
@@ -105,10 +41,15 @@ BUTTONS = {
     "KEY_BACK": "Back",
     "KEY_APPSELECT": "Recents",
 }
+#: Phones name these even when they have no such button: they are shown once somebody presses one.
+_DOUBTFUL = ("KEY_CAMERA", "KEY_HOMEPAGE", "KEY_BACK", "KEY_APPSELECT")
 
 
 def find_buttons(getevent: str) -> list[str]:
-    return [name for key, name in BUTTONS.items() if re.search(rf"\b{key}\b", getevent)]
+    """The buttons that the phone surely has."""
+    return [
+        name for key, name in BUTTONS.items() if key not in _DOUBTFUL and re.search(rf"\b{key}\b", getevent)
+    ]
 
 
 @dataclass
