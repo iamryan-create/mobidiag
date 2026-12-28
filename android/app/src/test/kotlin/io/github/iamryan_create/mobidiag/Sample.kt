@@ -70,7 +70,7 @@ object SamplePhone : Phone {
     }
 
     override fun devices() = listOf(
-        Device("DualSense Wireless Controller", "Controller", R.drawable.ic_gamepad_2, facts { add("Kind", "Controller"); add("Maker and product", "054c:0ce6"); add("Sticks and triggers", "X, Y, Z, RZ, BRAKE, GAS, HAT_X, HAT_Y"); add("Battery", "80%") }, input = 1),
+        Device("DualSense Wireless Controller", "Controller", R.drawable.ic_gamepad_2, facts { add("Kind", "Controller"); add("Maker and product", "054c:0ce6"); add("Sticks and triggers", "X, Y, Z, RZ, BRAKE, GAS, HAT_X, HAT_Y"); add("Battery", "80%") }, controller = true),
         Device("USB-C headphones", "USB audio", R.drawable.ic_headphones, facts { add("Kind", "USB audio"); add("Used for", "Listening and talking") }),
     )
 

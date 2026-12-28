@@ -11,7 +11,6 @@ enum class Test(val title: String, val hint: String, val icon: Int, val whole: B
     Vibration("Vibration", "Three pulses, from soft to strong", R.drawable.ic_vibrate),
     Buttons("Buttons", "Volume up and volume down", R.drawable.ic_toggle_left),
     Sensors("Sensors", "Tilt and turn the phone, and light it", R.drawable.ic_radar),
-    Proximity("Proximity", "Cover the top edge, as in a call", R.drawable.ic_hand),
     Torch("Flash", "Turn the light on and off", R.drawable.ic_flashlight),
     Controller("Controller", "Sticks, triggers, buttons and drift", R.drawable.ic_gamepad_2),
 }

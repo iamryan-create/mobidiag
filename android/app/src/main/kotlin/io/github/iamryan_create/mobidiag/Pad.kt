@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.iamryan_create.mobidiag.steam.SteamLink
 import kotlin.math.hypot
 
 /** What the hardware buttons and controllers do while a test is open. The activity hands the events over. */
@@ -20,6 +21,7 @@ object Pad {
     val seen = mutableStateListOf<Int>()
     val axes = mutableStateMapOf<Int, Float>()
     var device by mutableStateOf<Int?>(null)
+    var battery by mutableStateOf<Pair<Int, Boolean>?>(null)
 
     fun start(volume: Boolean = false, controller: Boolean = false) {
         this.volume = volume
@@ -28,6 +30,7 @@ object Pad {
         seen.clear()
         axes.clear()
         device = null
+        battery = null
     }
 
     fun stop() = start()
@@ -51,6 +54,15 @@ object Pad {
         device = event.deviceId
         event.device?.motionRanges?.forEach { axes[it.axis] = event.getAxisValue(it.axis) }
         return true
+    }
+
+    /** The same for a controller that the app reads by itself. */
+    fun steam(news: SteamLink.News) {
+        pressed.clear()
+        pressed += news.pressed
+        news.seen.forEach { if (it !in seen) seen += it }
+        axes += news.axes
+        if (news.battery != battery) battery = news.battery
     }
 
     private fun fromController(device: InputDevice?, source: Int) =
@@ -91,7 +103,39 @@ object Pad {
         KeyEvent.KEYCODE_BUTTON_SELECT to "Select",
         KeyEvent.KEYCODE_BUTTON_MODE to "Home",
         KeyEvent.KEYCODE_BACK to "Back",
+        Keys.STEAM to "Steam",
+        Keys.ARROW_LEFT to "Left arrow",
+        Keys.ARROW_RIGHT to "Right arrow",
+        Keys.VIEW to "View",
+        Keys.MENU to "Menu",
+        Keys.QUICK to "Quick access",
+        Keys.GRIP_LEFT to "Left grip",
+        Keys.GRIP_RIGHT to "Right grip",
+        Keys.L4 to "L4",
+        Keys.L5 to "L5",
+        Keys.R4 to "R4",
+        Keys.R5 to "R5",
+        Keys.PAD_LEFT to "Left touchpad",
+        Keys.PAD_RIGHT to "Right touchpad",
     )
+}
+
+/** Buttons that Android has no name for. */
+object Keys {
+    const val STEAM = 10_001
+    const val ARROW_LEFT = 10_002
+    const val ARROW_RIGHT = 10_003
+    const val VIEW = 10_004
+    const val MENU = 10_005
+    const val QUICK = 10_006
+    const val GRIP_LEFT = 10_007
+    const val GRIP_RIGHT = 10_008
+    const val L4 = 10_009
+    const val L5 = 10_010
+    const val R4 = 10_011
+    const val R5 = 10_012
+    const val PAD_LEFT = 10_013
+    const val PAD_RIGHT = 10_014
 }
 
 /** How far from its centre a stick stays by itself, in percent, and what that means. */

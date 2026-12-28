@@ -15,24 +15,37 @@ import io.github.iamryan_create.mobidiag.Group
 import io.github.iamryan_create.mobidiag.R
 import io.github.iamryan_create.mobidiag.attempt
 import io.github.iamryan_create.mobidiag.facts
+import io.github.iamryan_create.mobidiag.steam.SteamModel
 import kotlin.math.roundToInt
 
-/** Something separate that is connected to the phone now. [input] is set for what can be tested as a controller. */
-data class Device(val name: String, val kind: String, val icon: Int, val group: Group, val input: Int? = null)
+/** Something separate that is connected to the phone now. */
+data class Device(val name: String, val kind: String, val icon: Int, val group: Group, val controller: Boolean = false)
 
 object Attached {
-    fun read(context: Context): List<Device> = inputs(context) + sounds(context) + displays(context) + usb(context)
+    fun read(context: Context): List<Device> {
+        val usb = usb(context)
+        val inputs = inputs(context)
+        // Without Steam a Steam Controller is a mouse and a keyboard at once: it is shown once, by its own name.
+        val steam = if (usb.any { it.controller }) emptyList() else inputs.filter { it.name in steamNames }.distinctBy { it.name }
+        return steam + inputs.filter { it.name !in steamNames } + sounds(context) + displays(context) + usb
+    }
+
+    private val steamNames = SteamModel.entries.map { it.title }
 
     fun controllers(): List<InputDevice> = InputDevice.getDeviceIds().toList().mapNotNull(InputDevice::getDevice).filter(::isController)
 
     fun isController(device: InputDevice): Boolean =
-        !device.isVirtual && (device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK))
+        !device.isVirtual && !isOfTheSystem(device.name) && (device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK))
+
+    /** Phones make such devices for themselves, for example "uinput-xiaomi", and say that they are gamepads. */
+    fun isOfTheSystem(name: String): Boolean = name.startsWith("uinput", ignoreCase = true)
 
     private fun inputs(context: Context): List<Device> =
         context.getSystemService(InputManager::class.java).inputDeviceIds.toList().mapNotNull(InputDevice::getDevice).filter {
-            !it.isVirtual && (if (Build.VERSION.SDK_INT >= 29) it.isExternal else isController(it))
+            !it.isVirtual && !isOfTheSystem(it.name) && (if (Build.VERSION.SDK_INT >= 29) it.isExternal else isController(it))
         }.map { device ->
-            val controller = isController(device)
+            val steam = SteamModel.of(device.vendorId, device.productId)
+            val controller = steam != null || isController(device)
             val kind = when {
                 controller -> "Controller"
                 device.supportsSource(InputDevice.SOURCE_MOUSE) -> "Mouse"
@@ -43,7 +56,7 @@ object Attached {
             val group = facts {
                 add("Kind", kind)
                 add("Maker and product", "%04x:%04x".format(device.vendorId, device.productId).takeIf { device.vendorId != 0 })
-                if (controller) {
+                if (controller && steam == null) {
                     add("Sticks and triggers", device.motionRanges.map { it.axis }.filter { it in axes }.distinct().joinToString { MotionEvent.axisToString(it).removePrefix("AXIS_") })
                     add("Stick rest zone", device.getMotionRange(MotionEvent.AXIS_X)?.flat?.takeIf { it > 0 }?.let { "${(it * 100).roundToInt()}%" }, "How far a stick may rest from its centre and still count as still.")
                 }
@@ -54,7 +67,7 @@ object Attached {
                 }
                 add("Number", device.controllerNumber.takeIf { it > 0 })
             }
-            Device(device.name, kind, if (controller) R.drawable.ic_gamepad_2 else R.drawable.ic_hand, group, device.id.takeIf { controller })
+            Device(steam?.title ?: device.name, kind, if (controller) R.drawable.ic_gamepad_2 else R.drawable.ic_hand, group, controller)
         }
 
     private fun sounds(context: Context): List<Device> =
@@ -87,7 +100,8 @@ object Attached {
     }
 
     private fun usb(context: Context): List<Device> = attempt { context.getSystemService(UsbManager::class.java).deviceList }.orEmpty().values.map { device ->
-        val kind = usbKind(classes(device))
+        val steam = SteamModel.of(device.vendorId, device.productId)
+        val kind = if (steam != null) "Controller" else usbKind(classes(device))
         val group = facts {
             add("Kind", kind)
             add("Maker", device.manufacturerName)
@@ -95,7 +109,7 @@ object Attached {
             add("USB version it follows", device.version)
             add("Interfaces", device.interfaceCount)
         }
-        Device(device.productName ?: "USB device", kind, R.drawable.ic_usb, group)
+        Device(steam?.title ?: device.productName ?: "USB device", kind, if (steam != null) R.drawable.ic_gamepad_2 else R.drawable.ic_usb, group, steam != null)
     }
 
     private fun classes(device: UsbDevice) =
