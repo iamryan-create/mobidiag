@@ -95,6 +95,13 @@ Item {
                     page: root.page
                     width: hero.wide ? Math.min(hero.width * 0.56, 480) : Math.min(hero.width, 440)
                     height: Math.min(width / view.ratio, 330)
+                    Label {
+                        visible: text
+                        anchors { top: parent.bottom; topMargin: 4; horizontalCenter: parent.horizontalCenter }
+                        text: view.credit
+                        color: Theme.ink3
+                        font.pixelSize: Theme.tiny
+                    }
                 }
                 Column {
                     width: hero.wide ? hero.width - view.width - hero.spacing : hero.width

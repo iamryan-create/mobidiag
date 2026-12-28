@@ -1,10 +1,10 @@
-"""Photos of phones and consoles, and the pictures Apple gives to each version of iOS.
+"""Photos of phones, controllers and consoles, and the picture of each version of iOS and Android.
 
 Apple's pictures belong to Apple, so they are not part of this project: they are downloaded from
-AppleDB the first time one is needed and kept in the cache. The Pixel frames come with Android Studio
-under the Apache licence 2.0, and are here in ``art/phones``. The photos of consoles are
-from Wikimedia Commons: some are in ``art/consoles``, the others are downloaded in the same way, and
-``credits.json`` names the author and licence of each.
+AppleDB the first time one is needed and kept in the cache. The Nexus and Pixel frames in ``art/phones``
+come with Android Studio, the easter eggs and the wallpapers in ``art/android`` with Android itself, all
+under the Apache licence 2.0. The other photos are from Wikimedia Commons, and the ``credits.json`` of each
+folder names the author and licence of each. Some photos of consoles are downloaded when they are needed.
 """
 
 from __future__ import annotations
@@ -33,6 +33,27 @@ COMMONS_PAUSE = 1
 WEEK = 7 * 24 * 3600
 ART = files(__package__) / "art/phones"
 CONSOLES = files(__package__) / "art/consoles"
+CONTROLLERS = files(__package__) / "art/controllers"
+ANDROID = files(__package__) / "art/android"
+#: What Samsung and others call their models in place of the name, up to the letters for the country.
+MODEL_CODES = {
+    "SM-S938": "galaxy_s25_ultra",
+    "SM-S937": "galaxy_s25_edge",
+    "SM-S921": "galaxy_s24",
+    "SM-S918": "galaxy_s23_ultra",
+    "SM-S916": "galaxy_s23_plus",
+    "SM-S911": "galaxy_s23",
+    "SM-S901": "galaxy_s22",
+    "SM-G998": "galaxy_s21_ultra",
+    "SM-G988": "galaxy_s20_ultra",
+    "SM-F966": "galaxy_z_fold7",
+    "SM-F766": "galaxy_z_flip7",
+    "SM-F741": "galaxy_z_flip6",
+    "SM-A556": "galaxy_a55_5g",
+    "SM-A536": "galaxy_a53_5g",
+    "VOG-": "p30_pro",
+    "A063": "phone_1",
+}
 
 
 @dataclass(frozen=True)
@@ -43,6 +64,8 @@ class Picture:
     #: Left, top, width and height of the display as parts of the picture, when the picture is a frame
     #: with a hole in its place.
     screen: tuple[float, float, float, float] | None = None
+    #: It shows the back of the phone.
+    back: bool = False
 
 
 def _index(name: str) -> dict[str, list[dict]]:
@@ -73,21 +96,44 @@ def _frames() -> dict[str, list[float]]:
     return json.loads((ART / "frames.json").read_text(encoding="utf-8"))
 
 
-def _pixel(model: str) -> Picture | None:
-    name = re.sub(r"\W+", "_", model.lower()).strip("_")
-    screen = _frames().get(name)
-    if screen is None:
+@lru_cache(maxsize=3)
+def _credits(folder: str) -> dict[str, dict[str, str]]:
+    return json.loads((files(__package__) / "art" / folder / "credits.json").read_text(encoding="utf-8"))
+
+
+def _credit(photo: dict[str, str]) -> str:
+    return "Photo: " + ", ".join(part for part in (photo["author"], photo["licence"]) if part)
+
+
+def _phone_name(report: DeviceReport) -> str:
+    """How the pictures here are named: ``galaxy_s23_plus`` for a Samsung Galaxy S23+, also from SM-S916B."""
+    for code in (report.model, report.model_number):
+        for start, name in MODEL_CODES.items():
+            if code and code.upper().startswith(start):
+                return name
+    model = re.sub(r"^(google|samsung|xiaomi|huawei|nothing)\s+", "", (report.model or "").lower())
+    return re.sub(r"\W+", "_", model.replace("+", " plus")).strip("_")
+
+
+def _android(report: DeviceReport) -> Picture | None:
+    name = _phone_name(report)
+    screen, photo = _frames().get(name), _credits("phones").get(name)
+    if screen is None and photo is None:
         return None
-    return Picture(Path(str(ART / f"{name}.webp")), "Picture: Android Open Source Project", tuple(screen))
+    return Picture(
+        Path(str(ART / f"{name}.webp")),
+        _credit(photo) if photo else "Picture: Android Open Source Project",
+        tuple(screen) if screen else None,
+        back=bool(photo) and photo.get("side") == "back",
+    )
 
 
-@lru_cache(maxsize=1)
 def console_credits() -> dict[str, dict[str, str]]:
     """For each model of console, the name of its photo on Wikimedia Commons, the author and the licence.
 
     ``file`` is the photo in ``art/consoles``, or empty when it is only on Wikimedia Commons.
     """
-    return json.loads((CONSOLES / "credits.json").read_text(encoding="utf-8"))
+    return _credits("consoles")
 
 
 def _console_file(photo: dict[str, str]) -> Path:
@@ -102,6 +148,19 @@ def own_photo(kind: str, name: str) -> Path | None:
     return next((path for path in paths if path.is_file()), None)
 
 
+def controller_photo(figure: str) -> Path | None:
+    """The photo of a controller: the user's own, or the one that comes with mobidiag."""
+    if (own := own_photo("controllers", figure)) is not None and own.with_suffix(".json").is_file():
+        return own
+    figure = {"ds4-slim": "ds4"}.get(figure, figure)
+    return Path(str(CONTROLLERS / f"{figure}.webp")) if figure in _credits("controllers") else None
+
+
+def controller_credit(figure: str) -> str:
+    photo = controller_photo(figure)
+    return _credit(_credits("controllers")[photo.stem]) if photo and photo.parent == Path(str(CONTROLLERS)) else ""
+
+
 def console_picture(model: str) -> Picture | None:
     """The photo of a console from the catalogue, if it is on this computer. The user's own comes first."""
     if (own := own_photo("consoles", model)) is not None:
@@ -109,7 +168,7 @@ def console_picture(model: str) -> Picture | None:
     photo = console_credits().get(model)
     if photo is None or not (path := _console_file(photo)).exists():
         return None
-    return Picture(path, f"Photo: {photo['author']}, {photo['licence']}")
+    return Picture(path, _credit(photo))
 
 
 def fetch_console_pictures(models: list[str], stop: threading.Event, found: Callable[[], None]) -> None:
@@ -137,7 +196,7 @@ def picture_of(report: DeviceReport, color: str = "") -> Picture | None:
     :raises NetworkError: it exists but could not be downloaded.
     """
     if report.platform == "android":
-        return _pixel(report.model or "")
+        return _android(report)
     if report.product_type:
         return _apple(report.product_type, color_name(report, color))
     return None
@@ -157,6 +216,39 @@ def system_key(product_type: str, version: str) -> str:
     # The iPad got pictures of its own with iPadOS 16.
     ipad = product_type.startswith("iPad") and int(major) >= 16
     return f"{'ipados' if ipad else 'ios'}{major}"
+
+
+def _android_art(version: str, names: dict[tuple[int, int], str]) -> Path | None:
+    """The newest of these that is not newer than the version."""
+    match = re.search(r"(\d+)(?:\.(\d+))?", version)
+    if match is None:
+        return None
+    wanted = (int(match[1]), int(match[2] or 0))
+    known = [since for since in names if since <= wanted]
+    return Path(str(ANDROID / f"{names[max(known)]}.webp")) if known else None
+
+
+#: The easter eggs, by the first version that has each.
+EGGS = {(2, 3): "2.3", (3, 0): "3", (4, 0): "4.0", (4, 1): "4.1", (4, 4): "4.4"}
+EGGS |= {(major, 0): str(major) for major in range(5, 18)}
+WALLPAPERS = {
+    (0, 0): "wallpaper-2.3",
+    (4, 0): "wallpaper-4.1",
+    (7, 0): "wallpaper-7",
+    (13, 0): "wallpaper-13",
+    (14, 0): "wallpaper-14",
+}
+
+
+def android_logo(version: str) -> Path | None:
+    """The easter egg of a version of Android. A version newer than all of them has none yet."""
+    major = major_version(version)
+    return _android_art(version, EGGS) if major and int(major) <= max(EGGS)[0] else None
+
+
+def android_wallpaper(version: str) -> Path | None:
+    """What Android itself shows on the home screen before anybody changes it."""
+    return _android_art(version, WALLPAPERS)
 
 
 def system_pictures(product_type: str, versions: list[str]) -> dict[str, Path]:

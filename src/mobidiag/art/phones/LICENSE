@@ -1,4 +1,5 @@
-The pictures in this folder are the Pixel device frames of Android Studio, from
+The pictures in this folder that are named in credits.json are from Wikimedia Commons, under the licences given there.
+The others are the Nexus and Pixel device frames of Android Studio, from
 artwork/resources/device-art-resources in https://github.com/JetBrains/android,
 Copyright The Android Open Source Project. They were cropped, made smaller and converted by
 scripts/build_phone_art.py. They are under the Apache License, Version 2.0, below.

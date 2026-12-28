@@ -11,6 +11,7 @@ Item {
     readonly property var sticks: page ? page.sticks : ({})
     readonly property var fingers: page ? page.trackpads : ({})
     readonly property real ratio: body.ratio
+    readonly property string credit: body.credit
 
     PadFigure {
         anchors.fill: parent
@@ -39,8 +40,9 @@ Item {
                 anchors { fill: parent; margins: -4 }
                 radius: parent.radius + 4
                 color: "transparent"
-                border { width: 2; color: Theme.accent }
-                opacity: 0.5
+                // On a photo the ring must stand out from a controller as dark, or as light, as the accent.
+                border { width: 2; color: body.pictured ? Theme.accentInk : Theme.accent }
+                opacity: body.pictured ? 0.9 : 0.5
             }
         }
     }

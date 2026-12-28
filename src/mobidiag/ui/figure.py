@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from PySide6.QtCore import Property, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtQuick import QQuickPaintedItem
 
-from ..pictures import Picture
+from ..pictures import Picture, android_wallpaper
 from ..shapes import HOME_BUTTON, ISLAND, NOTCH, DeviceShape
 
 #: Room around the body for the buttons, in millimetres.
@@ -59,8 +61,25 @@ def paint_smooth(painter: QPainter, rect: QRectF, image: QImage) -> None:
     painter.drawImage(rect, image)
 
 
-def wallpaper(p: QPainter, screen: QRectF, radius: float, color: QColor) -> None:
-    """Something to show on a screen: soft light in the colours of the device, like the window behind it."""
+@lru_cache(maxsize=2)
+def _android_wallpaper(version: str) -> QImage | None:
+    path = android_wallpaper(version)
+    image = QImage(str(path)) if path else QImage()
+    return None if image.isNull() else image
+
+
+def wallpaper(p: QPainter, screen: QRectF, radius: float, color: QColor, android: str = "") -> None:
+    """What the screen shows: the wallpaper that comes with a version of Android, or soft light in the colours of
+    the device, like the window behind it."""
+    if android and not screen.isEmpty() and (image := _android_wallpaper(android)) is not None:
+        scale = max(screen.width() / image.width(), screen.height() / image.height())
+        whole = QRectF(0, 0, image.width() * scale, image.height() * scale)
+        whole.moveCenter(screen.center())
+        p.save()
+        p.setClipPath(continuous_path(screen, radius))
+        paint_smooth(p, whole, image)
+        p.restore()
+        return
     base = color if color.hslSaturationF() > 0.12 else QColor("#2f6f73")
     hue = base.hslHueF()
     saturation = min(max(base.hslSaturationF(), 0.45), 0.7)
@@ -87,7 +106,7 @@ def wallpaper(p: QPainter, screen: QRectF, radius: float, color: QColor) -> None
 
 
 class Artist:
-    def __init__(self, p: QPainter, shape: DeviceShape, color: QColor, body: QRectF, android: bool) -> None:
+    def __init__(self, p: QPainter, shape: DeviceShape, color: QColor, body: QRectF, android: str) -> None:
         self.p = p
         self.shape = shape
         self.color = color
@@ -199,7 +218,7 @@ class Artist:
         self._reflection(glass)
 
     def _wallpaper(self) -> None:
-        wallpaper(self.p, self.screen, self.shape.screen_radius_mm * self.mm, self.color)
+        wallpaper(self.p, self.screen, self.shape.screen_radius_mm * self.mm, self.color, self.android)
 
     def _home_details(self, white: bool) -> None:
         p, body, screen, mm = self.p, self.body, self.screen, self.mm
@@ -438,14 +457,15 @@ class PhoneFigure(QQuickPaintedItem):
 
     shape = Property("QVariant", _get_shape, _set_shape, notify=changed)
 
-    def _get_android(self) -> bool:
+    def _get_android(self) -> str:
         return self._android
 
-    def _set_android(self, value: bool) -> None:
+    def _set_android(self, value: str) -> None:
         self._android = value
         self._refresh()
 
-    android = Property(bool, _get_android, _set_android, notify=changed)
+    #: The version of Android, or nothing on other systems.
+    android = Property(str, _get_android, _set_android, notify=changed)
 
     def _get_color(self) -> QColor:
         return self._color
@@ -480,8 +500,12 @@ class PhoneFigure(QQuickPaintedItem):
     #: Shown instead of the drawing of the front.
     photo = Property("QVariant", _get_photo, _set_photo, notify=changed)
 
-    #: The photo brings a wallpaper of its own, of any colour.
-    wallpapered = Property(bool, lambda self: bool(self._photo and not self._photo.screen), notify=changed)
+    #: What is behind the text on the screen can be of any colour.
+    wallpapered = Property(
+        bool, lambda self: bool(self._android or self._photo and not self._photo.screen), notify=changed
+    )
+    #: The photo shows the back of the phone.
+    rear = Property(bool, lambda self: bool(self._photo and self._photo.back), notify=changed)
 
     def _photo_rect(self) -> QRectF:
         """The photo as tall as the body: it is a little wider, because it shows the buttons."""
@@ -539,5 +563,5 @@ class PhoneFigure(QQuickPaintedItem):
         rect = self._photo_rect()
         if self._photo.screen:
             screen = self._screen_rect()
-            wallpaper(painter, screen, screen.width() * 0.05, self._color)
+            wallpaper(painter, screen, 0, self._color, self._android)  # the frame covers its corners
         paint_smooth(painter, rect, self._image)

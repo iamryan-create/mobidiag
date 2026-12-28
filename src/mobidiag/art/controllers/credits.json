@@ -1,0 +1,42 @@
+{
+ "dualsense": {
+  "author": "Chris Woodrich",
+  "licence": "CC BY-SA 4.0",
+  "source": "Playstation 5 DualSense controller in Midnight Black, 2026-02-07 (front).jpg"
+ },
+ "ds4": {
+  "author": "Evan-Amos",
+  "licence": "public domain",
+  "source": "DualShock 4.jpg"
+ },
+ "ds3": {
+  "author": "Evan-Amos",
+  "licence": "public domain",
+  "source": "PS3-DualShock3.jpg"
+ },
+ "xbox-one": {
+  "author": "Evan-Amos",
+  "licence": "public domain",
+  "source": "Microsoft-Xbox-One-controller.jpg"
+ },
+ "xbox-360": {
+  "author": "Evan-Amos",
+  "licence": "public domain",
+  "source": "Xbox-360-Controller-Black.jpg"
+ },
+ "xbox-series": {
+  "author": "AsmodeanUnderscore",
+  "licence": "CC BY-SA 4.0",
+  "source": "Xbox Series S with controller.jpg"
+ },
+ "switch-pro": {
+  "author": "Evan-Amos",
+  "licence": "public domain",
+  "source": "Nintendo-Switch-Pro-Controller-FL.jpg"
+ },
+ "steam-2015": {
+  "author": "Kenming Wang",
+  "licence": "CC BY-SA 2.0",
+  "source": "Steam Controller (25483452893).png"
+ }
+}

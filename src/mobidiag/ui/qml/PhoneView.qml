@@ -33,7 +33,7 @@ Item {
             shape: app.shape
             color: app.bodyColor
             photo: app.photo
-            android: root.device.platform === "android"
+            android: root.device.platform === "android" ? root.device.os || "Android 1" : ""
             Item {
                 x: front.screenRect.x
                 y: front.screenRect.y
@@ -49,7 +49,7 @@ Item {
                 Column {
                     id: charge
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: parent.height * 0.17
+                    y: parent.height * (front.rear ? 0.46 : 0.17)
                     spacing: 0
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter

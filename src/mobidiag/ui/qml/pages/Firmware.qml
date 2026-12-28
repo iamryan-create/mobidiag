@@ -196,7 +196,7 @@ Item {
             visible: root.android && !root.page.restoring
             title: "Android system"
             icon: "cpu"
-            Installed {}
+            Installed { source: root.page.androidLogo }
             Rows {
                 width: parent.width
                 rows: {

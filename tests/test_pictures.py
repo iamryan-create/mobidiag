@@ -188,3 +188,76 @@ def test_only_wikimedia_is_given_the_address_of_the_project(monkeypatch):
         with pytest.raises(NetworkError):
             net._get(f"https://{host}/x")
     assert REPOSITORY_URL in agents["commons.wikimedia.org"] and REPOSITORY_URL not in agents["api.ipsw.me"]
+
+
+def android(model, **more):
+    return DeviceReport("android", "x", model=model, **more)
+
+
+@pytest.mark.parametrize(
+    ("model", "name", "back"),
+    [
+        ("SM-S918B", "galaxy_s23_ultra", True),
+        ("Galaxy S23+", "galaxy_s23_plus", True),
+        ("Samsung Galaxy S22", "galaxy_s22", False),
+        ("VOG-L29", "p30_pro", True),
+        ("Nexus 5X", "nexus_5x", False),
+        ("Pixel 9 Pro Fold", "pixel_9_pro_fold", False),
+    ],
+)
+def test_phones_with_a_photo_here(fetched, model, name, back):
+    picture = pictures.picture_of(android(model))
+    assert picture.path.stem == name and picture.path.is_file() and picture.back is back
+    assert not fetched
+
+
+def test_a_name_and_a_model_number(fetched):
+    assert pictures.picture_of(android("My phone", model_number="SM-A556B")).path.stem == "galaxy_a55_5g"
+    assert pictures.picture_of(android("Galaxy S23 FE")) is None
+
+
+def test_every_photo_names_its_author():
+    phones = {path.stem for path in Path(str(pictures.ART)).glob("*.webp")}
+    credits = pictures._credits("phones")
+    assert set(credits) <= phones and set(pictures.MODEL_CODES.values()) <= set(credits)
+    # The others are the frames of Android Studio.
+    assert all(name.startswith(("pixel", "nexus", "galaxy_nexus")) for name in phones - set(credits))
+    pads = {path.stem for path in Path(str(pictures.CONTROLLERS)).glob("*.webp")}
+    assert pads == set(pictures._credits("controllers"))
+    for photo in (*credits.values(), *pictures._credits("controllers").values()):
+        assert photo["author"] and photo["licence"] and photo["source"]
+
+
+@pytest.mark.parametrize(
+    ("version", "logo", "wallpaper"),
+    [
+        ("Android 17 (SDK 37)", "17", "wallpaper-14"),
+        ("Android 18 (SDK 38)", None, "wallpaper-14"),
+        ("Android 13", "13", "wallpaper-13"),
+        ("Android 8.1.0 (SDK 27)", "8", "wallpaper-7"),
+        ("Android 4.4.2 (SDK 19)", "4.4", "wallpaper-4.1"),
+        ("Android 4.3", "4.1", "wallpaper-4.1"),
+        ("Android 4.0.4", "4.0", "wallpaper-4.1"),
+        ("Android 2.2", None, "wallpaper-2.3"),
+        ("", None, None),
+    ],
+)
+def test_easter_eggs_and_wallpapers_of_android(version, logo, wallpaper):
+    for find, name in ((pictures.android_logo, logo), (pictures.android_wallpaper, wallpaper)):
+        path = find(version)
+        assert (path.stem if path else None) == name
+        assert path is None or path.is_file()
+
+
+def test_controllers_have_a_photo_and_that_of_the_user_comes_first(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    assert pictures.controller_photo("ds4-slim").name == "ds4.webp"
+    assert pictures.controller_credit("dualsense") == "Photo: Chris Woodrich, CC BY-SA 4.0"
+    assert pictures.controller_photo("generic") is None and pictures.controller_credit("generic") == ""
+    folder = tmp_path / "mobidiag/controllers"
+    folder.mkdir(parents=True)
+    (folder / "dualsense.png").write_bytes(b"mine")
+    assert pictures.controller_photo("dualsense").name == "dualsense.webp", "its places are missing"
+    (folder / "dualsense.json").write_text("{}")
+    assert pictures.controller_photo("dualsense").parent == folder
+    assert pictures.controller_credit("dualsense") == ""

@@ -7,6 +7,7 @@ from PySide6.QtCore import Property, QUrl, Signal, Slot
 from ... import firmware
 from ...appledb import Firmware
 from ...models import DeviceReport
+from ...pictures import android_logo
 from ..viewmodel import gb
 from . import Page
 
@@ -151,6 +152,11 @@ class FirmwarePage(Page):
             return "latest"
         return newest.version
 
+    def _android_logo(self) -> QUrl:
+        report = self.report
+        path = android_logo(report.os_version or "") if report and report.platform == "android" else None
+        return QUrl.fromLocalFile(str(path)) if path else QUrl()
+
     versions = Property("QVariantList", _versions, notify=changed)
     #: The picture Apple gives to each major version, for those there is one of.
     pictures = Property(
@@ -158,6 +164,8 @@ class FirmwarePage(Page):
         lambda self: {major: QUrl.fromLocalFile(str(path)) for major, path in self._pictures.items()},
         notify=changed,
     )
+    #: The easter egg of the Android on the phone.
+    androidLogo = Property(QUrl, _android_logo, notify=changed)
     updateState = Property(str, _update_state, notify=changed)
     complete = Property(bool, lambda self: self._complete, notify=changed)
     loading = Property(bool, lambda self: self._loading, notify=changed)

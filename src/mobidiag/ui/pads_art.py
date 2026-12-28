@@ -9,10 +9,10 @@ from functools import lru_cache
 from pathlib import Path
 
 from PySide6.QtCore import Property, QPointF, QRectF, Signal
-from PySide6.QtGui import QColor, QImage, QPainterPath, QTransform
+from PySide6.QtGui import QColor, QImage, QPainterPath, QPen, QTransform
 from PySide6.QtQuick import QQuickPaintedItem
 
-from ..pictures import own_photo
+from ..pictures import controller_credit, controller_photo
 from .figure import paint_smooth
 from .sketch import NOTHING, Sketch, corners, mirrored, polygon, shade
 
@@ -712,8 +712,8 @@ def _photo_layout(photo: str, places: str) -> Layout | None:
 
 
 def layout_of(figure: str, photos: bool = False) -> Layout:
-    """The drawing of a controller, or with ``photos`` the user's own photo of it where there is one."""
-    if photos and (photo := own_photo("controllers", figure)) is not None:
+    """The drawing of a controller, or with ``photos`` a photo of it where there is one."""
+    if photos and (photo := controller_photo(figure)) is not None:
         if (layout := _photo_layout(str(photo), str(photo.with_suffix(".json")))) is not None:
             return layout
     return LAYOUTS.get(figure) or LAYOUTS["generic"]
@@ -728,6 +728,9 @@ def _light(s: Sketch, c: Control, amount: float, accent: QColor) -> None:
     path.addRoundedRect(QRectF(-c.w / 2, -c.h / 2, c.w, c.h), c.r, c.r)
     s.p.setClipPath(path)
     s.p.fillRect(QRectF(-c.w / 2, c.h / 2 - c.h * amount, c.w, c.h * amount), accent)
+    if amount > 0.02:  # the accent can be as dark as the controller
+        edge = QColor("#000000" if accent.lightnessF() > 0.5 else "#ffffff")
+        s.p.strokePath(path, QPen(edge, max(c.h * 0.12, 1)))
     s.p.restore()
 
 
@@ -827,7 +830,7 @@ class PadFigure(QQuickPaintedItem):
             self.figureChanged.emit()
             self._refresh()
 
-    #: Whether to show the user's own photo where there is one.
+    #: Whether to show a photo where there is one.
     photos = Property(bool, _get("_photos"), _set_photos, notify=figureChanged)
     color = Property(QColor, _get("_color"), _set("_color"), notify=changed)
     accent = Property(QColor, _get("_accent"), _set("_accent"), notify=changed)
@@ -882,6 +885,10 @@ class PadFigure(QQuickPaintedItem):
     trackpads = Property("QVariantList", lambda self: self._places(self._layout.trackpads), notify=changed)
     sticks = Property("QVariantMap", _sticks, notify=changed)
     pictured = Property(bool, lambda self: self._layout.photo is not None, notify=figureChanged)
+    #: Whose photo it is.
+    credit = Property(
+        str, lambda self: controller_credit(self._figure) if self._layout.photo else "", notify=figureChanged
+    )
     ratio = Property(
         float, lambda self: self._layout.width / (self._layout.height + self._layout.lift), notify=figureChanged
     )
