@@ -84,10 +84,11 @@ fun <T> live(every: Long, key: Any? = Unit, read: () -> T): T? {
 }
 
 @Composable
-fun App(phone: Phone, results: Results, crash: String? = null, start: Tab = Tab.Phone, topicAtStart: Topic? = null, testAtStart: Test? = null) {
+fun App(phone: Phone, results: Results, taste: Taste, crash: String? = null, start: Tab = Tab.Phone, topicAtStart: Topic? = null, testAtStart: Test? = null, lookAtStart: Boolean = false) {
     var tab by rememberSaveable { mutableStateOf(start) }
     var topic by rememberSaveable { mutableStateOf(topicAtStart) }
     var test by rememberSaveable { mutableStateOf(testAtStart) }
+    var looks by rememberSaveable { mutableStateOf(lookAtStart) }
     var overview by remember { mutableStateOf<Overview?>(null) }
     val pages = rememberSaveableStateHolder()
     val under = rememberUnder()
@@ -103,20 +104,21 @@ fun App(phone: Phone, results: Results, crash: String? = null, start: Tab = Tab.
             }
         }
     }
-    BackHandler(topic != null || test != null || tab != Tab.Phone) {
-        if (test != null) test = null else if (topic != null) topic = null else tab = Tab.Phone
+    BackHandler(looks || topic != null || test != null || tab != Tab.Phone) {
+        if (looks) looks = false else if (test != null) test = null else if (topic != null) topic = null else tab = Tab.Phone
     }
 
     Box(Modifier.fillMaxSize().background(LocalLook.current.ground)) {
         val open = test
         val reading = topic
         if (open != null) {
-            Box(Modifier.fillMaxSize().backdrop()) { TestPage(open, results, onClose = { test = null }) }
+            TestPage(open, results, onClose = { test = null })
             return@Box
         }
-        Box(Modifier.fillMaxSize().under(under).backdrop()) {
-            pages.SaveableStateProvider(reading?.name ?: tab.name) {
+        Box(Modifier.fillMaxSize().under(under).background(LocalLook.current.ground)) {
+            pages.SaveableStateProvider(if (looks) "Look" else reading?.name ?: tab.name) {
                 when {
+                    looks -> LookPage(taste)
                     reading != null -> TopicPage(phone, reading)
                     tab == Tab.Phone -> PhonePage(overview, crash) { topic = it }
                     tab == Tab.Devices -> DevicesPage(phone) { test = Test.Controller }
@@ -128,13 +130,16 @@ fun App(phone: Phone, results: Results, crash: String? = null, start: Tab = Tab.
         // Keeps the clock and the icons of the system readable while the page scrolls under them.
         val ground = LocalLook.current.ground
         Box(Modifier.fillMaxWidth().height(inset.calculateTopPadding()).background(Brush.verticalGradient(listOf(ground.copy(alpha = 0.85f), ground.copy(alpha = 0f)))))
-        if (reading != null) {
+        if (looks || reading != null) {
             Box(Modifier.padding(inset).padding(12.dp)) {
-                RoundButton(R.drawable.ic_arrow_left, "Back", under) { topic = null }
+                RoundButton(R.drawable.ic_arrow_left, "Back", under) { if (looks) looks = false else topic = null }
             }
         } else {
             if (tab == Tab.Phone) {
-                Box(Modifier.align(Alignment.TopEnd).padding(inset).padding(12.dp)) { ShareButton(phone, results, overview, under) }
+                Row(Modifier.align(Alignment.TopEnd).padding(inset).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RoundButton(R.drawable.ic_palette, "Look", under) { looks = true }
+                    ShareButton(phone, results, overview, under)
+                }
             }
             Bar(tab, under, Modifier.align(Alignment.BottomCenter).padding(inset).padding(12.dp)) { tab = it }
         }
@@ -200,7 +205,7 @@ fun Page(title: String, subtitle: String? = null, back: Boolean = false, content
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Column(Modifier.padding(start = 4.dp, end = if (back) 0.dp else 60.dp, bottom = 6.dp)) {
+                Column(Modifier.padding(start = 4.dp, end = if (back) 0.dp else 116.dp, bottom = 6.dp)) {
                     Text(title, style = MaterialTheme.typography.headlineLarge, color = look.ink, modifier = Modifier.semantics { heading() })
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = look.ink2)
                 }

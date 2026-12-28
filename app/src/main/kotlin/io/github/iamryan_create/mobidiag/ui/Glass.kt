@@ -50,20 +50,6 @@ import androidx.compose.ui.unit.dp
 import io.github.iamryan_create.mobidiag.Level
 import io.github.iamryan_create.mobidiag.R
 
-/** Soft light in three colours, behind everything. */
-@Composable
-fun Modifier.backdrop(): Modifier {
-    val look = LocalLook.current
-    return drawBehind {
-        drawRect(look.ground)
-        val reach = maxOf(size.width, size.height * 0.6f)
-        listOf(Offset(0.1f, 0.05f), Offset(1f, 0.38f), Offset(0.05f, 0.9f)).forEachIndexed { index, place ->
-            val centre = Offset(size.width * place.x, size.height * place.y)
-            drawRect(Brush.radialGradient(listOf(look.lights[index], look.lights[index].copy(alpha = 0f)), centre, reach))
-        }
-    }
-}
-
 /** Light catches the edge of the glass at two opposite corners. */
 @Composable
 fun Modifier.glass(shape: Shape = RoundedCornerShape(22.dp), tint: Color = LocalLook.current.pane): Modifier {
@@ -115,7 +101,7 @@ fun Modifier.under(under: Under): Modifier = if (Build.VERSION.SDK_INT < 31) thi
 fun Frosted(under: Under, shape: Shape, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val look = LocalLook.current
     if (Build.VERSION.SDK_INT < 31) {
-        Box(modifier.glass(shape, if (look.dark) Color(0xF2222A2C) else Color(0xF7FFFFFF))) { content() }
+        Box(modifier.glass(shape, look.pane)) { content() }
         return
     }
     var place by remember { mutableStateOf(Offset.Zero) }

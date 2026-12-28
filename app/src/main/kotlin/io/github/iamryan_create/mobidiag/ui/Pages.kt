@@ -101,7 +101,9 @@ private fun About() {
             color = look.ink2,
         )
         Text("Icons by Lucide (ISC). Font: Instrument Sans (OFL). Names of processor cores from util-linux.", style = MaterialTheme.typography.bodySmall, color = look.ink3, modifier = Modifier.padding(top = 8.dp))
-        Pill("Project on GitHub", Modifier.padding(top = 12.dp)) { attempt { browser.openUri("https://github.com/iamryan-create/mobidiag") } }
+        Text("This is a beta: things may be wrong or missing.", style = MaterialTheme.typography.bodySmall, color = look.ink3, modifier = Modifier.padding(top = 8.dp))
+        Pill("Report a problem", Modifier.fillMaxWidth().padding(top = 12.dp)) { attempt { browser.openUri("https://github.com/iamryan-create/mobidiag/issues") } }
+        Pill("Source code", Modifier.fillMaxWidth().padding(top = 8.dp)) { attempt { browser.openUri("https://github.com/iamryan-create/mobidiag/tree/unstable/android") } }
     }
 }
 

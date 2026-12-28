@@ -16,7 +16,8 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = build
-        versionName = "0.1.0"
+        manifestPlaceholders["label"] = "mobidiag"
+        versionName = "0.1.0-beta"
     }
     signingConfigs {
         if (nightlyKey != null) {
@@ -38,7 +39,8 @@ android {
         create("nightly") {
             initWith(getByName("release"))
             applicationIdSuffix = ".nightly"
-            versionNameSuffix = "-nightly.$build"
+            versionNameSuffix = ".nightly.$build"
+            manifestPlaceholders["label"] = "mobidiag beta"
             signingConfig = signingConfigs.getByName(if (nightlyKey != null) "nightly" else "debug")
         }
     }

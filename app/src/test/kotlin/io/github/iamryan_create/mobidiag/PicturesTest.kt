@@ -12,7 +12,10 @@ import android.os.Vibrator
 import android.view.Display
 import android.view.KeyEvent
 import android.view.MotionEvent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -32,7 +35,10 @@ import io.github.iamryan_create.mobidiag.ui.AppTheme
 import io.github.iamryan_create.mobidiag.ui.ControllerPanes
 import io.github.iamryan_create.mobidiag.ui.Gamepad
 import io.github.iamryan_create.mobidiag.ui.Tab
-import io.github.iamryan_create.mobidiag.ui.backdrop
+import io.github.iamryan_create.mobidiag.ui.Accent
+import io.github.iamryan_create.mobidiag.ui.Ground
+import io.github.iamryan_create.mobidiag.ui.Look
+import io.github.iamryan_create.mobidiag.ui.Taste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import org.junit.Rule
@@ -54,8 +60,8 @@ class PicturesTest {
     @get:Rule val compose = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
-    private fun show(name: String, dark: Boolean = true, tab: Tab = Tab.Phone, topic: Topic? = null, test: io.github.iamryan_create.mobidiag.Test? = null, phone: Phone = SamplePhone, crash: String? = null) {
-        compose.setContent { AppTheme(dark) { App(phone, Results(context), crash, tab, topic, test) } }
+    private fun show(name: String, dark: Boolean = true, tab: Tab = Tab.Phone, topic: Topic? = null, test: io.github.iamryan_create.mobidiag.Test? = null, phone: Phone = SamplePhone, crash: String? = null, accent: Accent = Accent.Teal, look: Boolean = false) {
+        compose.setContent { AppTheme(if (dark) Ground.Black else Ground.White, accent) { App(phone, Results(context), Taste(context), crash, tab, topic, test, look) } }
         settle()
         shoot(name)
     }
@@ -74,6 +80,33 @@ class PicturesTest {
 
     @Test fun phone() = show("phone")
     @Test fun phoneLight() = show("phone-light", dark = false)
+    @Test fun phoneRed() = show("phone-red", accent = Accent.Red)
+    @Test fun phoneBlueLight() = show("phone-blue-light", dark = false, accent = Accent.Blue)
+    @Test fun batteryRed() = show("battery-red", topic = Topic.Battery, accent = Accent.Red)
+
+    @Test fun lookIsChosenAndKept() {
+        val taste = Taste(context)
+        compose.setContent { AppTheme(taste.ground, taste.accent) { App(SamplePhone, Results(context), taste, lookAtStart = true) } }
+        settle()
+        compose.onNodeWithText("Black").performClick()
+        compose.onNodeWithText("Red").performClick()
+        settle()
+        shoot("look")
+        check(Taste(context).run { ground == Ground.Black && accent == Accent.Red })
+        compose.onNodeWithText("White").performClick()
+        settle()
+        shoot("look-light")
+    }
+
+    /** WCAG asks 4.5 : 1 for text. */
+    @Test fun everyColourCanBeRead() {
+        fun Color.over(other: Color) = (maxOf(luminance(), other.luminance()) + 0.05f) / (minOf(luminance(), other.luminance()) + 0.05f)
+        for (accent in Accent.entries) for (look in listOf(Look(true, accent.onBlack), Look(false, accent.onWhite))) {
+            val texts = listOf(look.accent to look.pane, look.accentInk to look.accent, look.ink3 to look.pane, look.good to look.pane, look.warning to look.pane, look.critical to look.pane)
+            texts.forEach { (text, ground) -> check(text.over(ground) >= 4.5f) { "${accent.title} dark=${look.dark}: ${text.over(ground)}" } }
+        }
+    }
+
     @Test fun processor() = show("processor", topic = Topic.Processor)
     @Test fun graphics() = show("graphics", dark = false, topic = Topic.Graphics)
     @Test fun battery() = show("battery", topic = Topic.Battery)
@@ -85,7 +118,7 @@ class PicturesTest {
         var now by androidx.compose.runtime.mutableStateOf(io.github.iamryan_create.mobidiag.Test.Touch)
         val results = Results(context)
         compose.setContent {
-            AppTheme { androidx.compose.runtime.key(now) { App(SamplePhone, results, null, Tab.Tests, null, now) } }
+            AppTheme { androidx.compose.runtime.key(now) { App(SamplePhone, results, Taste(context), null, Tab.Tests, null, now) } }
         }
         for (test in io.github.iamryan_create.mobidiag.Test.entries) {
             now = test
@@ -116,7 +149,7 @@ class PicturesTest {
         Pad.seen.addAll(listOf(KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_L1))
         Pad.pressed.add(KeyEvent.KEYCODE_BUTTON_Y)
         val pad = Gamepad("DualSense Wireless Controller", 0x054c, MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ, listOf("Left trigger" to listOf(MotionEvent.AXIS_BRAKE), "Right trigger" to listOf(MotionEvent.AXIS_GAS))) {}
-        compose.setContent { AppTheme(true) { Column(Modifier.fillMaxSize().backdrop().padding(16.dp), Arrangement.spacedBy(12.dp)) { ControllerPanes(pad) } } }
+        compose.setContent { AppTheme(Ground.Black) { Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp), Arrangement.spacedBy(12.dp)) { ControllerPanes(pad) } } }
         compose.onNodeWithText("Measure the drift").performClick()
         compose.mainClock.advanceTimeBy(4000)
         settle()

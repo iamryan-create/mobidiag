@@ -18,7 +18,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction"
         android:icon="@mipmap/ic_launcher"
-        android:label="mobidiag"
+        android:label="${label}"
         android:theme="@style/App"
         tools:targetApi="31">
         <activity android:name=".MainActivity" android:exported="true"
