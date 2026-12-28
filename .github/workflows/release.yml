@@ -43,7 +43,8 @@ jobs:
           echo "${setup,,}  mobidiag-$VERSION-windows-x64-setup.exe" | sha256sum --check
       - name: Publish
         run: |
-          printf '%s\n' > notes.md \
+          cp packaging/release-notes.md notes.md
+          printf '%s\n' >> notes.md \
             '**Windows:** open the `-setup.exe` file. It is not signed, so Windows may ask: *More info*, then *Run anyway*.' '' \
             '**Linux:** one `.AppImage` file for every distribution with glibc 2.34 or later (2022 and newer).' '' \
             'How to install and what each system supports: see the [README](https://github.com/iamryan-create/mobidiag#install-on-linux).'

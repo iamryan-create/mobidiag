@@ -7,19 +7,18 @@ Game controllers and consoles too.
 
 Made by [TheOneThatExists](https://github.com/iamryan-create).
 
-> **This is the `unstable` branch.** The newest builds are in
-> [Nightly](https://github.com/iamryan-create/mobidiag/releases/tag/nightly): mobidiag for Linux and Windows, and the
-> beta of [mobidiag for Android](android/README.md), which checks the phone it runs on. Things may not work. The stable
-> version is in [Releases](https://github.com/iamryan-create/mobidiag/releases/latest).
+**[mobidiag for Android](android/README.md)** checks the phone it runs on, without a computer. It is a beta: its file
+is in [Nightly](https://github.com/iamryan-create/mobidiag/releases/tag/nightly), with the newest test builds for Linux
+and Windows.
 
 ## Tested on
 
 | Device | What was tried |
 |---|---|
-| Android 17 | reading the phone, and the nightly of 1.2.0 |
+| Android 17 | reading the phone, and version 1.2.0 |
 | iPhone 12 Pro | reading the phone |
-| iPhone 6s | the nightly of 1.2.0 |
-| iPhone 4 | the nightly of 1.2.0 |
+| iPhone 6s | version 1.2.0 |
+| iPhone 4 | version 1.2.0 |
 
 Everything else is so far tested only with simulated devices: firmware, backups, ringtones, apps, the live tests,
 controllers and consoles. Read [Before you change anything](#before-you-change-anything), and please
