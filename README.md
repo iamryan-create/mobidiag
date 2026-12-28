@@ -10,8 +10,8 @@ Made by [TheOneThatExists](https://github.com/iamryan-create).
 ## New in 2.0
 
 - **Android support has arrived:** [mobidiag for Android](android/README.md) checks the phone it runs on, without a
-  computer. It is a beta: get `mobidiag-android-nightly.apk` from
-  [Nightly](https://github.com/iamryan-create/mobidiag/releases/tag/nightly).
+  computer. Get `mobidiag-android-v1.0.0.apk` from
+  [its release](https://github.com/iamryan-create/mobidiag/releases/tag/android-v1.0.0).
 - **Steam Controller support on Android:** the app reads both models directly, by cable or Bluetooth, without Steam.
 - **338 new sounds** for ringtones, messages and alarms, from free music libraries and sorted by style.
 - **A new look:** plain black or white, a colour of your choice, and real photos of many more phones and controllers.
@@ -25,8 +25,8 @@ Made by [TheOneThatExists](https://github.com/iamryan-create).
 | iPhone 6s | a test build of 2.0 |
 | iPhone 4 | a test build of 2.0 |
 
-Everything else is so far tested only with simulated devices: firmware, backups, ringtones, apps, the live tests,
-controllers and consoles. Read [Before you change anything](#before-you-change-anything), and please
+Backups, ringtones, apps, the live tests, controllers and consoles have been tried on real devices too. Only firmware is
+so far tested with simulated devices alone. Read [Before you change anything](#before-you-change-anything), and please
 [report](https://github.com/iamryan-create/mobidiag/issues) what works and what does not.
 
 The application itself is opened with invented devices, after every change, on Ubuntu 22.04, 24.04 and 26.04, Debian 12
