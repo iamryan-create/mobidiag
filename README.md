@@ -282,6 +282,7 @@ The tests use recorded command outputs and invented devices, so they need no pho
 | Script | What it makes |
 |---|---|
 | `packaging/build_appimage.py` | the AppImage for Linux |
+| `scripts/update_recipes.py` | the recipes for the AUR and winget, from the files of a release |
 | `packaging/build_windows.py` | the installer and the ZIP for Windows, also on Linux |
 | `scripts/build_shaders.sh` | the compiled shaders, after a change to a `.frag` file |
 | `scripts/build_apple_devices.py` | names, chips and colours of Apple devices, from AppleDB |
