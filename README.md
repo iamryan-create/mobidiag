@@ -7,6 +7,11 @@ Game controllers and consoles too.
 
 Made by [TheOneThatExists](https://github.com/iamryan-create).
 
+> **This is the `unstable` branch.** The newest builds are in
+> [Nightly](https://github.com/iamryan-create/mobidiag/releases/tag/nightly): mobidiag for Linux and Windows, and the
+> beta of [mobidiag for Android](android/README.md), which checks the phone it runs on. Things may not work. The stable
+> version is in [Releases](https://github.com/iamryan-create/mobidiag/releases/latest).
+
 ## Tested on
 
 | Device | What was tried |

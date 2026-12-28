@@ -1,0 +1,115 @@
+# Tests every change of the unstable branch and publishes both apps as the "nightly" pre-release, in the
+# place of the one before.
+name: Nightly
+
+on:
+  push:
+    branches: [unstable]
+    paths-ignore: ["**.md", "docs/**", "android/fastlane/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Number this build
+        run: sed -i "s/^__version__ = \"\(.*\)\.dev0\"/__version__ = \"\1.dev$((GITHUB_RUN_NUMBER + 100))\"/" src/mobidiag/__init__.py && grep __version__ src/mobidiag/__init__.py
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 nsis squashfs-tools libegl1 libgl1 libxkbcommon0
+      - run: pip install uv pillow PySide6-Essentials -e '.[dev]'
+      - run: pytest -q
+        env:
+          QT_QPA_PLATFORM: offscreen
+      - run: python packaging/build_appimage.py
+      - run: python packaging/build_windows.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nightly-desktop
+          path: dist/
+          compression-level: 0
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+      - name: Build
+        env:
+          KEYSTORE: ${{ secrets.NIGHTLY_KEYSTORE }}
+          NIGHTLY_PASSWORD: ${{ secrets.NIGHTLY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$NIGHTLY_PASSWORD" ]; then
+            echo "::warning::No Android file in this nightly: add the secrets NIGHTLY_KEYSTORE and NIGHTLY_PASSWORD. With another key, updates would not install."
+            exit 0
+          fi
+          # The first builds were numbered by hand, and Android refuses to go back.
+          export BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 100))
+          export NIGHTLY_KEYSTORE="$RUNNER_TEMP/nightly.p12"
+          base64 --decode <<< "$KEYSTORE" > "$NIGHTLY_KEYSTORE"
+          ./gradlew --no-configuration-cache :app:assembleNightly
+          rm "$NIGHTLY_KEYSTORE"
+          mkdir files
+          cp app/build/outputs/apk/nightly/app-nightly.apk files/mobidiag-android-nightly.apk
+          tools=$ANDROID_HOME/build-tools/37.0.0
+          "$tools/apksigner" verify --print-certs files/*.apk | grep "CN=mobidiag nightly"
+          if "$tools/aapt2" dump permissions files/*.apk | grep android.permission.INTERNET; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nightly-android
+          path: android/files
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: android/app/build/pictures
+
+  publish:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: nightly-*
+          merge-multiple: true
+          path: files
+      - name: Publish
+        run: |
+          {
+            printf '%s\n' 'The newest builds, for testing: things may not work.' '' \
+              '**Linux:** the `.AppImage` file. **Windows:** the `-setup.exe` file, which takes the place of an installed mobidiag.' ''
+            if ls files/*.apk > /dev/null 2>&1; then
+              printf '%s\n' '**Android (beta):** `mobidiag-android-nightly.apk`, for Android 8 or newer. It checks the phone it runs on.' ''
+            fi
+            printf '%s\n' "Built from $GITHUB_SHA. SHA-256 of the files:" '' '```'
+            (cd files && sha256sum *)
+            printf '%s\n' '```'
+          } > notes.md
+          gh release delete nightly --cleanup-tag --yes || true
+          gh release create nightly files/* --prerelease --target "$GITHUB_SHA" --title "Nightly $((GITHUB_RUN_NUMBER + 100))" --notes-file notes.md
