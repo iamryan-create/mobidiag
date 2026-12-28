@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.compose)
 }
 
+// Only nightlies are numbered by the build that made them.
 val build = providers.environmentVariable("BUILD_NUMBER").orNull?.toInt() ?: 1
 val nightlyKey: String? = providers.environmentVariable("NIGHTLY_KEYSTORE").orNull
 
@@ -15,9 +16,10 @@ android {
         applicationId = "io.github.iamryan_create.mobidiag"
         minSdk = 26
         targetSdk = 37
-        versionCode = build
+        // F-Droid reads these two lines without running Gradle: 1.2.3 is 10203. Each code has its text in fastlane/.
+        versionCode = 10000
+        versionName = "1.0.0"
         manifestPlaceholders["label"] = "mobidiag"
-        versionName = "0.1.0-beta"
     }
     signingConfigs {
         if (nightlyKey != null) {
@@ -34,6 +36,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Depends on where the build runs, and F-Droid compares its own build with the published file.
+            vcsInfo.include = false
         }
         // The same as a release, to try out beside it. Signed with a key of its own.
         create("nightly") {
@@ -54,6 +58,12 @@ android {
         includeInBundle = false
     }
     testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("nightly")) { variant ->
+        variant.outputs.forEach { it.versionCode.set(build) }
+    }
 }
 
 dependencies {

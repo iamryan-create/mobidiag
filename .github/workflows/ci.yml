@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    paths-ignore: ["android/**", ".github/workflows/nightly.yml", ".github/ISSUE_TEMPLATE/**"]
+    paths-ignore: ["android/**", "fastlane/**", "packaging/fdroid/**", "packaging/orion.json", ".github/workflows/nightly.yml", ".github/workflows/release-android.yml", ".github/ISSUE_TEMPLATE/**"]
   pull_request:
 
 jobs:

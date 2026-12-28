@@ -1,0 +1,28 @@
+Categories:
+  - System
+License: GPL-3.0-or-later
+AuthorName: iamryan-create
+SourceCode: https://github.com/iamryan-create/mobidiag
+IssueTracker: https://github.com/iamryan-create/mobidiag/issues
+Changelog: https://github.com/iamryan-create/mobidiag/releases
+
+AutoName: mobidiag
+
+RepoType: git
+Repo: https://github.com/iamryan-create/mobidiag.git
+Binaries: https://github.com/iamryan-create/mobidiag/releases/download/android-v%v/mobidiag-android-v%v.apk
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 10000
+    commit: 0000000000000000000000000000000000000000
+    subdir: android/app
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: 9811f7bca287068470758713d890a9abb6463babdb324736c04a4eabe84699eb
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^android-v[0-9.]+$
+CurrentVersion: 1.0.0
+CurrentVersionCode: 10000

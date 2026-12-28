@@ -1,0 +1,120 @@
+# Builds, signs and publishes the version of android/app/build.gradle.kts, beside the releases of the desktop app:
+#   gh workflow run release-android.yml -R iamryan-create/mobidiag
+name: Release for Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      rehearse:
+        description: Only build and check, publish nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REHEARSE: ${{ inputs.rehearse }}
+      RECIPE: packaging/fdroid/io.github.iamryan_create.mobidiag.yml
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Which version
+        run: |
+          code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' android/app/build.gradle.kts)
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' android/app/build.gradle.kts)
+          printf '%s\n' "VERSION=$version" "CODE=$code" "TAG=android-v$version" >> "$GITHUB_ENV"
+          IFS=. read -r major minor patch <<< "$version"
+          if [ "$code" != $((major * 10000 + minor * 100 + patch)) ]; then
+            echo "::error::versionCode $code does not belong to $version"; exit 1
+          fi
+          if [ ! -s "fastlane/metadata/android/en-US/changelogs/$code.txt" ]; then
+            echo "::error::fastlane/metadata/android/en-US/changelogs/$code.txt is missing"; exit 1
+          fi
+          if [ "$(wc -m < "fastlane/metadata/android/en-US/changelogs/$code.txt")" -gt 500 ]; then
+            echo "::error::changelogs/$code.txt is longer than 500 characters"; exit 1
+          fi
+          if gh release view "android-v$version" > /dev/null 2>&1; then
+            echo "::warning::$version is published already"
+            [ "$REHEARSE" = true ]
+          fi
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+      - run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+        working-directory: android
+      # The file is signed after the build, so that anyone can build the same one: F-Droid does, and compares.
+      - run: ./gradlew --no-configuration-cache --no-build-cache clean :app:assembleRelease
+        working-directory: android
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_PASSWORD }}
+        run: |
+          key="$RUNNER_TEMP/android.p12"
+          expected=$(sed -n 's/^AllowedAPKSigningKeys: //p' "$RECIPE")
+          if [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ]; then
+            base64 --decode <<< "$KEYSTORE" > "$key"
+          elif [ "$REHEARSE" = true ]; then
+            echo "::warning::No secrets ANDROID_KEYSTORE and ANDROID_PASSWORD yet: signed with a key made for this run"
+            export PASSWORD=rehearsal
+            keytool -genkeypair -storetype PKCS12 -keystore "$key" -storepass "$PASSWORD" -alias mobidiag \
+              -keyalg RSA -keysize 2048 -dname "CN=rehearsal"
+            expected=
+          else
+            echo "::error::The secrets ANDROID_KEYSTORE and ANDROID_PASSWORD are missing"; exit 1
+          fi
+          tools=$ANDROID_HOME/build-tools/37.0.0
+          mkdir files
+          apk="files/mobidiag-android-v$VERSION.apk"
+          # The contents must stay where they are, and the oldest kind of signature adds files: with either, F-Droid's
+          # comparison fails. Android 8 does not need that signature.
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias mobidiag --ks-pass env:PASSWORD --alignment-preserved true \
+            --v1-signing-enabled false --v4-signing-enabled false --out "$apk" android/app/build/outputs/apk/release/app-release-unsigned.apk
+          rm "$key"
+          "$tools/apksigner" verify --print-certs "$apk" | tee certificates
+          if [ -n "$expected" ]; then grep -q "SHA-256 digest: $expected" certificates; fi
+          "$tools/aapt2" dump badging "$apk" | tee badging | head -1
+          grep -q "^package: name='io.github.iamryan_create.mobidiag' versionCode='$CODE' versionName='$VERSION' " badging
+          if "$tools/aapt2" dump permissions "$apk" | grep android.permission.INTERNET; then exit 1; fi
+      - name: The comparison that F-Droid makes
+        run: |
+          pip install --quiet apksigcopier==1.1.1
+          PATH="$ANDROID_HOME/build-tools/37.0.0:$PATH" apksigcopier compare --unsigned files/*.apk \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Publish
+        run: |
+          {
+            cat "fastlane/metadata/android/en-US/changelogs/$CODE.txt"
+            printf '%s\n' '' 'For Android 8 or newer: open the `.apk` file on the phone. What it does: see [mobidiag for Android](https://github.com/iamryan-create/mobidiag/tree/main/android).' \
+              '' 'SHA-256 of the file:' '' '```'
+            (cd files && sha256sum *)
+            printf '%s\n' '```'
+          } > notes.md
+          cat notes.md
+          if [ "$REHEARSE" = true ]; then exit; fi
+          # "Latest" stays with the desktop app, which looks there for its updates.
+          gh release create "$TAG" files/* --target "$(git rev-parse HEAD)" --latest=false \
+            --title "mobidiag for Android $VERSION" --notes-file notes.md
+      - name: Recipe for F-Droid
+        run: |
+          sed -i -e "s/^\( *- versionName: \).*/\1$VERSION/" -e "s/^\( *versionCode: \).*/\1$CODE/" \
+            -e "s/^\( *commit: \).*/\1$(git rev-parse HEAD)/" \
+            -e "s/^\(CurrentVersion: \).*/\1$VERSION/" -e "s/^\(CurrentVersionCode: \).*/\1$CODE/" "$RECIPE"
+          git diff
+          if [ "$REHEARSE" = true ] || git diff --quiet; then exit; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "F-Droid recipe of $VERSION for Android [skip ci]"
+          git push origin HEAD:main
