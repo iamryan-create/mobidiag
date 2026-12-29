@@ -76,6 +76,10 @@ main { overflow-x: clip; }
 #nav a:hover { color: var(--ink); }
 #nav a[aria-current] { color: var(--ink); background: rgb(255 255 255 / .1); }
 .menu { display: none; }
+.maker { display: grid; place-items: center; width: 44px; height: 44px; margin-right: 6px; border-radius: 50%; color: var(--ink2); transition: color .2s, background-color .2s; }
+.maker:hover { color: var(--ink); background: rgb(255 255 255 / .1); }
+.maker .icon { width: 21px; height: 21px; }
+@media (max-width: 350px) { .maker { display: none; } }
 
 /* The window of the app */
 .window { display: block; position: relative; overflow: hidden; border-radius: clamp(12px, 1.9vw, 26px); background: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / .17); }
@@ -410,7 +414,9 @@ details p + p, details ol + p, details pre + p { margin-top: 12px; }
 .foot nav a { display: block; width: fit-content; padding: 5px 0; color: var(--ink); text-decoration: none; }
 .foot nav a:hover { text-decoration: underline; }
 .foot-brand p { margin-top: 14px; color: var(--ink3); }
-.foot-brand p a { color: var(--ink2); }
+.maker-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; color: var(--ink); font-weight: 500; text-decoration: none; }
+.maker-link:hover { text-decoration: underline; }
+.maker-link .icon { width: 20px; height: 20px; }
 .legal { margin-top: 64px; color: var(--ink3); font-size: 14px; line-height: 1.5; }
 
 /* What arrives while scrolling */
@@ -434,7 +440,7 @@ details p + p, details ol + p, details pre + p { margin-top: 12px; }
   .menu i { display: block; width: 21px; height: 1.6px; background: var(--ink); transition: transform .3s var(--out); }
   .menu[aria-expanded=true] i:first-child { transform: translateY(4.3px) rotate(45deg); }
   .menu[aria-expanded=true] i:last-child { transform: translateY(-4.3px) rotate(-45deg); }
-  .bar .button { margin-left: auto; }
+  .bar .maker { margin-left: auto; }
   .js #nav { position: fixed; inset: 62px 0 auto; height: calc(100dvh - 62px); display: flex; flex-direction: column; gap: 0; padding: 20px var(--gap); background: #000; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .2s, transform .3s var(--out), visibility 0s .3s; }
   .js #nav.open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
   .js #nav a { padding: 15px 0; border-radius: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font-size: 27px; font-weight: 600; letter-spacing: -.03em; }
