@@ -1,0 +1,20 @@
+title: Help for mobidiag
+description: What to do when a phone is not found, how to turn on USB debugging, the Windows warning and other common questions about mobidiag.
+
+<section class="band stack">
+<h1>Help</h1>
+<p class="lead muted">The most common problems and how to solve them. If yours is not here, <a href="https://github.com/iamryan-create/mobidiag/issues">describe it on GitHub</a>.</p>
+<div style="margin-top:36px">
+<h2 style="margin-bottom:18px">Desktop app</h2>
+<details open><summary>My Android phone does not appear</summary><ol><li>In the settings open <em>About phone</em> and tap <em>Build number</em> seven times.</li><li>In <em>Developer options</em> turn on <em>USB debugging</em>.</li><li>Connect the cable, unlock the phone and accept <em>Allow USB debugging</em>.</li><li>Still nothing? Try another cable: some only charge. On Windows, install the USB driver of the phone's maker.</li></ol><p>Xiaomi phones also need <em>Install via USB</em> to install apps.</p></details>
+<details><summary>My iPhone does not appear</summary><ol><li>Unlock it, connect the cable and tap <em>Trust</em>.</li><li>On Windows, install <em>Apple Devices</em> from the Microsoft Store and open it once.</li><li>On Linux, run the setup again: it says which package is missing.<pre><code>./mobidiag-*.AppImage setup</code></pre></li></ol></details>
+<details><summary>Windows says that it does not know the publisher</summary><p>The files are not signed, because a certificate costs money every year. Choose <em>More info</em>, then <em>Run anyway</em>. To be sure of the file, compare its SHA-256 with the one on the <a href="desktop.html">Desktop</a> page.</p></details>
+<details><summary>The AppImage does not start</summary><p>If it speaks of FUSE, add this option:</p><pre><code>./mobidiag-*.AppImage --appimage-extract-and-run</code></pre></details>
+<details><summary>My Steam Controller is not found</summary><p>Close Steam first: while it runs, it keeps the controller for itself. On Linux the 2026 model needs version 7.3 or later of the kernel. Hold its Menu button for half a second to make it a controller.</p></details>
+<details><summary>How do I connect a Steam Deck?</summary><p>In Desktop Mode open Konsole, choose a password with <code>passwd</code>, then start SSH:</p><pre><code>sudo systemctl start sshd</code></pre><p>Give its address on the Consoles page. SSH stops at the next restart.</p></details>
+<h2 style="margin:52px 0 18px">Android app</h2>
+<details><summary>Android does not let me install it</summary><p>Open the file again and allow your browser or file manager to install apps when Android asks.</p></details>
+<details><summary>Why is the battery's wear missing or only estimated?</summary><p>Android keeps the exact value from apps. mobidiag estimates it where the phone gives enough numbers, and says so.</p></details>
+<details><summary>Can it tell whether parts are original?</summary><p>No. No app can tell for certain, so mobidiag does not guess.</p></details>
+</div>
+</section>

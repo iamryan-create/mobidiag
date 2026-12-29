@@ -1,0 +1,63 @@
+title: mobidiag
+description: Free, open source app to check phones, controllers and consoles. One version for Linux and Windows, one that runs on the Android phone itself.
+
+<div class="band intro">
+<h1>Check your phone, controllers and consoles</h1>
+<p class="lead muted">mobidiag is free and open source. There are two apps: choose where to run it.</p>
+</div>
+<div class="split">
+<section class="half deep">
+<h2>On a computer</h2>
+<p>Connect an Android phone, an iPhone, a controller or a console to Linux or Windows. Read its condition, copy its files and manage its apps.</p>
+<div class="row"><a class="button" id="linux" href="{{linux.url}}">Download for Linux</a><a class="button" id="windows" href="{{windows.url}}">Download for Windows</a></div>
+<p class="small">Version {{linux.version}}, 64-bit. <a href="desktop.html">What the desktop app does</a></p>
+<div class="shot pc"><img src="desktop/screenshot.webp" width="1770" height="1170" alt="The desktop app shows the battery, storage and system of a phone"></div>
+</section>
+<section class="half mint">
+<h2>On an Android phone</h2>
+<p>Check the phone in your hand without a computer: what it is made of, whether each part works, and what is connected to it.</p>
+<div class="row"><a class="button" id="apk" href="{{apk.url}}">Download for Android</a></div>
+<p class="small">Version {{apk.version}}, {{apk.size}}, Android 8 or newer. <a href="android.html">What the Android app does</a></p>
+<div class="shot phone"><img src="android/1.png" width="822" height="1782" alt="The Android app sums up the phone's condition"><img src="android/4.png" width="822" height="1782" alt="The list of tests in the Android app"></div>
+</section>
+<svg class="pulse" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-10 72H500l34-58 58 100 41-72 20 30h560"/></svg>
+</div>
+<section class="band">
+<h2>Which one do I need?</h2>
+<table class="compare" style="margin-top:28px">
+<thead><tr><th scope="col">What you want to do</th><th scope="col">Desktop</th><th scope="col">Android</th></tr></thead>
+<tbody>
+<tr><th scope="row">Check an iPhone or iPad</th><td data-l="Desktop">Yes, by USB</td><td data-l="Android">No</td></tr>
+<tr><th scope="row">Check an Android phone</th><td data-l="Desktop">Yes, by USB, with USB debugging on</td><td data-l="Android">Yes, the phone it runs on</td></tr>
+<tr><th scope="row">Test screen, sound and sensors</th><td data-l="Desktop">Touchscreen and buttons of Android phones</td><td data-l="Android">Touch, display, speakers, microphone, vibration, buttons, sensors and flash</td></tr>
+<tr><th scope="row">Test a controller</th><td data-l="Desktop">Yes, with drift, range and vibration</td><td data-l="Android">Yes, with drift</td></tr>
+<tr><th scope="row">Consoles</th><td data-l="Desktop">PlayStation, Xbox, Switch, 3DS, PSP and Steam Deck</td><td data-l="Android">No</td></tr>
+<tr><th scope="row">Apps, backup and ringtones</th><td data-l="Desktop">Yes</td><td data-l="Android">No</td></tr>
+</tbody>
+</table>
+</section>
+<section class="band deep"><div class="two">
+<div class="stack"><h2>Test a controller right here</h2><p>Connect it by cable or Bluetooth and press a button. Your browser shows the sticks and buttons live and measures the drift, with nothing to install.</p><a class="button" href="tools.html">Open the online tests</a></div>
+<img src="desktop/controllers.webp" width="1770" height="1170" loading="lazy" alt="The controllers page of the desktop app, with a DualSense" style="border-radius:18px">
+</div></section>
+<section class="band">
+<h2>What you can count on</h2>
+<div class="points">
+<div><h3>Your data stays with you</h3><p>No account, no trackers and no ads. The Android app does not even ask for the internet permission.</p></div>
+<div><h3>It says what it cannot know</h3><p>An estimate is called an estimate. Whether a part is original, for example, no app can tell for certain.</p></div>
+<div><h3>Anyone can check it</h3><p>All the code is public. From it anyone can build the same Android file that you download here.</p></div>
+</div>
+</section>
+<script>
+{ // Marks the download that fits this device. All of them stay in reach.
+  const ua = navigator.userAgent, id = /Android/.test(ua) ? 'apk' : /Windows/.test(ua) ? 'windows' : /Linux/.test(ua) ? 'linux' : '';
+  const mine = document.getElementById(id);
+  if (mine) {
+    mine.classList.add('yours');
+    const note = document.createElement('span');
+    note.className = 'yours-note';
+    note.textContent = 'For this device';
+    mine.after(note);
+  }
+}
+</script>

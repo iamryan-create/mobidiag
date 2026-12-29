@@ -1,0 +1,25 @@
+title: Online tests for controllers, screen and sound
+description: Test a controller for stick drift, look for dead pixels, check touch, speakers and microphone in the browser. Nothing is recorded or sent.
+
+<section class="band deep">
+<div class="two" style="align-items:start">
+<div class="stack"><h1>Test a controller</h1><p class="lead" id="pad-name" role="status">Connect it by cable or Bluetooth, then press any button.</p>
+<div class="row"><button id="measure" disabled>Measure the drift</button><button id="rumble" class="plain" hidden>Vibrate</button></div>
+<p id="pad-odd" class="warn" hidden>The browser does not know the layout of this controller. The right stick may show something else, such as a trigger, and its drift may be wrong.</p>
+<p class="small">Move both sticks, let go, then measure. The browser decides which controllers it can read. The <a href="desktop.html">desktop app</a> knows more of them and shows their battery too.</p></div>
+<div><div class="pad" id="sticks"></div></div>
+</div>
+<div class="buttons" id="buttons" aria-label="Buttons"></div>
+</section>
+<section class="band">
+<h2>Test this device</h2>
+<div style="margin-top:28px">
+<div class="test"><div><h3>Display</h3><p>Fills the screen with plain colours. Look for dead pixels, stains and burn-in. Tap to change colour.</p></div><div><button id="display">Start the colours</button></div></div>
+<div class="test"><div><h3>Touch</h3><p>Draw over the whole screen, also with several fingers. A square that stays empty does not feel your finger.</p></div><div><button id="touch">Start the squares</button></div></div>
+<div class="test"><div><h3>Speakers</h3><p>Plays a short tone from one side at a time. Turn the volume down first if you wear headphones.</p></div><div class="row"><button id="left">Left</button><button id="right">Right</button></div></div>
+<div class="test"><div><h3>Microphone</h3><p>Shows how loud it hears you. The sound is not recorded and does not leave this page.</p></div><div><button id="mic">Start listening</button><p id="mic-note" role="status" hidden></p><div class="meter" aria-hidden="true"><i id="level"></i></div></div></div>
+</div>
+</section>
+<section class="band mint"><div class="two"><div class="stack"><h2>To know more about a phone</h2><p>A browser cannot see the battery's wear, the sensors or the storage. The apps can.</p></div><div class="row"><a class="button" href="android.html">Android app</a><a class="button plain" style="background:none;color:inherit" href="desktop.html">Desktop app</a></div></div></section>
+<div id="cover" role="dialog" aria-modal="true" aria-label="Full screen test" tabindex="-1" hidden><canvas></canvas><p></p></div>
+<script src="tools.js"></script>
