@@ -4,7 +4,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/*.webp", "fastlane/**", "src/mobidiag/ui/mobidiag.svg", ".github/workflows/pages.yml"]
+    paths: ["site/**", "fastlane/**", "src/mobidiag/art/**", "src/mobidiag/ui/mobidiag.svg", ".github/workflows/pages.yml"]
   workflow_run:
     workflows: [Release, Release for Android]
     types: [completed]
