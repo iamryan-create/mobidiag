@@ -1,0 +1,43 @@
+# Builds the site from site/ and publishes it on GitHub Pages, again after each release so that the downloads are the newest.
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/*.webp", "fastlane/**", "src/mobidiag/ui/mobidiag.svg", ".github/workflows/pages.yml"]
+  workflow_run:
+    workflows: [Release, Release for Android]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: pages
+
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          python3 site/build.py releases.json _site
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: publish
+        uses: actions/deploy-pages@v5
