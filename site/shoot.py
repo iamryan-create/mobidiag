@@ -68,6 +68,11 @@ class Studio:
             yield child
             yield from self.items(child)
 
+    def steam(self) -> None:
+        """Another of the sample controllers instead of the first one."""
+        self.app.controllers.choose(next(p.key for p in self.app.controllers._pads if p.model.figure == "steam-2026"))
+        self.wait(2600)
+
     def scroll(self, y: float) -> None:
         for item in self.items():
             if item.metaObject().className().startswith("ScrollPage") and item.isVisible() and item.isEnabled():
@@ -142,9 +147,16 @@ def narrow() -> None:
 
 
 def narrow_controllers() -> None:
-    s = Studio("light", height=1400, width=900)
-    s.open("controllers", 2600)
+    s = Studio(height=1400, width=900)
+    s.open("controllers", 1500)
+    s.steam()
     s.save("narrow-controllers", small=False)
+    s.close()
+
+
+def narrow_sticks() -> None:
+    s = Studio(height=1400, width=900)
+    s.open("controllers", 1500)
     s.app.controllers.startSticks()
     s.wait(9000)
     s.app.controllers.finishSticks()
@@ -181,22 +193,23 @@ def empty() -> None:
     s.close()
 
 
-def controllers(theme: str = "light", name: str = "controllers-light") -> None:
-    s = Studio(theme)
-    s.open("controllers", 2600)
-    s.save(name)
+def controllers() -> None:
+    s = Studio()
+    s.open("controllers", 1500)
+    s.steam()
+    s.save("controllers")
     s.close()
 
 
 def sticks() -> None:
-    s = Studio("light")
+    s = Studio()
     s.open("controllers", 1500)
     s.app.controllers.startSticks()
     s.wait(9000)
     s.app.controllers.finishSticks()
     s.wait(600)
     s.scroll(430)
-    s.save("sticks-light", small=False)
+    s.save("sticks", small=False)
     s.close()
 
 
@@ -244,7 +257,7 @@ SETS = {
     "narrow-consoles": narrow_consoles,
     "empty": empty,
     "controllers": controllers,
-    "controllers-dark": lambda: controllers("dark", "controllers"),
+    "narrow-sticks": narrow_sticks,
     "sticks": sticks,
     "consoles": consoles,
     "every-console": every_console,

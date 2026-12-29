@@ -148,6 +148,28 @@ def icon(name: str) -> str:
     return re.sub(r"\s+", " ", svg).strip().replace("<svg ", '<svg class="icon" aria-hidden="true" ', 1)
 
 
+def size(picture: Path) -> tuple[int, int]:
+    """Width and height of a WebP file, from its first bytes."""
+    head = picture.read_bytes()[:30]
+    if head[12:16] == b"VP8X":
+        return 1 + int.from_bytes(head[24:27], "little"), 1 + int.from_bytes(head[27:30], "little")
+    if head[12:16] == b"VP8L":
+        bits = int.from_bytes(head[21:25], "little")
+        return 1 + (bits & 0x3FFF), 1 + (bits >> 14 & 0x3FFF)
+    return int.from_bytes(head[26:28], "little") & 0x3FFF, int.from_bytes(head[28:30], "little") & 0x3FFF
+
+
+def measured(text: str, out: Path) -> str:
+    """Gives every picture its size. Without it a picture has no height until it arrives, and one that is cut
+    by its frame can then lie outside of it: Firefox takes that for a picture out of sight and never loads it."""
+
+    def one(match: re.Match) -> str:
+        tag, name = match.group(), match[1]
+        return tag if " width=" in tag else tag[:-1] + ' width="{}" height="{}">'.format(*size(out / name))
+
+    return re.sub(r'<(?:img|source)\b[^>]*?\bsrc(?:set)?="([\w/-]+\.webp)"[^>]*>', one, text)
+
+
 def crop(match: re.Match) -> str:
     name, x, y, width, height, second, text = match.groups()
     image = f'<img src="screens/{name}.webp" alt="{escape(text)}" loading="lazy" decoding="async">'
@@ -187,7 +209,7 @@ def build(releases_file: Path, out: Path) -> None:
     raw = {"changelog": changelog(releases), "credits": credits(), "tones": tones(), "swatches": swatches()}
     files = {n: {"url": values[f"{n}.url"], "size": values[f"{n}.size"], "version": values[f"{n}.version"]} for n in FILES}
     raw["files"] = json.dumps(files)
-    raw["dualsense"] = (ART / "controllers/dualsense.json").read_text().strip()
+    raw["pad"] = (HERE / "steam-controller.json").read_text().strip()
     # A new address for each new version, so that no browser keeps an old one.
     for name in ("style.css", "site.js"):
         raw[name] = f"{name}?{hashlib.sha256((HERE / 'static' / name).read_bytes()).hexdigest()[:8]}"
@@ -212,7 +234,7 @@ def build(releases_file: Path, out: Path) -> None:
         text = re.sub(r"{{shot (\S+) / (\S+ \d+ \d+ \d+ \d+) ([^}]+)}}", shot, text)
         if missing := re.findall(r"{{[^}]*}}", text):
             raise SystemExit(f"{page.name}: nothing to put in {missing}")
-        (out / page.name).write_text(text)
+        (out / page.name).write_text(measured(text, out))
     listed = [URL if p.stem == "index" else URL + p.name for p in pages if p.stem != "404"]
     entries = "".join(f"<url><loc>{address}</loc></url>" for address in listed)
     (out / "sitemap.xml").write_text(
