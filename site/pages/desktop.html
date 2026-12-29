@@ -1,45 +1,57 @@
 title: mobidiag for Linux and Windows
-description: Check and manage Android phones, iPhones, controllers and consoles from a Linux or Windows computer, over USB. Free and open source.
+description: Read battery, storage and hardware of Android phones and iPhones over USB. Copy photos, manage apps, change ringtones, read crash reports. Free and open source.
 
-<section class="band deep"><div class="two">
-<div class="stack"><h1>mobidiag for Linux and Windows</h1>
-<p class="lead">Connect a phone, a controller or a console and see its condition. Copy its files, manage its apps and change its ringtones from the same window.</p>
-<div class="row"><a class="button" href="{{linux.url}}">Linux, {{linux.size}}</a><a class="button" href="{{windows.url}}">Windows, {{windows.size}}</a></div>
-<p class="small">Version {{linux.version}}, {{linux.date}}. <a href="{{linux.notes}}">What is new</a></p></div>
-<img src="desktop/screenshot.webp" width="1770" height="1170" alt="Battery, storage and system of an Android phone" style="border-radius:18px;box-shadow:0 0 0 1px #35595b">
-</div></section>
-<section class="band">
-<h2>What it does</h2>
-<div class="points">
-<div><h3>Diagnosis</h3><p>Battery, storage, memory, system and security, with checks that say what needs attention.</p></div>
-<div><h3>Backup and apps</h3><p>Copies photos and videos, makes a full iPhone backup in Apple's format, installs and removes apps.</p></div>
-<div><h3>Ringtones</h3><p>Hundreds of free sounds, from chiptune to calm piano, set as ringtones on Android and iPhone.</p></div>
-<div><h3>Controllers</h3><p>DualSense, DualShock, Xbox, Switch and both Steam Controllers: buttons live, stick drift and range, vibration.</p></div>
-<div><h3>Consoles</h3><p>Status of PlayStation and Xbox, screenshots of the Switch, saves of 3DS and PSP, health of the Steam Deck.</p></div>
-<div><h3>Firmware and logs</h3><p>Versions of iOS that Apple still signs, live log and crash reports. Installing firmware is so far tested only with simulated devices.</p></div>
-</div>
-<div class="screens">
-<figure><img src="desktop/diagnosis.webp" width="1770" height="1170" loading="lazy" alt="Diagnosis page"><figcaption>Diagnosis: checks and hardware details</figcaption></figure>
-<figure><img src="desktop/ringtones.webp" width="1770" height="1170" loading="lazy" alt="Ringtones page"><figcaption>Ringtones: listen, then set</figcaption></figure>
-<figure><img src="desktop/controllers.webp" width="1770" height="1170" loading="lazy" alt="Controllers page"><figcaption>Controllers: every button as you press it</figcaption></figure>
-<figure><img src="desktop/consoles.webp" width="1770" height="1170" loading="lazy" alt="Consoles page"><figcaption>Consoles: nothing on them is deleted</figcaption></figure>
-</div>
+<section class="head wrap">
+<h1>One window for every phone you plug in.</h1>
+<p class="lead">mobidiag reads Android phones, iPhones, iPads and iPods touch over USB. It puts no app of its own on them, and it asks before it changes anything.</p>
+<div class="actions"><a class="button" data-get href="download.html">Download</a><a class="link" href="download.html">Linux and Windows, version {{linux.version}} {{icon arrow-right}}</a></div>
 </section>
-<section class="band deep"><div class="two" style="align-items:start">
-<div class="stack" id="linux"><h2>Install on Linux</h2>
-<p>For distributions of 2022 or later: Ubuntu 22.04, Debian 12, Fedora, Arch, openSUSE Leap 16 and others with glibc 2.34.</p>
-<ol><li>Download the <a href="{{linux.url}}">AppImage</a>.</li><li>In the folder where it is, let it run:<pre><code>chmod +x mobidiag-*.AppImage</code></pre></li><li>Prepare the computer, once:<pre><code>./mobidiag-*.AppImage setup</code></pre></li><li>Open it:<pre><code>./mobidiag-*.AppImage</code></pre></li></ol></div>
-<div class="stack" id="windows"><h2>Install on Windows</h2>
-<p>For Windows 10 version 1809 or later and Windows 11. It needs no administrator.</p>
-<ol><li>Open the <a href="{{windows.url}}">installer</a>.</li><li>The file is not signed, so Windows may ask: choose <em>More info</em>, then <em>Run anyway</em>.</li><li>For an iPhone, install <em>Apple Devices</em> from the Microsoft Store and open it once.</li></ol>
-<p>There is also a <a href="{{zip.url}}">.zip file</a> ({{zip.size}}) to use without installing.</p></div>
-</div></section>
-<section class="band">
-<h2>Files of version {{linux.version}}</h2>
-<div class="files">
-<div class="file"><h3>Linux AppImage</h3><a class="button" href="{{linux.url}}">Download, {{linux.size}}</a><code>SHA-256 {{linux.sha}}</code></div>
-<div class="file"><h3>Windows installer</h3><a class="button" href="{{windows.url}}">Download, {{windows.size}}</a><code>SHA-256 {{windows.sha}}</code></div>
-<div class="file"><h3>Windows without installing</h3><a class="button" href="{{zip.url}}">Download, {{zip.size}}</a><code>SHA-256 {{zip.sha}}</code></div>
+
+<div class="deep wrap">
+<nav class="index" aria-label="On this page">
+<a href="#overview" class="on">{{icon smartphone}}Overview</a><a href="#diagnosis">{{icon stethoscope}}Diagnosis</a><a href="#apps">{{icon layout-grid}}Apps</a><a href="#backup">{{icon archive}}Backup</a><a href="#ringtones">{{icon bell-ring}}Ringtones</a><a href="#firmware">{{icon cpu}}Firmware</a><a href="#logs">{{icon scroll-text}}Logs</a><a href="#colours">{{icon settings-2}}Colours</a><a href="#command-line">{{icon terminal}}Command line</a>
+</nav>
+<div>
+<section id="overview"><h2>Overview</h2><p>The phone as it looks, or drawn to scale from its own measures. Next to it the three things people ask about first: battery, storage and system.</p>{{shot overview / narrow-overview 271 74 614 640 The Overview page with a Pixel 9 Pro: battery at 96 percent of its original charge, storage by kind, memory and system}}
+<div class="facts"><div><h3>Battery</h3><p>Original capacity, cycles, temperature, voltage. An estimate is marked as one.</p></div><div><h3>Storage</h3><p>Apps, photos, videos, system. On an iPhone, also what iOS can free by itself.</p></div><div><h3>Always at hand</h3><p>Screenshot, report, restart and shut down. Screenshots work on iOS up to 16.</p></div></div></section>
+
+<section id="diagnosis"><h2>Diagnosis</h2><p>First the verdicts, then the hardware behind them. On Android you can also slide a finger across the whole screen and press each button: the parts that answer are marked on the computer.</p>{{shot diagnosis / narrow-diagnosis 278 88 594 698 The Diagnosis page: six checks, the touchscreen test, and the display, cameras and processor of the phone}}
+<table class="table"><thead><tr><th scope="col">Check</th><th scope="col">Worth a look</th><th scope="col">Serious</th></tr></thead><tbody>
+<tr><th scope="row">Battery capacity</th><td data-l="Worth a look">Below 80% of the original</td><td aria-label="No limit">–</td></tr>
+<tr><th scope="row">Battery temperature</th><td data-l="Worth a look">45 °C or more</td><td data-l="Serious">55 °C or more</td></tr>
+<tr><th scope="row">Storage used</th><td data-l="Worth a look">90% or more</td><td data-l="Serious">97% or more</td></tr>
+<tr><th scope="row">Security updates, Android</th><td data-l="Worth a look">More than a year old</td><td aria-label="No limit">–</td></tr>
+<tr><th scope="row">System integrity, Android</th><td data-l="Worth a look">Modified system or unlocked bootloader</td><td data-l="Serious">Failed verification</td></tr>
+</tbody></table>
+<p>These limits are mobidiag’s own, not those of the makers. They are public, in <a href="https://github.com/iamryan-create/mobidiag/blob/main/src/mobidiag/health.py">one file of the source code</a>.</p></section>
+
+<section id="apps"><h2>Apps</h2><p>Every app with its version and size, the largest first. Drop an APK on the page to install it, or an IPA that is signed for your device. Remove an app with one click and one confirmation.</p>{{crop apps 278 88 894 688 / narrow-apps 278 80 594 580 The list of installed apps, with a search field and a button to install an APK}}</section>
+
+<section id="backup"><h2>Backup</h2><p>Photos and videos are copied to a folder you choose, with their dates. Run it again and only the new ones are added. For an iPhone there is also the full backup, in the format that Finder and iTunes can put back.</p>{{crop iphone-backup 278 88 720 602 / narrow-iphone-backup 278 88 594 602 Copy of photos and videos, and full backup of an iPhone}}</section>
+
+<section id="ringtones"><h2>Ringtones</h2><p>{{sounds}} sounds from free libraries, sorted by style, each with its author and licence. Or open a song of your own. Choose the best part, send it to the phone, and on Android it is set at once.</p>{{shot ringtones / narrow-ringtones 278 88 594 620 The Ringtones page: a list of sounds by style, and the chosen one with its waveform}}
+<p class="note">An iPhone lists the new tone after a restart. You then choose it in its settings.</p></section>
+
+<section id="firmware"><h2>Firmware</h2><p>An iPhone accepts only the versions that Apple still signs. mobidiag shows which ones those are for your exact model, downloads the file and checks it. An update keeps your data. An erase starts only after you type ERASE.</p>{{crop iphone-firmware 278 88 894 396 / narrow-iphone-firmware 278 88 594 420 Two versions of iOS that Apple signs and two that it no longer signs}}
+<p class="note">Installing works from Linux, for the iPhone 5s and later. It has so far been tested only with simulated devices, so make a backup first. On Windows, mobidiag gets the file ready for Apple Devices or iTunes. Android phones can restart into their bootloader or recovery, but are not flashed.</p></section>
+
+<section id="logs"><h2>Logs</h2><p>What the phone is doing right now, line by line, with a filter. On an iPhone also the crash reports: mobidiag reads the one of a system crash and tells you which part did not answer.</p>{{shot logs / narrow-iphone-logs 278 88 594 466 The live log of an iPhone, and a summary of its crash reports}}</section>
+
+<section id="colours"><h2>Black, white and eight colours</h2><p>Plain by default. Give the interface a colour, or let it take the one of the phone that is connected.</p>
+<div class="swatches" role="group" aria-label="Colour of the interface">{{swatches}}</div>
+<span class="window"><img id="coloured" src="screens/colour-mono-small.webp" srcset="screens/colour-mono-small.webp 1200w, screens/colour-mono.webp 2400w" sizes="(max-width: 1280px) 94vw, 980px" width="1200" height="800" alt="The Overview page in the chosen colour" loading="lazy"></span>
+<p>The keys Ctrl and 1 to 9 open the pages, F5 reads the phone again.</p></section>
+
+<section id="command-line"><h2>Also without a window</h2><p>The same report as text or JSON, for scripts and workshops. It leaves out the IMEI and other private numbers unless you ask for them.</p>
+<pre class="term" tabindex="0"><code>mobidiag                        <i># report of every connected device</i>
+mobidiag list                   <i># the devices and their state</i>
+mobidiag report --json          <i># for other programs</i>
+mobidiag report -o report.json  <i># text on screen, JSON to a file</i></code></pre>
+<p>It ends with 0 when all is well, 1 when something needs attention, 2 when no device is connected.</p></section>
 </div>
-<p style="margin-top:22px" class="muted">Which devices it was tried on: see <a href="https://github.com/iamryan-create/mobidiag#tested-on">Tested on</a>.</p>
+</div>
+
+<section class="get wrap">
+<h2 class="big">There is more on the other ports.</h2>
+<div class="actions" style="justify-content:center;margin-top:32px"><a class="button" href="controllers.html">Controllers and consoles</a><a class="link" href="download.html">Download mobidiag {{icon arrow-right}}</a></div>
 </section>

@@ -2,31 +2,57 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>{{title}}</title>
+{{base}}<title>{{title}}</title>
 <meta name="description" content="{{description}}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1a1c">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mobidiag">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{description}}">
-<meta property="og:image" content="https://iamryan-create.github.io/mobidiag/icon.png">
+<meta property="og:url" content="{{address}}">
+<meta property="og:image" content="https://iamryan-create.github.io/mobidiag/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{{address}}">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="instrument-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="instrument-sans-semibold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{style.css}}">
+<script data-page="{{page}}">
+(c => {
+c.add('js');
+if (document.currentScript.dataset.page === 'index' && !matchMedia('(prefers-reduced-motion: reduce)').matches) { c.add('intro', 'intro-cable'); setTimeout(() => c.remove('intro', 'intro-cable'), 6000); }
+})(document.documentElement.classList);
+</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobidiag","description":"Checks and manages Android phones, iPhones, game controllers and consoles.","url":"https://iamryan-create.github.io/mobidiag/","applicationCategory":"UtilitiesApplication","operatingSystem":"Linux, Windows 10, Windows 11, Android 8+","softwareVersion":"{{linux.version}}","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Person","name":"iamryan-create","url":"https://github.com/iamryan-create"}}</script>
 </head>
-<body class="{{page}}">
+<body class="page-{{page}}">
 <a class="skip" href="#main">Skip to the content</a>
-<header>
-<a class="brand" href="index.html"><img src="icon.svg" alt="" width="32" height="32">mobidiag</a>
-<nav aria-label="Pages">{{links}}</nav>
+<header class="top">
+<div class="bar">
+<a class="brand" href="index.html" aria-label="mobidiag, home"><img src="icon.svg" alt="" width="28" height="28">mobidiag</a>
+<nav id="nav" aria-label="Main">{{links}}<a class="nav-code" href="https://github.com/iamryan-create/mobidiag">GitHub</a></nav>
+<a class="button small" href="download.html">Download</a>
+<button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i></i><i></i></button>
+</div>
 </header>
 <main id="main">
 {{body}}
 </main>
-<footer>
-<p>Made by <a href="https://github.com/iamryan-create">iamryan-create</a>. Free software under the <a href="https://github.com/iamryan-create/mobidiag/blob/main/LICENSE">GPL, version 3 or later</a>.</p>
-<nav aria-label="More"><a href="https://github.com/iamryan-create/mobidiag">Source code</a><a href="https://github.com/iamryan-create/mobidiag/issues">Report a problem</a><a href="https://github.com/iamryan-create/mobidiag/releases">All versions</a><a href="privacy.html">Privacy</a></nav>
-<p class="small">The screenshots show invented devices. Apple, iPhone, Android, Pixel, PlayStation, Xbox, Nintendo Switch, Steam and the other names belong to their owners, who have no part in this project. <a href="https://github.com/iamryan-create/mobidiag#license-and-credits">Credits for photos, icons and font</a>.</p>
+<footer class="foot">
+<div class="foot-in">
+<div class="foot-brand"><a class="brand" href="index.html"><img src="icon.svg" alt="" width="28" height="28" loading="lazy">mobidiag</a>
+<p>Free software, made by <a href="https://github.com/iamryan-create">iamryan-create</a>.</p></div>
+<nav aria-label="Product"><h2>Product</h2><a href="desktop.html">Desktop</a><a href="controllers.html">Controllers and consoles</a><a href="android.html">Android</a><a href="download.html">Download</a></nav>
+<nav aria-label="Support"><h2>Support</h2><a href="help.html">Help</a><a href="changelog.html">Changelog</a><a href="https://github.com/iamryan-create/mobidiag/issues">Report a problem</a></nav>
+<nav aria-label="Project"><h2>Project</h2><a href="https://github.com/iamryan-create/mobidiag">Source code</a><a href="https://github.com/iamryan-create/mobidiag/blob/main/LICENSE">Licence, GPL 3 or later</a><a href="credits.html">Credits</a><a href="privacy.html">Privacy</a></nav>
+</div>
+<p class="legal">Screens show sample devices. Apple, iPhone, iPad, Android, Pixel, PlayStation, DualSense, Xbox, Nintendo Switch, Steam and the other names belong to their owners, who have no part in this project.</p>
 </footer>
+<script type="application/json" id="files">{{files}}</script>
+<script src="{{site.js}}" defer></script>
 </body>
 </html>

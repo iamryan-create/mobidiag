@@ -1,63 +1,135 @@
-title: mobidiag
-description: Free, open source app to check phones, controllers and consoles. One version for Linux and Windows, one that runs on the Android phone itself.
+title: mobidiag: check phones, controllers and consoles
+description: Plug in an Android phone, an iPhone, a controller or a console and see how it is really doing. Free and open source, for Linux, Windows and Android.
 
-<div class="band intro">
-<h1>Check your phone, controllers and consoles</h1>
-<p class="lead muted">mobidiag is free and open source. There are two apps: choose where to run it.</p>
+<section class="hero" id="hero">
+<div class="hero-head">
+<h1><span>Plug it in.</span> <span class="answer">See how it’s really doing.</span></h1>
+<div class="hero-side">
+<p>mobidiag checks Android phones, iPhones, controllers and consoles from your computer. Free, open source, no account.</p>
+<div class="actions"><a class="button" data-get href="download.html">Download</a><a class="link" href="download.html">All downloads {{icon arrow-right}}</a></div>
 </div>
-<div class="split">
-<section class="half deep">
-<h2>On a computer</h2>
-<p>Connect an Android phone, an iPhone, a controller or a console to Linux or Windows. Read its condition, copy its files and manage its apps.</p>
-<div class="row"><a class="button" id="linux" href="{{linux.url}}">Download for Linux</a><a class="button" id="windows" href="{{windows.url}}">Download for Windows</a></div>
-<p class="small">Version {{linux.version}}, 64-bit. <a href="desktop.html">What the desktop app does</a></p>
-<div class="shot pc"><img src="desktop/screenshot.webp" width="1770" height="1170" alt="The desktop app shows the battery, storage and system of a phone"></div>
-</section>
-<section class="half mint">
-<h2>On an Android phone</h2>
-<p>Check the phone in your hand without a computer: what it is made of, whether each part works, and what is connected to it.</p>
-<div class="row"><a class="button" id="apk" href="{{apk.url}}">Download for Android</a></div>
-<p class="small">Version {{apk.version}}, {{apk.size}}, Android 8 or newer. <a href="android.html">What the Android app does</a></p>
-<div class="shot phone"><img src="android/1.png" width="822" height="1782" alt="The Android app sums up the phone's condition"><img src="android/4.png" width="822" height="1782" alt="The list of tests in the Android app"></div>
-</section>
-<svg class="pulse" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-10 72H500l34-58 58 100 41-72 20 30h560"/></svg>
 </div>
-<section class="band">
-<h2>Which one do I need?</h2>
-<table class="compare" style="margin-top:28px">
-<thead><tr><th scope="col">What you want to do</th><th scope="col">Desktop</th><th scope="col">Android</th></tr></thead>
-<tbody>
-<tr><th scope="row">Check an iPhone or iPad</th><td data-l="Desktop">Yes, by USB</td><td data-l="Android">No</td></tr>
-<tr><th scope="row">Check an Android phone</th><td data-l="Desktop">Yes, by USB, with USB debugging on</td><td data-l="Android">Yes, the phone it runs on</td></tr>
-<tr><th scope="row">Test screen, sound and sensors</th><td data-l="Desktop">Touchscreen and buttons of Android phones</td><td data-l="Android">Touch, display, speakers, microphone, vibration, buttons, sensors and flash</td></tr>
-<tr><th scope="row">Test a controller</th><td data-l="Desktop">Yes, with drift, range and vibration</td><td data-l="Android">Yes, with drift</td></tr>
-<tr><th scope="row">Consoles</th><td data-l="Desktop">PlayStation, Xbox, Switch, 3DS, PSP and Steam Deck</td><td data-l="Android">No</td></tr>
-<tr><th scope="row">Apps, backup and ringtones</th><td data-l="Desktop">Yes</td><td data-l="Android">No</td></tr>
-</tbody>
-</table>
+<div class="stage-hero">
+<div class="cable" aria-hidden="true"><svg viewBox="0 0 220 40" width="220" height="40"><path d="M0 20H150" stroke="#2b2d2d" stroke-width="9"/><path d="M0 17.5H150" stroke="#4a4d4d" stroke-width="1.5"/><path class="current" d="M0 20H150" pathLength="1"/><rect x="146" y="6" width="50" height="28" rx="8" fill="#1d1f1f" stroke="#55595a"/><rect x="196" y="12" width="22" height="16" rx="4.5" fill="#b9bdbd"/><rect x="199" y="15" width="19" height="1.5" fill="#fff"/></svg></div>
+<div class="window app" id="app">
+<picture class="app-now"><source media="(max-width: 900px)" srcset="screens/narrow-overview.webp" width="900" height="1400"><img src="screens/overview-small.webp" srcset="screens/overview-small.webp 1200w, screens/overview.webp 2400w" sizes="(max-width: 1280px) 94vw, 1240px" width="1200" height="800" fetchpriority="high" alt="The Overview page of mobidiag: a Pixel 9 Pro with its battery, storage and system"></picture>
+<div class="app-tabs" role="group" aria-label="Pages of the app">
+<button type="button" style="--n:0" data-tab="overview" aria-pressed="true">Overview</button>
+<button type="button" style="--n:1" data-tab="diagnosis" aria-pressed="false">Diagnosis</button>
+<button type="button" style="--n:2" data-tab="apps" aria-pressed="false">Apps</button>
+<button type="button" style="--n:3" data-tab="backup" aria-pressed="false">Backup</button>
+<button type="button" style="--n:4" data-tab="ringtones" aria-pressed="false">Ringtones</button>
+<button type="button" style="--n:5" data-tab="firmware" aria-pressed="false">Firmware</button>
+<button type="button" style="--n:6" data-tab="logs" aria-pressed="false">Logs</button>
+<button type="button" data-tab="controllers" aria-pressed="false">Controllers</button>
+<button type="button" data-tab="consoles" aria-pressed="false">Consoles</button>
+</div>
+</div>
+</div>
+<p class="hint">This is the app, version {{linux.version}}, with sample devices.<span> Choose a page in its sidebar.</span></p>
 </section>
-<section class="band deep"><div class="two">
-<div class="stack"><h2>Test a controller right here</h2><p>Connect it by cable or Bluetooth and press a button. Your browser shows the sticks and buttons live and measures the drift, with nothing to install.</p><a class="button" href="tools.html">Open the online tests</a></div>
-<img src="desktop/controllers.webp" width="1770" height="1170" loading="lazy" alt="The controllers page of the desktop app, with a DualSense" style="border-radius:18px">
-</div></section>
-<section class="band">
-<h2>What you can count on</h2>
-<div class="points">
-<div><h3>Your data stays with you</h3><p>No account, no trackers and no ads. The Android app does not even ask for the internet permission.</p></div>
-<div><h3>It says what it cannot know</h3><p>An estimate is called an estimate. Whether a part is original, for example, no app can tell for certain.</p></div>
-<div><h3>Anyone can check it</h3><p>All the code is public. From it anyone can build the same Android file that you download here.</p></div>
+
+<section class="say wrap"><p data-words>Your phone keeps count of everything: how worn the battery is, what fills the storage, why it restarted last Tuesday. It just never tells you. mobidiag reads those counts and puts them in plain words.</p></section>
+
+<section class="story wrap" id="story" aria-label="What mobidiag reads">
+<ol class="steps">
+<li data-screen="iphone" data-area="618 216 554 209"><h2>How worn the battery is</h2><p>Original capacity, charge cycles, temperature and voltage, read from the phone. Where a phone gives only an estimate, mobidiag says so.</p>{{crop iphone 618 216 554 209 The battery of an iPhone 12 Pro holds 91 percent of its original charge after 612 cycles}}</li>
+<li data-screen="iphone" data-area="618 440 554 150"><h2>What fills the storage</h2><p>Apps, photos, videos and system, each with its size. On an iPhone, also the space that iOS can free by itself.</p>{{crop iphone 618 440 554 150 Storage of the iPhone by kind: apps 96 GB, photos 142 GB, other 85 GB}}</li>
+<li data-screen="diagnosis" data-area="278 88 894 252"><h2>What needs attention</h2><p>Battery, heat, storage, system integrity and security updates. Each one is checked against a <a href="https://github.com/iamryan-create/mobidiag#checks">limit you can read</a>.</p>{{crop diagnosis 278 88 894 252 / narrow-diagnosis 278 88 594 425 Six checks of a Pixel 9 Pro, all fine}}</li>
+<li data-screen="iphone-logs" data-area="850 88 322 424"><h2>Why it restarted</h2><p>When an iPhone crashes, it writes down which part stopped answering. mobidiag finds that line, so a repair starts in the right place.</p>{{crop iphone-logs 850 88 322 424 Crash reports: the system crashed three times, and the last report says that mic1 did not answer}}</li>
+</ol>
+<div class="stage" aria-hidden="true"><div class="stage-in"><img data-screen="iphone" src="screens/iphone.webp" alt="" loading="lazy"><img data-screen="diagnosis" src="screens/diagnosis.webp" alt="" loading="lazy"><img data-screen="iphone-logs" src="screens/iphone-logs.webp" alt="" loading="lazy"><i class="spot"></i></div></div>
+</section>
+
+<section class="do wrap">
+<h2 class="big" data-in>Then do something about it.</h2>
+<div class="grid">
+<div class="cell sounds" data-in>
+<div class="cell-text"><h3>Ringtones</h3><p>{{sounds}} free sounds, or any song you have. Pick one, trim it, put it on the phone. On an iPhone too. Press play: these four are in the app.</p></div>
+<ul class="tones" id="tones">{{tones}}</ul>
+</div>
+<div class="cell" data-in><div class="cell-text"><h3>Backup</h3><p>Copies every photo and skips the ones you already have. Full iPhone backups stay in Apple’s own format.</p></div><div class="peek">{{crop iphone-backup 278 367 720 323 / narrow-iphone-backup 278 367 594 323 Full backup of an iPhone, encrypted, with the folder it goes to}}</div></div>
+<div class="cell" data-in><div class="cell-text"><h3>Apps</h3><p>What is installed and how big it is. Install an APK or IPA from the computer, remove what you don’t need.</p></div><div class="peek">{{crop apps 278 140 894 636 / narrow-apps 278 140 594 520 A list of installed apps with their sizes}}</div></div>
+<div class="cell wide" data-in><div class="cell-text"><h3>Firmware</h3><p>Which versions of iOS Apple still signs for your model, today. mobidiag checks the file, the model and the battery before it writes anything. Installing works on Linux.</p></div><div class="peek">{{crop iphone-firmware 278 88 894 396 / narrow-iphone-firmware 278 88 594 420 Versions of iOS for an iPhone 12 Pro: two are signed, two are not}}</div></div>
+</div>
+<a class="link" href="desktop.html">Everything the desktop app does {{icon arrow-right}}</a>
+</section>
+
+<section class="sheet light" id="drift">
+<div class="wrap">
+<div class="drift-head"><h2 class="big" data-in>Is it drifting, or is it you?</h2><p class="lead" data-in>Connect a controller and mobidiag draws it live, then measures how far each stick strays from its centre and whether it reaches the edge.</p></div>
+<div class="drift" role="img" aria-label="A DualSense in the test: the left stick rests up to 9 percent off centre, the right one stops at 87 percent of its travel in one direction">
+<div class="pad" id="pad" data-places='{{dualsense}}'><img src="photos/dualsense.webp" alt="" width="1000" height="694" loading="lazy"></div>
+<div class="plots">
+<div class="plot" data-stick="left"><svg viewBox="-60 -60 120 120"><path class="trace"/><circle r="55"/><circle r="27.5"/><path d="M-55 0H55M0-55V55"/><circle class="dot" r="4.2"/></svg><p>Left<strong>9%</strong><span>x -8 &nbsp;y -2</span></p></div>
+<div class="plot" data-stick="right"><svg viewBox="-60 -60 120 120"><path class="trace"/><circle r="55"/><circle r="27.5"/><path d="M-55 0H55M0-55V55"/><circle class="dot" r="4.2"/></svg><p>Right<strong>1%</strong><span>x 1 &nbsp;y 0</span></p></div>
+</div>
+<ul class="verdicts" id="verdicts">
+<li class="warn">{{icon triangle-alert}}<p><strong>Left stick: it drifts slightly</strong>At rest it is off centre by up to 9%, to the left. Most games hide it; set the dead zone to 11% in the ones that do not.</p></li>
+<li class="ok">{{icon circle-check}}<p><strong>Right stick: no drift</strong>At rest it stays within 1% of the centre.</p></li>
+<li class="ok">{{icon circle-check}}<p><strong>Left stick: full travel all round</strong>It reaches 100% of full travel in every direction.</p></li>
+<li class="warn">{{icon triangle-alert}}<p><strong>Right stick: it stops a little short</strong>It reaches between 87% and 100% of full travel.</p></li>
+</ul>
+</div>
+<div class="drift-foot"><p class="photo-by">Photo of the DualSense: Chris Woodrich, <a href="credits.html">CC BY-SA 4.0</a></p>
+<button type="button" class="link again" id="again" hidden>{{icon rotate-cw}} Run the test again</button></div>
 </div>
 </section>
-<script>
-{ // Marks the download that fits this device. All of them stay in reach.
-  const ua = navigator.userAgent, id = /Android/.test(ua) ? 'apk' : /Windows/.test(ua) ? 'windows' : /Linux/.test(ua) ? 'linux' : '';
-  const mine = document.getElementById(id);
-  if (mine) {
-    mine.classList.add('yours');
-    const note = document.createElement('span');
-    note.className = 'yours-note';
-    note.textContent = 'For this device';
-    mine.after(note);
-  }
-}
-</script>
+
+<section class="consoles wrap" id="consoles">
+<div class="consoles-list">
+<h2 class="big" data-in>Consoles answer, too.</h2>
+<div class="names" role="group" aria-label="Consoles">
+<button type="button" aria-pressed="true" data-show="deck"><b>Steam Deck</b><span class="fold"><span>Battery wear, SSD health and temperatures, over SSH</span></span></button>
+<button type="button" aria-pressed="false" data-show="ps"><b>PlayStation</b><span class="fold"><span>PS5 and PS4: on or resting, system version, running game</span></span></button>
+<button type="button" aria-pressed="false" data-show="switch"><b>Switch</b><span class="fold"><span>Screenshots and videos copied by USB, sorted by game</span></span></button>
+<button type="button" aria-pressed="false" data-show="psp"><b>PSP and 3DS</b><span class="fold"><span>Saves, photos and space, from the memory card</span></span></button>
+<button type="button" aria-pressed="false" data-show="xbox"><b>Xbox</b><span class="fold"><span>One and Series: its name and whether it is on</span></span></button>
+</div>
+</div>
+<div class="cards">
+<div class="card on" data-card="deck">{{crop consoles-all 278 1256 860 836 / narrow-consoles 278 1276 594 446 A Steam Deck OLED: battery at 92 percent of its design capacity, SSD without warnings, temperatures}}</div>
+<div class="card" data-card="ps">{{crop consoles-all 278 2110 860 284 / narrow-consoles 278 2266 594 284 A PlayStation 5 that is on, with its system software and the running game}}{{crop consoles-all 278 2412 860 252 / narrow-consoles 278 2568 594 252 A PlayStation 4 in rest mode}}</div>
+<div class="card" data-card="switch">{{crop consoles-all 278 142 860 348 / narrow-consoles 278 142 594 368 A Nintendo Switch OLED with its screenshots and videos ready to copy}}</div>
+<div class="card" data-card="psp">{{crop consoles-all 278 508 860 730 / narrow-consoles 278 528 594 730 A PSP with its saved games, photos and videos}}</div>
+<div class="card" data-card="xbox">{{crop consoles-all 278 2682 860 220 / narrow-consoles 278 2838 594 220 An Xbox that is on}}</div>
+</div>
+</section>
+
+<section class="sheet paint" style="--c:#ffd23f">
+<div class="wrap">
+<div class="paint-head"><h2 class="big">Plain black. Plain white. Or yours.</h2>
+<div><p>The app comes in black and white. Pick a colour and it follows, or let it take the one of your phone.</p><div class="swatches" role="group" aria-label="Colour of the interface">{{swatches}}</div></div></div>
+<div class="paint-window"><span class="window"><img id="coloured" src="screens/colour-yellow-small.webp" srcset="screens/colour-yellow-small.webp 1200w, screens/colour-yellow.webp 2400w" sizes="(max-width: 900px) 190vw, (max-width: 1280px) 94vw, 1240px" width="1200" height="800" alt="The Overview page in the chosen colour" loading="lazy"></span></div>
+</div>
+</section>
+
+<section class="pocket wrap">
+<div class="pocket-text">
+<h2 class="big" data-in>No computer around? Use the phone itself.</h2>
+<p class="lead" data-in>mobidiag for Android shows what your phone is made of, then walks you through its tests: screen, sound, sensors, buttons, vibration.</p>
+<dl class="figures" data-in><div><dt>to download</dt><dd>{{apk.size}}</dd></div><div><dt>or newer</dt><dd>Android 8</dd></div><div><dt>internet permission</dt><dd>None</dd></div></dl>
+<div class="actions" data-in><a class="button" href="{{apk.url}}">Download for Android</a><a class="link" href="android.html">See the Android app {{icon arrow-right}}</a></div>
+</div>
+<div class="phones"><span class="handset"><img src="screens/android-phone.webp" width="822" height="1782" alt="The summary of a phone, everything looks fine" loading="lazy"></span><span class="handset"><img src="screens/android-processor.webp" width="822" height="1782" alt="The clock of each core, live" loading="lazy"></span><span class="handset"><img src="screens/android-tests.webp" width="822" height="1782" alt="The list of guided tests" loading="lazy"></span></div>
+</section>
+
+<section class="open wrap">
+<h2 class="big" data-in>What it reads is yours.</h2>
+<ul>
+<li data-in><strong>No account, no ads, no statistics.</strong><span>What mobidiag reads stays on your computer or your phone. The <a href="privacy.html">privacy page</a> lists every site it asks, and why.</span></li>
+<li data-in><strong>It reads first and asks before it changes.</strong><span>Nothing is ever deleted from a console. An iPhone is erased only after you type ERASE.</span></li>
+<li data-in><strong>It says what it cannot know.</strong><span>Whether a part is original, for example. No app can tell for certain, so mobidiag does not guess.</span></li>
+<li data-in><strong>The code is public.</strong><span>Read it, build it, change it. It is free software under the <a href="https://github.com/iamryan-create/mobidiag">GPL</a>.</span></li>
+</ul>
+</section>
+
+<section class="get wrap">
+<img src="icon.svg" alt="" width="112" height="112" loading="lazy" data-in>
+<h2 class="big" data-in>Get mobidiag.</h2>
+<div class="platforms" data-in>
+<a href="{{linux.url}}"><b>Linux</b><span>AppImage, {{linux.size}}</span>{{icon download}}</a>
+<a href="{{windows.url}}"><b>Windows</b><span>Installer, {{windows.size}}</span>{{icon download}}</a>
+<a href="{{apk.url}}"><b>Android</b><span>APK, {{apk.size}}</span>{{icon download}}</a>
+</div>
+</section>

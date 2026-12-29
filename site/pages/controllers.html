@@ -1,0 +1,52 @@
+title: Test controllers for drift, read consoles: mobidiag
+description: Measure stick drift and range of DualSense, DualShock, Xbox, Switch and Steam controllers. Read PlayStation, Xbox, Switch, 3DS, PSP and Steam Deck. Free, for Linux and Windows.
+
+<section class="sheet light first">
+<div class="wrap">
+<h1>Find out what your controller really sends.</h1>
+<p class="lead">Every button, trigger and stick moves on the screen as you press it. Then a short test puts numbers on what your thumbs suspect.</p>
+<div class="actions"><a class="button" data-get href="download.html">Download</a><a class="link" href="#recognised">Which ones it knows {{icon arrow-right}}</a></div>
+<div class="wide-shot">{{shot controllers-light / narrow-controllers 278 88 594 800 The Controllers page with a DualSense drawn live}}</div>
+</div>
+</section>
+
+<section class="wrap rows">
+<div class="row"><div><h2>Drift</h2><p>Let go of the sticks. mobidiag watches where they rest and gives the distance from the centre, with its direction. From 6% it tells you, from 13% it is serious. It also suggests the dead zone to set in your games.</p></div>{{crop sticks-light 278 124 894 458 / narrow-sticks 278 903 594 497 The result of the test: the left stick drifts slightly, the right one stops a little short}}</div>
+<div class="row"><div><h2>Full travel</h2><p>Turn each stick once along its edge. The shape it leaves should be a circle. A flat side means that in a game you never run at full speed in that direction.</p></div><div class="plots two-plots light" aria-hidden="true"><div class="plot"><svg viewBox="-60 -60 120 120"><circle r="55"/><circle r="27.5"/><path d="M-55 0H55M0-55V55"/><circle class="trace" r="55"/><circle class="dot" r="4.2"/></svg><p>Full travel<strong>100%</strong></p></div><div class="plot"><svg viewBox="-60 -60 120 120"><circle r="55"/><circle r="27.5"/><path d="M-55 0H55M0-55V55"/><path class="trace" d="M50.2 22.4A55 55 0 1 0 3.8 54.9Z"/><circle class="dot" r="4.2"/></svg><p>Stops short<strong>87%</strong></p></div></div></div>
+<div class="row"><div><h2>Everything else on it</h2><p>Buttons are ticked off one by one, so a dead one stands out. Triggers show how far they go. Vibration, battery and motion sensors are there where the system gives them.</p></div><ul class="plain-rows"><li>Magnetic sticks, Hall effect or TMR, are named for the models whose maker states them</li><li>The trackpads of the Steam Controllers are drawn too</li><li>Works by USB and Bluetooth</li></ul></div>
+</section>
+
+<section class="wrap block" id="recognised">
+<h2 class="big">It knows yours.</h2>
+<ul class="pads">
+<li><img src="photos/dualsense.webp" alt="" loading="lazy" width="1000" height="694">DualSense<small>and DualSense Edge</small></li>
+<li><img src="photos/ds4.webp" alt="" loading="lazy">DualShock 4<small>&nbsp;</small></li>
+<li><img src="photos/ds3.webp" alt="" loading="lazy">DualShock 3<small>&nbsp;</small></li>
+<li><img src="photos/xbox-series.webp" alt="" loading="lazy">Xbox Series<small>and Elite</small></li>
+<li><img src="photos/xbox-one.webp" alt="" loading="lazy">Xbox One<small>&nbsp;</small></li>
+<li><img src="photos/xbox-360.webp" alt="" loading="lazy">Xbox 360<small>&nbsp;</small></li>
+<li><img src="photos/switch-pro.webp" alt="" loading="lazy">Switch Pro<small>Joy-Con and Switch 2 ones too</small></li>
+<li><img src="photos/steam-2015.webp" alt="" loading="lazy">Steam Controller<small>2015, and the one of 2026</small></li>
+</ul>
+<p class="after">Any other gamepad that your system knows works too, with a neutral drawing. For a Steam Controller, close Steam first. On Linux the 2026 one needs version 7.3 or later of the kernel. <a href="credits.html">Authors of the photos</a></p>
+</section>
+
+<section class="wrap block" id="consoles-table">
+<h2 class="big">What each console tells.</h2>
+<p class="lead">Every maker allows something different. mobidiag takes what is there and never deletes anything from a console or its card.</p>
+<table class="table"><thead><tr><th scope="col">Console</th><th scope="col">What you get</th><th scope="col">How it connects</th></tr></thead><tbody>
+<tr><th scope="row">Steam Deck</th><td>Battery capacity and cycles, health of the SSD, temperatures, free space</td><td>SSH, on your network</td></tr>
+<tr><th scope="row">PlayStation 5 and 4</th><td>Name, on or in rest mode, system version, the game that is running</td><td>Your network, with Remote Play enabled on the console</td></tr>
+<tr><th scope="row">Xbox One and Series</th><td>Name and whether it is on</td><td>Your network. Some consoles do not answer</td></tr>
+<tr><th scope="row">Switch and Switch 2</th><td>Screenshots and videos, sorted by game</td><td>USB, or the microSD card</td></tr>
+<tr><th scope="row">3DS and 2DS</th><td>Copy of saves and photos, free space</td><td>The SD card in a reader</td></tr>
+<tr><th scope="row">PSP</th><td>Copy of saves, photos, videos and music, free space</td><td>USB, or the memory card in a reader</td></tr>
+</tbody></table>
+<div class="wide-shot">{{shot consoles / narrow-consoles 278 142 594 700 The Consoles page with a Switch and a PSP}}</div>
+<p class="after">A Switch, a PlayStation 4 or 5 and an Xbox do not offer their saves to a computer, so no app can copy them this way. mobidiag does not install games or modified firmware.</p>
+</section>
+
+<section class="get wrap">
+<h2 class="big">Press start.</h2>
+<div class="actions" style="justify-content:center;margin-top:32px"><a class="button" data-get href="download.html">Download</a><a class="link" href="android.html">Test a controller on your phone {{icon arrow-right}}</a></div>
+</section>
