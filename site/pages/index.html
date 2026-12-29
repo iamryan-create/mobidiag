@@ -55,23 +55,23 @@ description: Plug in an Android phone, an iPhone, a controller or a console and 
 <a class="link" href="desktop.html">Everything the desktop app does {{icon arrow-right}}</a>
 </section>
 
-<section class="sheet light" id="drift">
+<section class="sheet tint" id="drift">
 <div class="wrap">
 <div class="drift-head"><h2 class="big" data-in>Is it drifting, or is it you?</h2><p class="lead" data-in>Connect a controller and mobidiag draws it live, then measures how far each stick strays from its centre and whether it reaches the edge.</p></div>
-<div class="drift" role="img" aria-label="A DualSense in the test: the left stick rests up to 9 percent off centre, the right one stops at 87 percent of its travel in one direction">
-<div class="pad" id="pad" data-places='{{dualsense}}'><img src="photos/dualsense.webp" alt="" width="1000" height="694" loading="lazy"></div>
+<div class="drift" role="img" aria-label="A Steam Controller in the test: both sticks rest within 1 percent of the centre, the right one stops at 87 percent of its travel in one direction">
+<div class="pad" id="pad" data-places='{{pad}}'><img src="steam-controller.webp" alt="" loading="lazy"></div>
 <div class="plots">
-<div class="plot" data-stick="left"><svg viewBox="-60 -60 120 120"><path class="trace"/><circle r="55"/><circle r="27.5"/><path d="M-55 0H55M0-55V55"/><circle class="dot" r="4.2"/></svg><p>Left<strong>9%</strong><span>x -8 &nbsp;y -2</span></p></div>
+<div class="plot" data-stick="left"><svg viewBox="-60 -60 120 120"><path class="trace"/><circle r="55"/><circle r="27.5"/><path d="M-55 0H55M0-55V55"/><circle class="dot" r="4.2"/></svg><p>Left<strong>1%</strong><span>x 1 &nbsp;y 0</span></p></div>
 <div class="plot" data-stick="right"><svg viewBox="-60 -60 120 120"><path class="trace"/><circle r="55"/><circle r="27.5"/><path d="M-55 0H55M0-55V55"/><circle class="dot" r="4.2"/></svg><p>Right<strong>1%</strong><span>x 1 &nbsp;y 0</span></p></div>
 </div>
 <ul class="verdicts" id="verdicts">
-<li class="warn">{{icon triangle-alert}}<p><strong>Left stick: it drifts slightly</strong>At rest it is off centre by up to 9%, to the left. Most games hide it; set the dead zone to 11% in the ones that do not.</p></li>
-<li class="ok">{{icon circle-check}}<p><strong>Right stick: no drift</strong>At rest it stays within 1% of the centre.</p></li>
+<li class="ok">{{icon circle-check}}<p><strong>Left stick: no drift</strong>At rest it stays within 1% of the centre. TMR sensors have no contacts that wear.</p></li>
+<li class="ok">{{icon circle-check}}<p><strong>Right stick: no drift</strong>At rest it stays within 1% of the centre. TMR sensors have no contacts that wear.</p></li>
 <li class="ok">{{icon circle-check}}<p><strong>Left stick: full travel all round</strong>It reaches 100% of full travel in every direction.</p></li>
 <li class="warn">{{icon triangle-alert}}<p><strong>Right stick: it stops a little short</strong>It reaches between 87% and 100% of full travel.</p></li>
 </ul>
 </div>
-<div class="drift-foot"><p class="photo-by">Photo of the DualSense: Chris Woodrich, <a href="credits.html">CC BY-SA 4.0</a></p>
+<div class="drift-foot"><p class="photo-by">Steam Controller of 2026. Photo: PacoCity3124, <a href="credits.html">CC BY-SA 4.0</a></p>
 <button type="button" class="link again" id="again" hidden>{{icon rotate-cw}} Run the test again</button></div>
 </div>
 </section>

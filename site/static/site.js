@@ -32,6 +32,10 @@
   };
   once($$('[data-in], .phones'), e => e.classList.add('here'));
 
+  // The pictures further down come after the page is ready, not when they are reached: nobody finds an empty frame
+  const rest = () => { if (!navigator.connection?.saveData) $$('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }); };
+  if (document.readyState === 'complete') rest(); else addEventListener('load', rest);
+
   // What follows the scrolling: the edge of the header and the words of the opening paragraph
   const words = $('[data-words]');
   if (words && !still) words.innerHTML = words.textContent.trim().split(/\s+/).map(w => `<span class="dim">${w}</span>`).join(' ');
@@ -54,7 +58,7 @@
     const about = {
       overview: 'a Pixel 9 Pro with its battery, storage and system', diagnosis: 'six checks and the hardware of the phone', apps: 'installed apps with their sizes',
       backup: 'where photos and videos are copied to', ringtones: 'a list of free sounds, and the one to put on the phone', firmware: 'versions of iOS, and which of them Apple still signs',
-      logs: 'the live log of an iPhone and its crash reports', controllers: 'a DualSense drawn live, with its sticks', consoles: 'consoles found by cable and on the network',
+      logs: 'the live log of an iPhone and its crash reports', controllers: 'a Steam Controller drawn live, with its sticks', consoles: 'consoles found by cable and on the network',
     };
     const picture = (name, size = '1240px') => {
       const img = new Image(1200, 800);
@@ -173,10 +177,10 @@
     }));
   }
 
-  // The test of the sticks, with the numbers of the app's sample DualSense
+  // The test of the sticks, with the numbers of the app's sample Steam Controller
   const pad = $('#pad');
   if (pad) {
-    const places = JSON.parse(pad.dataset.places), W = 1000, H = 694;
+    const places = JSON.parse(pad.dataset.places), [W, H] = places.size;
     const put = (kind, [x, y, w, h, r = w / 2, turn = 0]) => {
       const i = document.createElement('i');
       i.className = kind;
@@ -184,20 +188,21 @@
       pad.append(i);
       return i;
     };
-    const keys = ['up', 'right', 'down', 'left', 'north', 'east', 'south', 'west'].map(k => put('key', places.controls[k]));
-    const sticks = ['left', 'right'].map(side => {
-      const [x, y, r] = places.sticks[side], d = r * 2;
-      put('hole', [x, y, d - 2, d - 2]);
-      const cap = put('cap', [x, y, d, d]), plot = $(`.plot[data-stick=${side}]`);
-      cap.style.backgroundImage = 'url(photos/dualsense.webp)';
-      cap.style.backgroundSize = `${W / d * 100}% ${H / d * 100}%`;
-      cap.style.backgroundPosition = `${(x - r) / (W - d) * 100}% ${(y - r) / (H - d) * 100}%`;
+    const keys = places.keys.map(k => put('key', k));
+    const fingers = places.pads.map(([x, y]) => put('finger', [x, y, 54, 54]));
+    const sticks = ['left', 'right'].map((side, i) => {
+      const [x, y, w, h] = places.sticks[i];
+      put('hole', [x, y, w - 4, h - 4]);
+      const cap = put('cap', [x, y, w, h]), plot = $(`.plot[data-stick=${side}]`);
+      cap.style.backgroundImage = 'url(steam-controller.webp)';
+      cap.style.backgroundSize = `${W / w * 100}% ${H / h * 100}%`;
+      cap.style.backgroundPosition = `${(x - w / 2) / (W - w) * 100}% ${(y - h / 2) / (H - h) * 100}%`;
       return { cap, dot: $('.dot', plot), trace: $('.trace', plot), number: $('strong', plot), exact: $('span', plot) };
     });
     const verdicts = $$('#verdicts li');
     // The right stick is stopped before the edge on its lower right side.
     const reach = [() => 1, a => a > 24 && a < 86 ? .87 / Math.cos((a - 55) * Math.PI / 180) : 1];
-    const rest = [[-.08, .02, 9], [.01, 0, 1]];
+    const calm = [[.01, 0, 1], [.01, 0, 1]];
     const outline = (side, from, to) => {
       let d = '';
       for (let a = from; a <= to; a += 3) { const r = 55 * reach[side](((a % 360) + 360) % 360), t = a * Math.PI / 180; d += `${d ? 'L' : 'M'}${(r * Math.cos(t)).toFixed(1)} ${(r * Math.sin(t)).toFixed(1)}`; }
@@ -206,12 +211,12 @@
     const place = (side, x, y, r) => {
       const s = sticks[side];
       s.dot.setAttribute('cx', x * 55); s.dot.setAttribute('cy', y * 55);
-      s.cap.style.transform = `translate(${x * 24}%, ${y * 24}%)`;
+      s.cap.style.transform = `translate(${x * 15}%, ${y * 17}%)`;
       s.number.textContent = `${r}%`;
       s.exact.textContent = `x ${Math.round(x * 100)}  y ${Math.round(-y * 100) || 0}`;
     };
     const draw = (side, d, open = false) => { sticks[side].trace.setAttribute('d', d); sticks[side].trace.classList.toggle('open', open); };
-    const settled = () => { rest.forEach(([x, y, r], side) => { place(side, x, y, r); draw(side, outline(side, 0, 360) + 'Z'); }); verdicts.forEach(v => v.classList.remove('off')); keys.forEach(k => k.classList.remove('down')); };
+    const settled = () => { calm.forEach(([x, y, r], side) => { place(side, x, y, r); draw(side, outline(side, 0, 360) + 'Z'); }); verdicts.forEach(v => v.classList.remove('off')); [...keys, ...fingers].forEach(k => k.classList.remove('down')); };
     const turns = [[1.3, 3.4], [2.2, 4.3]], shown = [1.1, 1.3, 3.6, 4.5];
     let run = 0;
     const test = () => {
@@ -222,7 +227,7 @@
         if (mine !== run) return;
         const t = (now - start) / 1000;
         turns.forEach(([from, to], side) => {
-          const [x, y, r] = rest[side], push = Math.max(0, Math.min((t - from) / .3, (to + .25 - t) / .25, 1));
+          const [x, y, r] = calm[side], push = Math.max(0, Math.min((t - from) / .3, (to + .25 - t) / .25, 1));
           const angle = -90 + Math.max(0, Math.min(1, (t - from - .3) / (to - from - .3))) * 366;
           const a = angle * Math.PI / 180, far = reach[side](((angle % 360) + 360) % 360);
           const tremble = Math.sin(t * 9 + side) * .006;
@@ -233,7 +238,12 @@
         });
         shown.forEach((at, i) => { if (t > at) verdicts[i].classList.remove('off'); });
         keys.forEach((k, i) => k.classList.toggle('down', t > 4.7 + i * .17 && t < 4.95 + i * .17));
-        if (t < 6.4) requestAnimationFrame(frame); else settled();
+        fingers.forEach((f, i) => {
+          const [, , ux, uy, vx, vy] = places.pads[i], a = t * 2.6 * (i ? -1 : 1), u = Math.sin(a) * .62, v = Math.cos(a * 1.5) * .58;
+          f.style.translate = `${(u * ux + v * vx) / 54 * 100}% ${(u * uy + v * vy) / 54 * 100}%`;
+          f.classList.toggle('down', t > 4.6 && t < 6.7);
+        });
+        if (t < 7) requestAnimationFrame(frame); else settled();
       };
       requestAnimationFrame(frame);
     };
