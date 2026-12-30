@@ -19,6 +19,7 @@ from PIL import Image
 from PySide6.QtCore import QEventLoop, QSettings, QTimer
 from PySide6.QtGui import QFont, QGuiApplication, QImage
 
+from mobidiag import pictures
 from mobidiag.ui import app as window_of
 from mobidiag.ui import demo
 from mobidiag.ui.backend import Backend
@@ -41,7 +42,7 @@ class Services(demo.DemoServices):
         return None if report.platform == "ios" else super().picture(report, color)
 
     def system_pictures(self, product_type, versions):
-        return {}
+        return pictures.system_pictures(product_type, versions)
 
 
 class Studio:
