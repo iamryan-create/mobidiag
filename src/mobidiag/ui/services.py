@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import __version__, appledb, core, firmware, pictures, ringtones, updates
+from .. import __version__, appledb, core, firmware, pictures, ringtones, share, updates, wallpapers
 from ..gaming import cards, controllers, deck, network, sdl, switch
 from ..gaming.models import Console
 from ..models import DeviceReport
@@ -107,6 +107,20 @@ class Services:
             ringtones.remove_android(report.address, key)
         else:
             ringtones.remove_ios(report.address, key)
+
+    # --- wallpapers ---
+
+    def set_wallpaper(self, report: DeviceReport, cut: wallpapers.Cut, screen, title: str, place: str) -> str:
+        return wallpapers.set_android(report.address, cut, screen, title, place)
+
+    def earlier_wallpaper(self, report: DeviceReport) -> bool:
+        return bool(wallpapers.kept(report.address))
+
+    def restore_wallpaper(self, report: DeviceReport) -> str:
+        return wallpapers.restore_android(report.address)
+
+    def share_picture(self, picture: Path, title: str) -> share.Share:
+        return share.Share(picture, title)
 
     # --- firmware ---
 

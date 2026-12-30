@@ -29,6 +29,7 @@ from .pages.firmware import FirmwarePage
 from .pages.live import LivePage
 from .pages.logs import LogsPage
 from .pages.ringtones import RingtonesPage
+from .pages.wallpapers import WallpapersPage
 from .services import Found, Services
 from .viewmodel import device_view
 
@@ -190,6 +191,7 @@ class Backend(QObject):
             "apps": AppsPage(self),
             "copies": CopiesPage(self),
             "ringtones": RingtonesPage(self),
+            "wallpapers": WallpapersPage(self),
             "firmware": FirmwarePage(self),
             "logs": LogsPage(self),
             "live": LivePage(self),
@@ -473,6 +475,7 @@ class Backend(QObject):
         """Stop everything; False when something could not be stopped, such as a firmware restore."""
         self._watch.stop()
         self._pages["ringtones"].stop()
+        self._pages["wallpapers"].stopSharing()
         return self.jobs.stop_all()
 
     updates = Property(QObject, lambda self: self._updates, constant=True)
@@ -486,6 +489,7 @@ class Backend(QObject):
     apps = Property(QObject, lambda self: self._pages["apps"], constant=True)
     copies = Property(QObject, lambda self: self._pages["copies"], constant=True)
     ringtones = Property(QObject, lambda self: self._pages["ringtones"], constant=True)
+    wallpapers = Property(QObject, lambda self: self._pages["wallpapers"], constant=True)
     firmware = Property(QObject, lambda self: self._pages["firmware"], constant=True)
     logs = Property(QObject, lambda self: self._pages["logs"], constant=True)
     live = Property(QObject, lambda self: self._pages["live"], constant=True)

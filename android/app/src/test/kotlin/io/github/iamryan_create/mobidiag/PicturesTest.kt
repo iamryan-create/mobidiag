@@ -106,6 +106,19 @@ class PicturesTest {
         }
     }
 
+    @Test fun speakerIsCleared() {
+        compose.setContent { AppTheme(Ground.Black) { App(SamplePhone, Results(context), Taste(context), start = Tab.Tests, careAtStart = true) } }
+        settle()
+        shoot("care")
+        compose.onNodeWithText("Use it rarely: it wears the speaker").assertExists()
+        compose.onNodeWithText("Start, 20 seconds").performScrollTo().performClick()
+        settle()
+        // Robolectric plays in no time, so it rests at once.
+        compose.onNodeWithText("The speaker rests", substring = true).performScrollTo()
+        shoot("care-rests")
+        check(Care(context).rest() > 0)
+    }
+
     @Test fun processor() = show("processor", topic = Topic.Processor)
     @Test fun graphics() = show("graphics", dark = false, topic = Topic.Graphics)
     @Test fun battery() = show("battery", topic = Topic.Battery)

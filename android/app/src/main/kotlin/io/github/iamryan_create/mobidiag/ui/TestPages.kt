@@ -32,6 +32,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -102,33 +103,46 @@ fun TestPage(test: Test, results: Results, onClose: () -> Unit) {
         if (test == Test.Touch) TouchTest { asking = true } else ColourTest { asking = true }
         return
     }
-    val inset = WindowInsets.safeDrawing.asPaddingValues()
     var judge = true
+    Sheet(
+        test.title,
+        onClose,
+        below = {
+            if (judge) Row(Modifier.padding(16.dp).widthIn(max = 720.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Pill("Has a problem", Modifier.weight(1f), R.drawable.ic_x) { answer(false) }
+                Pill("Works", Modifier.weight(1f), R.drawable.ic_check, strong = true) { answer(true) }
+            }
+        },
+    ) {
+        when (test) {
+            Test.Touch -> Say("Did every square change colour?")
+            Test.Colours -> Say("Were all five colours even, with no dots, stains or shadows?")
+            Test.Speakers -> SpeakerTest()
+            Test.Microphone -> MicrophoneTest()
+            Test.Vibration -> judge = vibrationTest()
+            Test.Buttons -> ButtonTest()
+            Test.Sensors -> judge = sensorTest()
+            Test.Torch -> judge = torchTest()
+            Test.Controller -> judge = controllerTest()
+        }
+    }
+}
+
+/** A page of its own, over the others: a title with the way back, what scrolls, and what stays below. */
+@Composable
+internal fun Sheet(title: String, onClose: () -> Unit, below: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    val inset = WindowInsets.safeDrawing.asPaddingValues()
     Column(Modifier.fillMaxSize().padding(inset), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundButton(R.drawable.ic_arrow_left, "Back", onClick = onClose)
-            Text(test.title, style = MaterialTheme.typography.titleLarge, color = LocalLook.current.ink, modifier = Modifier.padding(start = 14.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge, color = LocalLook.current.ink, modifier = Modifier.padding(start = 14.dp))
         }
         Column(
             Modifier.weight(1f).widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            when (test) {
-                Test.Touch -> Say("Did every square change colour?")
-                Test.Colours -> Say("Were all five colours even, with no dots, stains or shadows?")
-                Test.Speakers -> SpeakerTest()
-                Test.Microphone -> MicrophoneTest()
-                Test.Vibration -> judge = vibrationTest()
-                Test.Buttons -> ButtonTest()
-                Test.Sensors -> judge = sensorTest()
-                Test.Torch -> judge = torchTest()
-                Test.Controller -> judge = controllerTest()
-            }
-        }
-        if (judge) Row(Modifier.padding(16.dp).widthIn(max = 720.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Pill("Has a problem", Modifier.weight(1f), R.drawable.ic_x) { answer(false) }
-            Pill("Works", Modifier.weight(1f), R.drawable.ic_check, strong = true) { answer(true) }
-        }
+            content = content,
+        )
+        below()
     }
 }
 

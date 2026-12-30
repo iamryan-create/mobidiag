@@ -84,11 +84,12 @@ fun <T> live(every: Long, key: Any? = Unit, read: () -> T): T? {
 }
 
 @Composable
-fun App(phone: Phone, results: Results, taste: Taste, crash: String? = null, start: Tab = Tab.Phone, topicAtStart: Topic? = null, testAtStart: Test? = null, lookAtStart: Boolean = false) {
+fun App(phone: Phone, results: Results, taste: Taste, crash: String? = null, start: Tab = Tab.Phone, topicAtStart: Topic? = null, testAtStart: Test? = null, lookAtStart: Boolean = false, careAtStart: Boolean = false) {
     var tab by rememberSaveable { mutableStateOf(start) }
     var topic by rememberSaveable { mutableStateOf(topicAtStart) }
     var test by rememberSaveable { mutableStateOf(testAtStart) }
     var looks by rememberSaveable { mutableStateOf(lookAtStart) }
+    var care by rememberSaveable { mutableStateOf(careAtStart) }
     var overview by remember { mutableStateOf<Overview?>(null) }
     val pages = rememberSaveableStateHolder()
     val under = rememberUnder()
@@ -104,8 +105,8 @@ fun App(phone: Phone, results: Results, taste: Taste, crash: String? = null, sta
             }
         }
     }
-    BackHandler(looks || topic != null || test != null || tab != Tab.Phone) {
-        if (looks) looks = false else if (test != null) test = null else if (topic != null) topic = null else tab = Tab.Phone
+    BackHandler(looks || care || topic != null || test != null || tab != Tab.Phone) {
+        if (looks) looks = false else if (care) care = false else if (test != null) test = null else if (topic != null) topic = null else tab = Tab.Phone
     }
 
     Box(Modifier.fillMaxSize().background(LocalLook.current.ground)) {
@@ -115,6 +116,10 @@ fun App(phone: Phone, results: Results, taste: Taste, crash: String? = null, sta
             TestPage(open, results, onClose = { test = null })
             return@Box
         }
+        if (care) {
+            CarePage(onClose = { care = false })
+            return@Box
+        }
         Box(Modifier.fillMaxSize().under(under).background(LocalLook.current.ground)) {
             pages.SaveableStateProvider(if (looks) "Look" else reading?.name ?: tab.name) {
                 when {
@@ -122,7 +127,7 @@ fun App(phone: Phone, results: Results, taste: Taste, crash: String? = null, sta
                     reading != null -> TopicPage(phone, reading)
                     tab == Tab.Phone -> PhonePage(overview, crash) { topic = it }
                     tab == Tab.Devices -> DevicesPage(phone) { test = Test.Controller }
-                    else -> TestsPage(results) { test = it }
+                    else -> TestsPage(results, clear = { care = true }) { test = it }
                 }
             }
         }

@@ -48,19 +48,11 @@ Item {
                 spacing: 6
                 Repeater {
                     model: ["", ...root.page.styles]
-                    Press {
-                        id: chip
+                    Chip {
                         required property string modelData
-                        readonly property bool on: root.page.style === modelData
-                        width: chipText.implicitWidth + 22
-                        height: 28
-                        focusRadius: 14
-                        label: chipText.text
+                        text: modelData || "All"
+                        on: root.page.style === modelData
                         onClicked: root.page.style = modelData
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.checked: on
-                        Rectangle { anchors.fill: parent; radius: 14; color: chip.on ? Theme.accent : chip.hovered ? Theme.hover : Theme.well }
-                        Label { id: chipText; anchors.centerIn: parent; text: chip.modelData || "All"; font.pixelSize: Theme.tiny; font.weight: Font.Medium; color: chip.on ? Theme.accentInk : Theme.ink2 }
                     }
                 }
             }

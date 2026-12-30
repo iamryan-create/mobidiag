@@ -49,6 +49,7 @@ container, and on Windows, where the installer is tried too. No real device has 
 | **Apps** | list with sizes, install APK, uninstall | list with sizes, install IPA (signed for the device), uninstall |
 | **Backup** | copy photos and videos | copy photos and videos, full backup in Apple's format |
 | **Ringtones** | hundreds of free sounds, from chiptune to calm piano; install and set ringtones, message sounds and alarms | the same sounds, installed as ringtones |
+| **Wallpapers** | 48 free photos and drawings, or a picture of yours: set on the home screen, the lock screen or both, and the earlier one put back | the same pictures, sent over the Wi-Fi with a QR code: the last taps are yours |
 | **Firmware** | restart into the bootloader or recovery | versions Apple signs, update or erase with an IPSW file, leave recovery mode, list of compatible jailbreaks |
 | **Logs** | live log, crash summary | live log, crash reports, reading of kernel panics |
 
@@ -207,7 +208,7 @@ To update it later, run `git pull` and then the `pip` command again: a new versi
 Devices appear by themselves when you connect them. `./mobidiag-*.AppImage gui --demo`, or `mobidiag.exe --demo` on
 Windows, shows invented devices: nothing it does reaches a real phone.
 
-Ctrl+1 to Ctrl+9 open the pages, F5 reads the devices again, Ctrl+, opens the settings: a plain
+Ctrl+1 to Ctrl+9 and Ctrl+0 open the pages, F5 reads the devices again, Ctrl+, opens the settings: a plain
 black or white background, the colour of the interface, and glass, movement and photos on or off.
 
 The colour is black and white unless you choose one of the other eight, or that of the selected phone. iOS does not tell which colour a phone is, so pick it once
@@ -224,6 +225,9 @@ under the picture; Android phones have no public list of colours and get a neutr
 - **Android firmware** is not flashed: each maker has its own files and tools.
 - **Ringtones on iPhone** are added to the list iTunes uses. mobidiag keeps a copy of the list
   before each change. The iPhone shows the new tone after a restart.
+- **Wallpapers.** Before the first change mobidiag saves the picture that is on an Android phone, and can put it back. A live
+  wallpaper cannot be saved. Android 10 and later take the new one directly; older ones, and makers that do not allow it,
+  show their own page for it.
 - **Consoles** are only read. Copies never replace a file you already have, and nothing is deleted from a
   console or a card. mobidiag keeps the address of a Steam Deck but not its password.
 - **Backups** can be put back with Finder, iTunes or `pymobiledevice3 backup2 restore`.
@@ -232,7 +236,8 @@ What leaves your computer: with photos on, [AppleDB](https://appledb.dev) is ask
 iPhone, so it sees the model, and the first time you open the Consoles page the photos of all consoles that are not
 in the package come from [Wikimedia Commons](https://commons.wikimedia.org); the Firmware page asks [ipsw.me](https://ipsw.me) and AppleDB about the model
 and its versions, and Apple's servers for the firmware; the Ringtones
-page downloads the sound you choose from GitHub; “Check for updates” asks GitHub for the newest version, only when
+page downloads the sound you choose from GitHub, and the Wallpapers page the picture; a picture for an iPhone is served
+by this computer to your own network, under an address that cannot be guessed, until you close its window; “Check for updates” asks GitHub for the newest version, only when
 you press it. The Consoles page asks the local network which consoles
 are there. Nothing else is sent, and there are no statistics.
 
@@ -299,6 +304,8 @@ The tests use recorded command outputs and invented devices, so they need no pho
 | `scripts/cut_phone_photos.py`, `scripts/cut_pad_photos.py` | the photos of phones and controllers |
 | `scripts/build_music_catalog.py` | the music and message sounds of free libraries, with authors and checksums |
 | `scripts/build_ringtone_catalog.py` | the sounds of open source phone systems, with sizes and checksums |
+| `scripts/build_wallpaper_catalog.py` | the wallpapers, with their checksums and small pictures |
+| `scripts/build_wallpaper_helper.sh` | the few lines of Java that set the wallpaper of an Android phone, from `android/helper` |
 
 ## License and credits
 
@@ -308,7 +315,8 @@ GPL-3.0-or-later, see [LICENSE](LICENSE). mobidiag uses
 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) (GPL-3.0-or-later),
 [adbutils](https://github.com/openatx/adbutils) (MIT), [PySide6](https://doc.qt.io/qtforpython-6/)
 (LGPL-3.0), [PyAV](https://github.com/PyAV-Org/PyAV) (BSD-3-Clause),
-[PyUSB](https://github.com/pyusb/pyusb) (BSD-3-Clause) and [ifaddr](https://github.com/ifaddr/ifaddr) (MIT).
+[PyUSB](https://github.com/pyusb/pyusb) (BSD-3-Clause), [ifaddr](https://github.com/ifaddr/ifaddr) (MIT) and
+[segno](https://github.com/heuer/segno) (BSD-3-Clause).
 The Windows version also contains [Python](https://www.python.org) (PSF), [SDL](https://libsdl.org) (Zlib) and
 [libusb](https://libusb.info) (LGPL-2.1); the AppImage contains Python and a few X11 libraries from Ubuntu, with their
 licences in `usr/licenses`.
@@ -334,6 +342,11 @@ licences in `usr/licenses`.
   Ubuntu Touch (CC BY-SA 3.0, CC BY 4.0, CC BY 3.0, CC0), KDE Plasma Mobile (CC BY 4.0, CC BY-SA 4.0,
   CC0) and [akx/Notifications](https://github.com/akx/Notifications) (CC0). The Ringtones page shows
   the author and licence of each.
+
+- Wallpapers, downloaded only when you choose them: [KDE Plasma](https://github.com/KDE/plasma-workspace-wallpapers)
+  (CC BY-SA 4.0, LGPL-3.0) and [elementary OS](https://github.com/elementary/wallpapers) (CC0, CC BY-SA 4.0). The
+  Wallpapers page shows the author and licence of each. The small pictures of them in the package were cut to the shape of
+  a phone.
 
 The drawings of phones, consoles and controllers are the project's own and carry no logos. The screenshots here show
 invented devices. Apple, iPhone,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from PySide6.QtCore import Property, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import Property, QPointF, QRectF, Qt, QUrl, Signal
 from PySide6.QtGui import QBrush, QColor, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtQuick import QQuickPaintedItem
 
@@ -68,13 +68,21 @@ def _android_wallpaper(version: str) -> QImage | None:
     return None if image.isNull() else image
 
 
-def wallpaper(p: QPainter, screen: QRectF, radius: float, color: QColor, android: str = "") -> None:
+def wallpaper(
+    p: QPainter, screen: QRectF, radius: float, color: QColor, android: str = "", own: tuple[QImage, float] | None = None
+) -> None:
     """What the screen shows: the wallpaper that comes with a version of Android, or soft light in the colours of
     the device, like the window behind it."""
-    if android and not screen.isEmpty() and (image := _android_wallpaper(android)) is not None:
+    focus = 0.5
+    if own is not None:
+        image, focus = own
+    else:
+        image = _android_wallpaper(android) if android else None
+    if image is not None and not screen.isEmpty():
         scale = max(screen.width() / image.width(), screen.height() / image.height())
         whole = QRectF(0, 0, image.width() * scale, image.height() * scale)
         whole.moveCenter(screen.center())
+        whole.moveLeft(screen.left() - focus * (whole.width() - screen.width()))
         p.save()
         p.setClipPath(continuous_path(screen, radius))
         paint_smooth(p, whole, image)
@@ -175,6 +183,8 @@ class Artist:
             side(True, h * (0.22 if shape.style == HOME_BUTTON else 0.255), 10 if shape.style == HOME_BUTTON else 16)
 
     back_side = False
+    #: A picture to show on the screen, and which part of it, from 0 (left) to 1 (right).
+    own: tuple[QImage, float] | None = None
 
     def frame(self) -> None:
         """The metal band, seen edge-on: it catches the light at two opposite corners."""
@@ -218,7 +228,7 @@ class Artist:
         self._reflection(glass)
 
     def _wallpaper(self) -> None:
-        wallpaper(self.p, self.screen, self.shape.screen_radius_mm * self.mm, self.color, self.android)
+        wallpaper(self.p, self.screen, self.shape.screen_radius_mm * self.mm, self.color, self.android, self.own)
 
     def _home_details(self, white: bool) -> None:
         p, body, screen, mm = self.p, self.body, self.screen, self.mm
@@ -440,6 +450,8 @@ class PhoneFigure(QQuickPaintedItem):
         self._back = False
         self._photo: Picture | None = None
         self._image = QImage()
+        self._own = QImage()
+        self._focus = 0.5
         self.setAntialiasing(True)
         self.widthChanged.connect(self._refresh)
         self.heightChanged.connect(self._refresh)
@@ -500,12 +512,31 @@ class PhoneFigure(QQuickPaintedItem):
     #: Shown instead of the drawing of the front.
     photo = Property("QVariant", _get_photo, _set_photo, notify=changed)
 
+    def _set_picture(self, value) -> None:
+        self._own = value if isinstance(value, QImage) else QImage()
+        self._refresh()
+
+    #: What to show on the screen, instead of what a device like this comes with.
+    picture = Property("QVariant", lambda self: self._own, _set_picture, notify=changed)
+
+    def _set_focus(self, value: float) -> None:
+        self._focus = min(max(value, 0.0), 1.0)
+        self.update()
+
+    #: Which part of a wide picture: from 0, the left, to 1.
+    focusX = Property(float, lambda self: self._focus, _set_focus, notify=changed)
+
+    @property
+    def _cover(self) -> Picture | None:
+        """The photo, unless it leaves no room for the picture on the screen."""
+        return self._photo if self._photo and (self._own.isNull() or self._photo.screen) else None
+
     #: What is behind the text on the screen can be of any colour.
     wallpapered = Property(
-        bool, lambda self: bool(self._android or self._photo and not self._photo.screen), notify=changed
+        bool, lambda self: bool(self._android or self._cover and not self._cover.screen), notify=changed
     )
     #: The photo shows the back of the phone.
-    rear = Property(bool, lambda self: bool(self._photo and self._photo.back), notify=changed)
+    rear = Property(bool, lambda self: bool(self._cover and self._cover.back), notify=changed)
 
     def _photo_rect(self) -> QRectF:
         """The photo as tall as the body: it is a little wider, because it shows the buttons."""
@@ -526,13 +557,15 @@ class PhoneFigure(QQuickPaintedItem):
         body = self._body()
         if body.isEmpty():
             return None
-        return Artist(painter, self._shape, self._color, body, self._android)
+        artist = Artist(painter, self._shape, self._color, body, self._android)
+        artist.own = None if self._own.isNull() else (self._own, self._focus)
+        return artist
 
     def _body_rect(self) -> QRectF:
-        return self._photo_rect() if self._photo else self._body()
+        return self._photo_rect() if self._cover else self._body()
 
     def _screen_rect(self) -> QRectF:
-        if self._photo and self._photo.screen:
+        if self._cover and self._cover.screen:
             body = self._photo_rect()
             x, y, w, h = self._photo.screen
             return QRectF(
@@ -554,14 +587,54 @@ class PhoneFigure(QQuickPaintedItem):
         if artist is None:
             return
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if self._photo and not self._back:
-            self._paint_photo(painter)
+        if self._cover and not self._back:
+            self._paint_photo(painter, artist)
         else:
             artist.back() if self._back else artist.front()
 
-    def _paint_photo(self, painter: QPainter) -> None:
+    def _paint_photo(self, painter: QPainter, artist: Artist) -> None:
         rect = self._photo_rect()
         if self._photo.screen:
             screen = self._screen_rect()
-            wallpaper(painter, screen, 0, self._color, self._android)  # the frame covers its corners
+            wallpaper(painter, screen, 0, self._color, self._android, artist.own)  # the frame covers its corners
         paint_smooth(painter, rect, self._image)
+
+
+class RoundImage(QQuickPaintedItem):
+    """A picture that fills its place, with round corners."""
+
+    changed = Signal()
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._source, self._image, self._radius = "", QImage(), 0.0
+        self.setAntialiasing(True)
+        self.widthChanged.connect(self.update)
+        self.heightChanged.connect(self.update)
+
+    def _set_source(self, value: str) -> None:
+        self._source, self._image = value, QImage(QUrl(value).toLocalFile())
+        self.changed.emit()
+        self.update()
+
+    def _set_radius(self, value: float) -> None:
+        self._radius = value
+        self.changed.emit()
+        self.update()
+
+    #: The address of a file.
+    source = Property(str, lambda self: self._source, _set_source, notify=changed)
+    radius = Property(float, lambda self: self._radius, _set_radius, notify=changed)
+
+    def paint(self, painter: QPainter) -> None:
+        if self._image.isNull():
+            return
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        area = QRectF(0, 0, self.width(), self.height())
+        path = QPainterPath()
+        path.addRoundedRect(area, self._radius, self._radius)
+        painter.setClipPath(path)
+        scale = max(area.width() / self._image.width(), area.height() / self._image.height())
+        whole = QRectF(0, 0, self._image.width() * scale, self._image.height() * scale)
+        whole.moveCenter(area.center())
+        paint_smooth(painter, whole, self._image)

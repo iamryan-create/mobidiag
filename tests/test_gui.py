@@ -607,3 +607,68 @@ def test_the_easter_egg_of_the_phone(backend, services):
     backend.refresh()
     until(lambda: not backend.loading)
     assert backend.firmware.androidLogo.toLocalFile().endswith("android/17.webp")
+
+
+def test_wallpapers(backend, tmp_path, monkeypatch):
+    from PySide6.QtGui import QColor, QImage
+
+    from mobidiag import wallpapers
+    from mobidiag.ui.pages.wallpapers import cut
+
+    # Red on the left, green in the middle, blue on the right.
+    wide = QImage(3000, 1000, QImage.Format.Format_RGB32)
+    for x, colour in enumerate(("#ff0000", "#00ff00", "#0000ff")):
+        for column in range(x * 1000, (x + 1) * 1000):
+            for row in (0, 499, 999):
+                wide.setPixelColor(column, row, QColor(colour))
+    assert cut(wide, 500, 1000, 0).size().toTuple() == (500, 1000)
+    assert cut(wide, 500, 1000, 0).pixelColor(250, 499).red() == 255
+    assert cut(wide, 500, 1000, 0.5).pixelColor(250, 499).green() == 255
+    assert cut(wide, 500, 1000, 1).pixelColor(250, 499).blue() == 255
+    glides = cut(wide, 500, 1000, 0.5, 1200)
+    assert glides.size().toTuple() == (1200, 1000) and glides.pixelColor(250, 499).green() == 255
+    assert cut(wide, 500, 1000, 1, 1200).width() == 500, "there is no more of it on the right"
+
+    page = backend.wallpapers
+    assert len(page.pictures) == len(wallpapers.catalog())
+    page.kind = "photo"
+    assert 0 < len(page.pictures) < len(wallpapers.catalog())
+    file = tmp_path / "holiday.png"
+    wide.save(str(file))
+    page.chooseFile(QUrl.fromLocalFile(str(file)))
+    until(lambda: page.ready)
+    assert page.current["title"] == "holiday" and page.room > 1
+    page.slide(7)
+    assert page.focusX == 1
+
+    until(lambda: backend.device.get("ready"))
+    for key, platform in {view["platform"]: view["key"] for view in backend.devices if view.get("ready")}.items():
+        backend.selected = platform
+        until(lambda: page.ready)
+        if key == "android":
+            page.put("both")
+            until(lambda: page.earlier)
+            page.restore()
+            until(lambda: not page.earlier)
+        else:
+            page.share()
+            until(lambda: page.code)
+            assert page.link.startswith("http://192.168.")
+            code = Path(QUrl(page.code).toLocalFile())
+            assert code.exists()
+            page.stopSharing()
+            assert not page.code and not code.exists()
+
+
+def test_the_wallpapers_page_shows_the_picture_on_the_phone(window, backend, tmp_path):
+    from PySide6.QtGui import QColor, QImage
+
+    window.setProperty("tab", "wallpapers")
+    until(lambda: "Pick a wallpaper" in shown_text(window))
+    wide = QImage(1600, 800, QImage.Format.Format_RGB32)
+    wide.fill(QColor("#336699"))
+    file = tmp_path / "sea.png"
+    wide.save(str(file))
+    backend.wallpapers.chooseFile(QUrl.fromLocalFile(str(file)))
+    until(lambda: "sea" in shown_text(window) and "Which part to show" in shown_text(window))
+    window.setProperty("tab", "overview")

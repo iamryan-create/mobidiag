@@ -267,7 +267,7 @@ fun DevicesPage(phone: Phone, testController: () -> Unit) {
 }
 
 @Composable
-fun TestsPage(results: Results, open: (Test) -> Unit) {
+fun TestsPage(results: Results, clear: () -> Unit, open: (Test) -> Unit) {
     val look = LocalLook.current
     Page("Tests", "You are the judge: each test asks what you saw or heard") {
         item {
@@ -291,5 +291,10 @@ fun TestsPage(results: Results, open: (Test) -> Unit) {
             }
         }
         if (results.all.isNotEmpty()) item { Pill("Forget the results") { results.clear() } }
+        item {
+            Pane(padding = PaddingValues(vertical = 6.dp)) {
+                Entry("Clear the speaker", "Pushes out water and dust. Use it rarely", R.drawable.ic_droplets, onClick = clear)
+            }
+        }
     }
 }

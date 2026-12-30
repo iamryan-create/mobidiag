@@ -7,6 +7,7 @@ import random
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 from ..appledb import Firmware, Jailbreak
 from ..health import evaluate
@@ -176,6 +177,7 @@ class DemoServices(DemoGaming, Services):
     pace = 1.0
 
     def __init__(self) -> None:
+        self.earlier = False
         self.tones = [
             PhoneTone("AAAA.m4r", "Morning run", RINGTONE, 28),
             PhoneTone("BBBB.m4r", "Kitchen timer", ALARM, 11),
@@ -278,6 +280,23 @@ class DemoServices(DemoGaming, Services):
     def remove_tone(self, report, key) -> None:
         time.sleep(0.5 * self.pace)
         self.tones = [tone for tone in self.tones if tone.key != key]
+
+    def set_wallpaper(self, report, cut, screen, title, place) -> str:
+        cut(min(screen))
+        time.sleep(1.0 * self.pace)
+        self.earlier = True
+        return f"“{title}” is now on the demo phone."
+
+    def earlier_wallpaper(self, report) -> bool:
+        return self.earlier
+
+    def restore_wallpaper(self, report) -> str:
+        time.sleep(0.6 * self.pace)
+        self.earlier = False
+        return "The earlier wallpaper is back."
+
+    def share_picture(self, picture, title):
+        return SimpleNamespace(url="http://192.168.1.20:41873/Vq3xR8pa/", stop=lambda: None)
 
     def firmwares(self, product_type):
         url = "https://updates.cdn-apple.com/demo/iPhone13,2,iPhone13,3_{}_{}_Restore.ipsw"

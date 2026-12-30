@@ -24,6 +24,7 @@ Window {
         { id: "apps", text: "Apps", icon: "layout-grid" },
         { id: "backup", text: "Backup", icon: "archive" },
         { id: "ringtones", text: "Ringtones", icon: "bell-ring" },
+        { id: "wallpapers", text: "Wallpapers", icon: "image" },
         { id: "firmware", text: "Firmware", icon: "cpu" },
         { id: "logs", text: "Logs", icon: "scroll-text" },
         { id: "controllers", text: "Controllers", icon: "gamepad-2", apart: true },
@@ -171,7 +172,7 @@ Window {
         Item {
             required property var modelData
             required property int index
-            Shortcut { sequence: "Ctrl+" + (index + 1); onActivated: window.open(modelData.id) }
+            Shortcut { sequence: "Ctrl+" + (index + 1) % 10; onActivated: window.open(modelData.id) }
         }
     }
     // Focus rings appear with the Tab key and go with the mouse.

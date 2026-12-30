@@ -15,10 +15,12 @@ from ..audio import AudioError
 from ..firmware import FirmwareError
 from ..net import Cancelled
 from ..ringtones import RingtoneError
+from ..share import ShareError
 from ..tools import ToolError
+from ..wallpapers import WallpaperError
 
 #: Errors whose text is written for the user.
-EXPECTED = (ToolError, RingtoneError, AudioError, NetworkError, FirmwareError)
+EXPECTED = (ToolError, RingtoneError, WallpaperError, ShareError, AudioError, NetworkError, FirmwareError)
 
 
 class Job(QThread):
