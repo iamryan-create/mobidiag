@@ -37,8 +37,8 @@ class CareTest {
         assertEquals(Care.SECONDS * Care.RATE, water.size)
         val second = water.copyOfRange(Care.RATE, 2 * Care.RATE)
         assertEquals(165.0, second.toList().zipWithNext().count { (a, b) -> a < 0 && b >= 0 }.toDouble(), 1.0)
-        assertTrue(second.maxOf { abs(it.toInt()) } in 29_000..29_600)
-        assertTrue("the fifth second is silent", water.copyOfRange(4 * Care.RATE + 1, 5 * Care.RATE).all { it.toInt() == 0 })
+        assertTrue(second.maxOf { abs(it.toInt()) } in 19_000..19_700)
+        assertTrue("the fourth second is silent", water.copyOfRange(3 * Care.RATE + 1, 4 * Care.RATE).all { it.toInt() == 0 })
         // Nothing clicks: it begins, ends and goes on without a jump.
         for (dirt in Care.Dirt.entries) assertTrue(samples(dirt).toList().zipWithNext().all { (a, b) -> abs(a - b) < 2600 })
     }

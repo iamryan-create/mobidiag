@@ -28,10 +28,10 @@ class Care(context: Context) {
     /** How long the speaker still has to rest, in milliseconds. */
     fun rest(now: Long = System.currentTimeMillis()) = rest(runs, now)
 
-    /** At full volume this must never reach somebody's ears. */
+    /** As loud as this is, it must never reach somebody's ears. */
     fun headphones(): Boolean = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type !in OWN }
 
-    /** Plays the sound at full volume through the phone's own speaker, then puts the volume back. */
+    /** Plays the sound with the volume all the way up through the phone's own speaker, then puts the volume back. */
     suspend fun play(dirt: Dirt) = withContext(Dispatchers.IO) {
         if (headphones()) return@withContext
         runs = runs + System.currentTimeMillis()
@@ -72,23 +72,26 @@ class Care(context: Context) {
             return true
         }
 
-        /** Four seconds of sound and one of silence, in which the drops fall and the speaker cools down. */
+        /** Three seconds of sound and one of silence, in which the drops fall and the speaker cools down. */
         private fun next(): Double {
             val second = frame++ / RATE.toDouble()
-            val part = second % 5
-            if (part >= 4 || second >= SECONDS) return 0.0
+            val part = second % 4
+            if (part >= 3 || second >= SECONDS) return 0.0
             val pitch = when (dirt) {
                 Dirt.Water -> 165.0
                 Dirt.Dust -> 150 * 4.0.pow(part % 1)
             }
             phase = (phase + 2 * PI * pitch / RATE) % (2 * PI)
-            return sin(phase) * minOf(1.0, part * 20, (4 - part) * 20) * 0.9
+            return sin(phase) * minOf(1.0, part * 10, (3 - part) * 10) * LEVEL
         }
     }
 
     companion object {
         const val RATE = 48_000
-        const val SECONDS = 20
+        const val SECONDS = 12
+
+        /** Not all the way up: a steady note at full scale heats a speaker much more than music does. */
+        const val LEVEL = 0.6
         const val MOST = 3
         const val PAUSE = 2 * 60_000L
         const val HOUR = 60 * 60_000L

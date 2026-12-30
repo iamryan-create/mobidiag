@@ -107,11 +107,14 @@ class PicturesTest {
     }
 
     @Test fun speakerIsCleared() {
-        compose.setContent { AppTheme(Ground.Black) { App(SamplePhone, Results(context), Taste(context), start = Tab.Tests, careAtStart = true) } }
+        compose.setContent { AppTheme(Ground.Black, Accent.Mono) { App(SamplePhone, Results(context), Taste(context), start = Tab.Tests, careAtStart = true) } }
         settle()
         shoot("care")
         compose.onNodeWithText("Use it rarely: it wears the speaker").assertExists()
-        compose.onNodeWithText("Start, 20 seconds").performScrollTo().performClick()
+        compose.onNodeWithText("Start, 12 seconds").performScrollTo().performClick()
+        settle()
+        check(Care(context).rest() == 0L) { "one touch is not enough" }
+        compose.onNodeWithText("It is loud. Touch again to start").performClick()
         settle()
         // Robolectric plays in no time, so it rests at once.
         compose.onNodeWithText("The speaker rests", substring = true).performScrollTo()
