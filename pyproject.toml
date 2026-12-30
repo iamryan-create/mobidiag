@@ -19,6 +19,7 @@ dependencies = [
     "requests>=2.31",
     "pyusb>=1.2",
     "ifaddr>=0.2",
+    "segno>=1.6",
     "libusb-package>=1.0.26.1; sys_platform == 'win32'",
 ]
 classifiers = [
