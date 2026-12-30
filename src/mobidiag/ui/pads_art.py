@@ -54,6 +54,8 @@ class Layout:
     #: ``lights`` are the places that light up for the shoulder buttons.
     photo: QImage | None = None
     lights: dict[str, Control] = field(default_factory=dict)
+    #: How tall the caps of the sticks look for their width, in a photo taken from the side.
+    flat: float = 1
 
 
 def _round(x: float, y: float, size: float) -> Control:
@@ -702,12 +704,12 @@ def _photo_layout(photo: str, places: str) -> Layout | None:
             for part in ("controls", "trackpads", "shoulders")
         )
         sticks = {name: (float(x), float(y), float(r)) for name, (x, y, r) in at.get("sticks", {}).items()}
-        lift = float(at.get("lift", 0))
+        lift, flat = float(at.get("lift", 0)), float(at.get("flat", 1))
     except (OSError, ValueError, TypeError, AttributeError):
         return None
     return Layout(
         image.width(), image.height(), "#24262a", QPainterPath, controls, sticks, lambda *_: None,
-        lift=lift, trackpads=trackpads, photo=image, lights=lights,
+        lift=lift, trackpads=trackpads, photo=image, lights=lights, flat=flat,
     )  # fmt: skip
 
 
@@ -737,14 +739,15 @@ def _light(s: Sketch, c: Control, amount: float, accent: QColor) -> None:
 def _photo_body(s: Sketch, layout: Layout) -> None:
     paint_smooth(s.p, QRectF(0, 0, layout.width, layout.height), layout.photo)
     for x, y, r in layout.sticks.values():  # what is left behind when the stick moves away
-        s.circle(x, y, r - 1, QColor("#0c0d0f"))
+        s.p.setBrush(QColor("#0c0d0f"))
+        s.p.drawEllipse(QPointF(x, y), r - 1, (r - 1) * layout.flat)
 
 
 def _photo_stick(s: Sketch, layout: Layout, side: str, size: float) -> None:
     """The cap of a stick, cut out of the photo."""
     x, y, r = layout.sticks[side]
     cap = QPainterPath()
-    cap.addEllipse(QPointF(0, 0), r, r)
+    cap.addEllipse(QPointF(0, 0), r, r * layout.flat)
     s.p.scale(size / r, size / r)
     s.p.setClipPath(cap)
     paint_smooth(s.p, QRectF(-x, -y, layout.width, layout.height), layout.photo)

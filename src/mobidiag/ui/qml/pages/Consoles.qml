@@ -80,8 +80,8 @@ Item {
                 id: picture
                 width: Math.min(200, head.width * 0.3)
                 height: 164
-                ConsoleFigure { id: shown; width: parent.width; height: parent.height - (credit.visible ? 20 : 0); model: card.console_.model || ""; finish: card.console_.finish || ""; photos: app.prefs.photos; revision: root.page.photos; opacity: card.console_.known ? 1 : pictured ? 0.85 : 0.55 }
-                Label { id: credit; visible: text; text: shown.credit; width: parent.width; anchors.bottom: parent.bottom; horizontalAlignment: Text.AlignHCenter; color: Theme.ink3; font.pixelSize: Theme.tiny; elide: Text.ElideRight }
+                ConsoleFigure { id: shown; width: parent.width; height: parent.height - (credit.visible ? credit.height + 4 : 0); model: card.console_.model || ""; finish: card.console_.finish || ""; photos: app.prefs.photos; revision: root.page.photos; opacity: card.console_.known ? 1 : pictured ? 0.85 : 0.55 }
+                Label { id: credit; visible: text; text: shown.credit; width: parent.width; anchors.bottom: parent.bottom; horizontalAlignment: Text.AlignHCenter; color: Theme.ink3; font.pixelSize: Theme.tiny; wrapMode: Text.Wrap }
             }
             Column {
                 width: parent.width - picture.width - head.spacing

@@ -125,6 +125,20 @@ def test_every_controller_is_drawn_with_its_controls(qt, figure):  # noqa: F811
     assert bytes(picture(shoulders).constBits()) != before
 
 
+def test_every_photo_of_a_controller_tells_where_its_controls_are(qt):  # noqa: F811
+    from mobidiag import pictures
+
+    for figure, photo in pictures._credits("controllers").items():
+        assert photo["author"] and photo["source"]
+        assert re.match(r"public domain|CC0|CC BY(-SA)? \d\.\d$", photo["licence"])
+        shown, drawn = pads_art.layout_of(figure, photos=True), pads_art.LAYOUTS[figure]
+        assert shown.photo is not None, figure
+        assert set(shown.sticks) == set(drawn.sticks) and set(shown.trackpads) == set(drawn.trackpads), figure
+        assert set(shown.controls) >= set(drawn.controls) - {"mic", "touchpad", "share"}, figure
+        for name, place in shown.controls.items():
+            assert 0 < place.x < shown.width and 0 < place.y < shown.height, (figure, name)
+
+
 def test_a_controller_is_shown_in_a_photo_of_the_user(qt, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     folder = tmp_path / "mobidiag/controllers"
@@ -132,14 +146,14 @@ def test_a_controller_is_shown_in_a_photo_of_the_user(qt, tmp_path, monkeypatch)
 
     def part(name):
         figure = pads_art.PadFigure()
-        figure.figure, figure.part, figure.photos = "steam-2026", name, True
+        figure.figure, figure.part, figure.photos = "xbox-elite", name, True
         return figure
 
     red = QImage(200, 100, QImage.Format.Format_ARGB32)
     red.fill(0xFFFF0000)
-    red.save(str(folder / "steam-2026.png"))
+    red.save(str(folder / "xbox-elite.png"))
     assert not part("body").pictured  # nothing tells where its buttons are
-    places = folder / "steam-2026.json"
+    places = folder / "xbox-elite.json"
     places.write_text('{"controls": {"south": [1, 2]}}')
     pads_art._photo_layout.cache_clear()
     assert not part("body").pictured

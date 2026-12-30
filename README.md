@@ -77,12 +77,13 @@ measures them: a magnetic stick can be badly calibrated or damaged.
 or with its receiver. On Linux the 2026 one needs version 7.3 or later, and starts as a mouse: hold the Menu button for
 half a second to make it a controller. The trackpads are shown too.
 
-The DualSense, the DualShock 3 and 4, the Xbox 360, One and Series controllers, the Switch Pro Controller and the Steam
-Controller of 2015 are shown in a photo, the others in a drawing.
+The DualSense, the DualShock 3 and 4, the Xbox 360, One and Series controllers, the Switch Pro Controller and both Steam
+Controllers are shown in a photo, the others in a drawing.
 A photo of your own is shown instead when `~/.local/share/mobidiag/controllers` has both the picture, such
-as `steam-2026.png`, and a `steam-2026.json` that tells where its buttons are, in pixels of the photo: `controls` and
+as `xbox-elite.png`, and a `xbox-elite.json` that tells where its buttons are, in pixels of the photo: `controls` and
 `trackpads` as `[x, y, width, height, radius, angle]` from their centre, `sticks` as `[x, y, radius]`, `shoulders` like
-the controls, and `lift`, the room above the photo.
+the controls, `lift`, the room above the photo, and `flat`, how tall the sticks look for their width when the photo is
+taken from an angle.
 
 ### Consoles
 

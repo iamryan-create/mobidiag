@@ -13,7 +13,7 @@
  "xbox-series-x": {"file": "", "source": "Xbox Series X 2 (transparent background).png", "author": "Der. Bellemer", "licence": "CC BY 4.0"},
  "switch": {"file": "switch.webp", "source": "Nintendo-Switch-wJoyCons-BlRd-Standing-FL.png", "author": "Evan Amos", "licence": "public domain"},
  "switch-2019": {"file": "switch.webp", "source": "Nintendo-Switch-wJoyCons-BlRd-Standing-FL.png", "author": "Evan Amos", "licence": "public domain"},
- "switch-oled": {"file": "", "source": "Nintendo Switch OLED.png", "author": "Padgriffin", "licence": "CC BY-SA 4.0"},
+ "switch-oled": {"file": "switch-oled.webp", "source": "Nintendo Switch OLED.png", "author": "Padgriffin", "licence": "CC BY-SA 4.0"},
  "switch-lite": {"file": "", "source": "Nintendo Switch Lite representation.png", "author": "GerdeeX", "licence": "CC BY-SA 4.0"},
  "switch-2": {"file": "", "source": "Nintendo Switch 2 in Handheld Mode.png", "author": "Crisco 1492", "licence": "CC BY-SA 4.0"},
  "3ds": {"file": "3ds.webp", "source": "Nintendo-3DS-AquaOpen.png", "author": "Evan Amos", "licence": "public domain"},
@@ -27,5 +27,5 @@
  "psp-3000": {"file": "", "source": "PSP-3000-Silver.png", "author": "Evan Amos", "licence": "CC BY-SA 3.0"},
  "psp-go": {"file": "", "source": "PSP-Go-FL-Open.png", "author": "Evan Amos", "licence": "CC0"},
  "deck-lcd": {"file": "", "source": "Steam Deck (front).png", "author": "Liam Dawe/GamingOnLinux, VulcanSphere", "licence": "CC BY-SA 4.0"},
- "deck-oled": {"file": "", "source": "Steam Deck OLED framsida hemskärm.jpg", "author": "SparklesTrainNerd", "licence": "CC BY-SA 4.0"}
+ "deck-oled": {"file": "deck-oled.webp", "source": "Steam Deck OLED framsida hemskärm.jpg", "author": "SparklesTrainNerd", "licence": "CC BY-SA 4.0"}
 }
