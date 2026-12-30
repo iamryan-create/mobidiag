@@ -24,7 +24,7 @@
 <script data-page="{{page}}">
 (c => {
 c.add('js');
-if (document.currentScript.dataset.page === 'index' && !matchMedia('(prefers-reduced-motion: reduce)').matches) { c.add('intro', 'intro-cable'); setTimeout(() => c.remove('intro', 'intro-cable'), 6000); }
+if (document.currentScript.dataset.page === 'index' && !matchMedia('(prefers-reduced-motion: reduce)').matches) { c.add('intro'); setTimeout(() => c.remove('intro'), 6000); }
 })(document.documentElement.classList);
 </script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"mobidiag","description":"Checks and manages Android phones, iPhones, game controllers and consoles.","url":"https://iamryan-create.github.io/mobidiag/","applicationCategory":"UtilitiesApplication","operatingSystem":"Linux, Windows 10, Windows 11, Android 8+","softwareVersion":"{{linux.version}}","license":"https://www.gnu.org/licenses/gpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"author":{"@type":"Person","name":"iamryan-create","url":"https://github.com/iamryan-create"}}</script>

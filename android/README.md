@@ -14,6 +14,7 @@ Android 8 or newer. The app has no network permission, no trackers and no ads.
 ## Get it
 
 - **Stable versions** are the [releases](https://github.com/iamryan-create/mobidiag/releases?q=android) named *mobidiag for Android*: open `mobidiag-android-v….apk` on the phone.
+- **Orion Store** has the stable versions too: [mobidiag on Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=mobidiag).
 - **Nightly**, the newest build, for testing: `mobidiag-android-nightly.apk` in [Nightly](https://github.com/iamryan-create/mobidiag/releases/tag/nightly). It installs beside the stable version, and newer nightlies update it.
 
 ## What it cannot know

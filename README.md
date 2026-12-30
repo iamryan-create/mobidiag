@@ -7,11 +7,16 @@ Game controllers and consoles too.
 
 Made by [TheOneThatExists](https://github.com/iamryan-create).
 
+mobidiag for Android is on Orion Store:
+
+<a href="https://rookieenough.github.io/Orion-Data/app/?id=mobidiag"><img src="docs/orion-badge.webp" alt="Get it on Orion Store" height="52"></a>
+
 ## New in 2.0
 
 - **Android support has arrived:** [mobidiag for Android](android/README.md) checks the phone it runs on, without a
   computer. Get `mobidiag-android-v1.0.0.apk` from
-  [its release](https://github.com/iamryan-create/mobidiag/releases/tag/android-v1.0.0).
+  [its release](https://github.com/iamryan-create/mobidiag/releases/tag/android-v1.0.0), or from
+  [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=mobidiag).
 - **Steam Controller support on Android:** the app reads both models directly, by cable or Bluetooth, without Steam.
 - **338 new sounds** for ringtones, messages and alarms, from free music libraries and sorted by style.
 - **A new look:** plain black or white, a colour of your choice, and real photos of many more phones and controllers.

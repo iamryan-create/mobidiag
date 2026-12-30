@@ -88,13 +88,9 @@
       await Promise.race([Promise.all([...pieces.children].map(i => i.decode().catch(() => {}))), wait(3000)]);
       if (!small) {
         frame.style.opacity = 0;
-        stage.classList.add('out');
-        root.classList.remove('intro-cable');
-        await wait(450);
-        stage.classList.add('in');
-        await wait(640);
+        await wait(500);
         stage.classList.add('power');
-        await wait(430);
+        await wait(260);
         frame.style.transition = 'none'; frame.style.opacity = 1;
         empty.classList.add('gone');
       } else await wait(250);
