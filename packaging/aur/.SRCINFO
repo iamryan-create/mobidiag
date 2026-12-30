@@ -1,6 +1,6 @@
 pkgbase = mobidiag-bin
 	pkgdesc = Check and manage phones, game controllers and consoles over USB
-	pkgver = 2.0.1
+	pkgver = 2.0.2
 	pkgrel = 1
 	url = https://github.com/iamryan-create/mobidiag
 	arch = x86_64
@@ -28,10 +28,10 @@ pkgbase = mobidiag-bin
 	optdepends = alsa-utils: hear the ringtones without PipeWire or PulseAudio
 	provides = mobidiag
 	conflicts = mobidiag
-	noextract = mobidiag-2.0.1-x86_64.AppImage
+	noextract = mobidiag-2.0.2-x86_64.AppImage
 	options = !strip
 	options = !debug
-	source = https://github.com/iamryan-create/mobidiag/releases/download/v2.0.1/mobidiag-2.0.1-x86_64.AppImage
-	sha256sums = 0298c07f2bf1f6c3b15b67e6b05d87275a695a11bb35a8575df2140923088109
+	source = https://github.com/iamryan-create/mobidiag/releases/download/v2.0.2/mobidiag-2.0.2-x86_64.AppImage
+	sha256sums = 13ecca7eedd851597f2838a7747f43c26f5c13dd5ef6c1b601c6726816525a3f
 
 pkgname = mobidiag-bin

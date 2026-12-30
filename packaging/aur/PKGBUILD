@@ -1,6 +1,6 @@
 # Maintainer: TheOneThatExists <370476601+iamryan-create@users.noreply.github.com>
 pkgname=mobidiag-bin
-pkgver=2.0.1
+pkgver=2.0.2
 pkgrel=1
 pkgdesc='Check and manage phones, game controllers and consoles over USB'
 arch=('x86_64')
@@ -18,7 +18,7 @@ options=('!strip' '!debug')
 _file="mobidiag-$pkgver-x86_64.AppImage"
 source=("$url/releases/download/v$pkgver/$_file")
 noextract=("$_file")
-sha256sums=('0298c07f2bf1f6c3b15b67e6b05d87275a695a11bb35a8575df2140923088109')
+sha256sums=('13ecca7eedd851597f2838a7747f43c26f5c13dd5ef6c1b601c6726816525a3f')
 
 prepare() {
     chmod +x "$_file"

@@ -1,14 +1,14 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: iamryan-create.mobidiag
-PackageVersion: 2.0.1
+PackageVersion: 2.0.2
 InstallerType: nullsoft
 Scope: user
 MinimumOSVersion: 10.0.17763.0
 UpgradeBehavior: install
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/iamryan-create/mobidiag/releases/download/v2.0.1/mobidiag-2.0.1-windows-x64-setup.exe
-  InstallerSha256: 61244685187AB8F8C0806956CBEAA9725AFCD3D9ADF34941711DF78A013F7F46
+  InstallerUrl: https://github.com/iamryan-create/mobidiag/releases/download/v2.0.2/mobidiag-2.0.2-windows-x64-setup.exe
+  InstallerSha256: 9AC4893E5EABAEACAD27404D303A35215A295E91E7BA8C070C19D391AC604E7C
 ManifestType: installer
 ManifestVersion: 1.28.0
