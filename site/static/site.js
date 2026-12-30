@@ -57,7 +57,7 @@
     const stage = $('.stage-hero'), buttons = $$('.app-tabs button');
     const about = {
       overview: 'a Pixel 9 Pro with its battery, storage and system', diagnosis: 'six checks and the hardware of the phone', apps: 'installed apps with their sizes',
-      backup: 'where photos and videos are copied to', ringtones: 'a list of free sounds, and the one to put on the phone', firmware: 'versions of iOS, and which of them Apple still signs',
+      backup: 'where photos and videos are copied to', ringtones: 'a list of free sounds, and the one to put on the phone', wallpapers: 'free photos and drawings, and the chosen one on the phone', firmware: 'versions of iOS, and which of them Apple still signs',
       logs: 'the live log of an iPhone and its crash reports', controllers: 'a Steam Controller drawn live, with its sticks', consoles: 'consoles found by cable and on the network',
     };
     const picture = (name, size = '1240px') => {

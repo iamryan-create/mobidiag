@@ -15,9 +15,11 @@ mobidiag for Android is on Orion Store:
 
 ## New in 2.0
 
+- **Wallpapers, since 2.0.2:** 48 free photos and drawings, or a picture of yours, set on an Android phone at once and sent
+  to an iPhone with a QR code.
 - **Android support has arrived:** [mobidiag for Android](android/README.md) checks the phone it runs on, without a
-  computer. Get `mobidiag-android-v1.0.0.apk` from
-  [its release](https://github.com/iamryan-create/mobidiag/releases/tag/android-v1.0.0), or from
+  computer. Get `mobidiag-android-v1.1.0.apk` from
+  [its release](https://github.com/iamryan-create/mobidiag/releases/tag/android-v1.1.0), or from
   [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=mobidiag).
 - **Steam Controller support on Android:** the app reads both models directly, by cable or Bluetooth, without Steam.
 - **338 new sounds** for ringtones, messages and alarms, from free music libraries and sorted by style.
@@ -32,7 +34,7 @@ mobidiag for Android is on Orion Store:
 | iPhone 6s | a test build of 2.0 |
 | iPhone 4 | a test build of 2.0 |
 
-Backups, ringtones, apps, the live tests, controllers and consoles have been tried on real devices too. Only firmware is
+Backups, ringtones, wallpapers, apps, the live tests, controllers and consoles have been tried on real devices too. Only firmware is
 so far tested with simulated devices alone. Read [Before you change anything](#before-you-change-anything), and please
 [report](https://github.com/iamryan-create/mobidiag/issues) what works and what does not.
 
@@ -58,6 +60,7 @@ Restart, shut down, screenshot (iOS up to 16) and export of the report are alway
 | | |
 |---|---|
 | ![Ringtones page](docs/ringtones.webp) | ![Diagnosis page](docs/diagnosis.webp) |
+| ![Wallpapers page](docs/wallpapers.webp) | ![Firmware page](docs/firmware.webp) |
 | ![Controllers page](docs/controllers.webp) | ![Consoles page](docs/consoles.webp) |
 
 ### Controllers

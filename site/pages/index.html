@@ -18,8 +18,9 @@ description: Plug in an Android phone, an iPhone, a controller or a console and 
 <button type="button" style="--n:2" data-tab="apps" aria-pressed="false">Apps</button>
 <button type="button" style="--n:3" data-tab="backup" aria-pressed="false">Backup</button>
 <button type="button" style="--n:4" data-tab="ringtones" aria-pressed="false">Ringtones</button>
-<button type="button" style="--n:5" data-tab="firmware" aria-pressed="false">Firmware</button>
-<button type="button" style="--n:6" data-tab="logs" aria-pressed="false">Logs</button>
+<button type="button" style="--n:5" data-tab="wallpapers" aria-pressed="false">Wallpapers</button>
+<button type="button" style="--n:6" data-tab="firmware" aria-pressed="false">Firmware</button>
+<button type="button" style="--n:7" data-tab="logs" aria-pressed="false">Logs</button>
 <button type="button" data-tab="controllers" aria-pressed="false">Controllers</button>
 <button type="button" data-tab="consoles" aria-pressed="false">Consoles</button>
 </div>
@@ -47,6 +48,7 @@ description: Plug in an Android phone, an iPhone, a controller or a console and 
 <div class="cell-text"><h3>Ringtones</h3><p>{{sounds}} free sounds, or any song you have. Pick one, trim it, put it on the phone. On an iPhone too. Press play: these four are in the app.</p></div>
 <ul class="tones" id="tones">{{tones}}</ul>
 </div>
+<div class="cell wide walls" data-in><div class="cell-text"><h3>Wallpapers</h3><p>Pick one of 48 free pictures, or use yours, and see it on your phone first. Android takes it at once. An iPhone gets it with a QR code.</p></div><div class="peek">{{crop wallpapers 278 88 894 520 / narrow-wallpapers 278 88 594 560 The Wallpapers page: free photos and drawings, and the chosen one shown on a Pixel 9 Pro}}</div></div>
 <div class="cell" data-in><div class="cell-text"><h3>Backup</h3><p>Copies every photo and skips the ones you already have. Full iPhone backups stay in Apple’s own format.</p></div><div class="peek">{{crop iphone-backup 278 367 720 323 / narrow-iphone-backup 278 367 594 323 Full backup of an iPhone, encrypted, with the folder it goes to}}</div></div>
 <div class="cell" data-in><div class="cell-text"><h3>Apps</h3><p>What is installed and how big it is. Install an APK or IPA from the computer, remove what you don’t need.</p></div><div class="peek">{{crop apps 278 140 894 636 / narrow-apps 278 140 594 520 A list of installed apps with their sizes}}</div></div>
 <div class="cell wide" data-in><div class="cell-text"><h3>Firmware</h3><p>Which versions of iOS Apple still signs for your model, today. mobidiag checks the file, the model and the battery before it writes anything. Installing works on Linux.</p></div><div class="peek">{{crop iphone-firmware 278 88 894 396 / narrow-iphone-firmware 278 88 594 420 Versions of iOS for an iPhone 12 Pro: two are signed, two are not}}</div></div>

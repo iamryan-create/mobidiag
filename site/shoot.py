@@ -107,6 +107,10 @@ def phone(theme: str = "dark") -> None:
     s.app.ringtones.choose(1)
     s.wait(6000)
     s.save("ringtones")
+    s.open("wallpapers")
+    s.app.wallpapers.choose("scarlet-tree")
+    s.wait(5000)
+    s.save("wallpapers")
     # These two have more to show for an iPhone.
     s.app.selected = next(view["key"] for view in s.app.devices if view["platform"] == "ios")
     s.open("firmware", 1800)
@@ -144,6 +148,10 @@ def narrow() -> None:
     s.app.ringtones.choose(1)
     s.wait(6000)
     s.save("narrow-ringtones", small=False)
+    s.open("wallpapers")
+    s.app.wallpapers.choose("scarlet-tree")
+    s.wait(5000)
+    s.save("narrow-wallpapers", small=False)
     s.close()
 
 
@@ -236,6 +244,9 @@ def android() -> None:
     for number, name in enumerate(names, 1):
         image = Image.open(ROOT / f"fastlane/metadata/android/en-US/images/phoneScreenshots/{number}.png").convert("RGB")
         image.save(OUT / f"android-{name}.webp", quality=84, method=6)
+    # The stores take eight; this one comes from the tests of the application.
+    image = Image.open(ROOT / "android/app/build/pictures/care.png").convert("RGB")
+    image.save(OUT / "android-care.webp", quality=84, method=6)
 
 
 def colours() -> None:

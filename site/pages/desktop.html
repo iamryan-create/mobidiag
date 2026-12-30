@@ -1,5 +1,5 @@
 title: iPhone and Android manager for Linux and Windows: mobidiag
-description: Read battery, storage and hardware of Android phones and iPhones over USB. Copy photos, manage apps, change ringtones, read crash reports. Free and open source.
+description: Read battery, storage and hardware of Android phones and iPhones over USB. Copy photos, manage apps, change ringtones and wallpapers, read crash reports. Free and open source.
 
 <section class="head wrap">
 <h1>One window for every phone you plug in.</h1>
@@ -9,7 +9,7 @@ description: Read battery, storage and hardware of Android phones and iPhones ov
 
 <div class="deep wrap">
 <nav class="index" aria-label="On this page">
-<a href="#overview" class="on">{{icon smartphone}}Overview</a><a href="#diagnosis">{{icon stethoscope}}Diagnosis</a><a href="#apps">{{icon layout-grid}}Apps</a><a href="#backup">{{icon archive}}Backup</a><a href="#ringtones">{{icon bell-ring}}Ringtones</a><a href="#firmware">{{icon cpu}}Firmware</a><a href="#logs">{{icon scroll-text}}Logs</a><a href="#colours">{{icon settings-2}}Colours</a><a href="#command-line">{{icon terminal}}Command line</a>
+<a href="#overview" class="on">{{icon smartphone}}Overview</a><a href="#diagnosis">{{icon stethoscope}}Diagnosis</a><a href="#apps">{{icon layout-grid}}Apps</a><a href="#backup">{{icon archive}}Backup</a><a href="#ringtones">{{icon bell-ring}}Ringtones</a><a href="#wallpapers">{{icon image}}Wallpapers</a><a href="#firmware">{{icon cpu}}Firmware</a><a href="#logs">{{icon scroll-text}}Logs</a><a href="#colours">{{icon settings-2}}Colours</a><a href="#command-line">{{icon terminal}}Command line</a>
 </nav>
 <div>
 <section id="overview"><h2>Overview</h2><p>The phone as it looks, or drawn to scale from its own measures. Next to it the three things people ask about first: battery, storage and system.</p>{{shot overview / narrow-overview 271 74 614 640 The Overview page with a Pixel 9 Pro: battery at 96 percent of its original charge, storage by kind, memory and system}}
@@ -32,6 +32,8 @@ description: Read battery, storage and hardware of Android phones and iPhones ov
 <section id="ringtones"><h2>Ringtones</h2><p>{{sounds}} sounds from free libraries, sorted by style, each with its author and licence. Or open a song of your own. Choose the best part, send it to the phone, and on Android it is set at once.</p>{{shot ringtones / narrow-ringtones 278 88 594 620 The Ringtones page: a list of sounds by style, and the chosen one with its waveform}}
 <p class="note">An iPhone lists the new tone after a restart. You then choose it in its settings.</p></section>
 
+<section id="wallpapers"><h2>Wallpapers</h2><p>48 photos and drawings from free collections, each with its author and licence. Or a picture of your own. You see it on your phone and choose which part shows, before anything is sent.</p>{{shot wallpapers / narrow-wallpapers 278 88 594 640 The Wallpapers page: free photos and drawings, and the chosen one shown on a Pixel 9 Pro}}
+<div class="facts"><div><h3>Android</h3><p>Set at once on the home screen, the lock screen or both, from Android 10. Older phones ask you to confirm.</p></div><div><h3>The way back</h3><p>The earlier wallpaper is saved first, and one click puts it back. A live wallpaper cannot be saved.</p></div><div><h3>iPhone</h3><p>Apple lets no computer change it. Scan a code, save the picture, and set it yourself.</p></div></div></section>
 <section id="firmware"><h2>Firmware</h2><p>An iPhone accepts only the versions that Apple still signs. mobidiag shows which ones those are for your exact model, downloads the file and checks it. An update keeps your data. An erase starts only after you type ERASE.</p>{{crop iphone-firmware 278 88 894 396 / narrow-iphone-firmware 278 88 594 420 Two versions of iOS that Apple signs and two that it no longer signs}}
 <p class="note">Installing works from Linux, for the iPhone 5s and later. It has so far been tested only with simulated devices, so make a backup first. On Windows, mobidiag gets the file ready for Apple Devices or iTunes. Android phones can restart into their bootloader or recovery, but are not flashed.</p></section>
 
@@ -40,7 +42,7 @@ description: Read battery, storage and hardware of Android phones and iPhones ov
 <section id="colours"><h2>Black, white and eight colours</h2><p>Plain by default. Give the interface a colour, or let it take the one of the phone that is connected.</p>
 <div class="swatches" role="group" aria-label="Colour of the interface">{{swatches}}</div>
 <span class="window"><img id="coloured" src="screens/colour-mono-small.webp" srcset="screens/colour-mono-small.webp 1200w, screens/colour-mono.webp 2400w" sizes="(max-width: 1280px) 94vw, 980px" width="1200" height="800" alt="The Overview page in the chosen colour" loading="lazy"></span>
-<p>The keys Ctrl and 1 to 9 open the pages, F5 reads the phone again.</p></section>
+<p>The keys Ctrl and 1 to 9, then 0, open the pages, F5 reads the phone again.</p></section>
 
 <section id="command-line"><h2>Also without a window</h2><p>The same report as text or JSON, for scripts and workshops. It leaves out the IMEI and other private numbers unless you ask for them.</p>
 <pre class="term" tabindex="0"><code>mobidiag                        <i># report of every connected device</i>

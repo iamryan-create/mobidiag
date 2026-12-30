@@ -43,6 +43,7 @@ fun CarePage(onClose: () -> Unit) {
     var dirt by rememberSaveable { mutableStateOf(Care.Dirt.Water) }
     var headphones by remember { mutableStateOf(care.headphones()) }
     var job by remember { mutableStateOf<Job?>(null) }
+    var sure by remember { mutableStateOf(false) }
     var since by remember { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -61,6 +62,10 @@ fun CarePage(onClose: () -> Unit) {
         onDispose { audio.unregisterAudioDeviceCallback(watch) }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { job?.cancel() }
+    LaunchedEffect(sure) {
+        delay(5000)
+        sure = false
+    }
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
@@ -81,7 +86,7 @@ fun CarePage(onClose: () -> Unit) {
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-        Say("A low sound at full volume shakes the speaker, so that drops and dust come out. It can help when the sound is muffled. It does not repair a phone that is wet inside.")
+        Say("A loud low sound shakes the speaker, so that drops and dust come out. It can help when the sound is muffled. It does not repair a phone that is wet inside.")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Care.Dirt.entries.forEach { one -> Pill(one.title, Modifier.weight(1f), strong = one == dirt, enabled = job == null) { dirt = one } }
         }
@@ -105,7 +110,7 @@ fun CarePage(onClose: () -> Unit) {
         else if (!playing && rest > 0) Say("The speaker rests for ${clock(rest)}.")
         if (playing) Meter(((now - since) / (Care.SECONDS * 1000f)).coerceIn(0f, 1f))
         Pill(
-            if (playing) "Stop" else "Start, ${Care.SECONDS} seconds",
+            if (playing) "Stop" else if (sure) "It is loud. Touch again to start" else "Start, ${Care.SECONDS} seconds",
             Modifier.fillMaxWidth(),
             if (playing) R.drawable.ic_x else R.drawable.ic_volume_2,
             strong = true,
@@ -113,7 +118,10 @@ fun CarePage(onClose: () -> Unit) {
         ) {
             if (playing) {
                 job?.cancel()
+            } else if (!sure) {
+                sure = true
             } else {
+                sure = false
                 since = System.currentTimeMillis()
                 job = scope.launch {
                     try {
