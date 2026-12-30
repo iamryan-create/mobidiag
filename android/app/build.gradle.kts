@@ -17,8 +17,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // F-Droid reads these two lines without running Gradle: 1.2.3 is 10203. Each code has its text in fastlane/.
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10100
+        versionName = "1.1.0"
         manifestPlaceholders["label"] = "mobidiag"
     }
     signingConfigs {
