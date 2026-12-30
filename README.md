@@ -5,6 +5,8 @@ Game controllers and consoles too.
 
 ![mobidiag window with demo data](docs/screenshot.webp)
 
+**[See the website](https://iamryan-create.github.io/mobidiag/)**, with screenshots and downloads.
+
 Made by [TheOneThatExists](https://github.com/iamryan-create).
 
 mobidiag for Android is on Orion Store:
