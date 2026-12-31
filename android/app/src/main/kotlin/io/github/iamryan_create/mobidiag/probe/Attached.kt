@@ -13,20 +13,21 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import io.github.iamryan_create.mobidiag.Group
 import io.github.iamryan_create.mobidiag.R
+import io.github.iamryan_create.mobidiag.Test
 import io.github.iamryan_create.mobidiag.attempt
 import io.github.iamryan_create.mobidiag.facts
 import io.github.iamryan_create.mobidiag.steam.SteamModel
 import kotlin.math.roundToInt
 
 /** Something separate that is connected to the phone now. */
-data class Device(val name: String, val kind: String, val icon: Int, val group: Group, val controller: Boolean = false)
+data class Device(val name: String, val kind: String, val icon: Int, val group: Group, val test: Test? = null)
 
 object Attached {
     fun read(context: Context): List<Device> {
         val usb = usb(context)
         val inputs = inputs(context)
         // Without Steam a Steam Controller is a mouse and a keyboard at once: it is shown once, by its own name.
-        val steam = if (usb.any { it.controller }) emptyList() else inputs.filter { it.name in steamNames }.distinctBy { it.name }
+        val steam = if (usb.any { it.test == Test.Controller }) emptyList() else inputs.filter { it.name in steamNames }.distinctBy { it.name }
         return steam + inputs.filter { it.name !in steamNames } + sounds(context) + displays(context) + usb
     }
 
@@ -36,6 +37,14 @@ object Attached {
 
     fun isController(device: InputDevice): Boolean =
         !device.isVirtual && !isOfTheSystem(device.name) && (device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK))
+
+    fun keyboards(): List<InputDevice> = InputDevice.getDeviceIds().toList().mapNotNull(InputDevice::getDevice).filter(::isKeyboard)
+
+    /** Touchscreens that know gestures say that they have letters too, so it has to be a separate device. */
+    fun isKeyboard(device: InputDevice): Boolean =
+        !device.isVirtual && !isOfTheSystem(device.name) && device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC &&
+            (if (Build.VERSION.SDK_INT >= 29) device.isExternal else device.vendorId != 0) &&
+            !isController(device) && SteamModel.of(device.vendorId, device.productId) == null
 
     /** Phones make such devices for themselves, for example "uinput-xiaomi", and say that they are gamepads. */
     fun isOfTheSystem(name: String): Boolean = name.startsWith("uinput", ignoreCase = true)
@@ -50,7 +59,7 @@ object Attached {
                 controller -> "Controller"
                 device.supportsSource(InputDevice.SOURCE_MOUSE) -> "Mouse"
                 device.supportsSource(InputDevice.SOURCE_STYLUS) -> "Stylus"
-                device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC -> "Keyboard"
+                isKeyboard(device) -> "Keyboard"
                 else -> "Buttons"
             }
             val group = facts {
@@ -67,7 +76,8 @@ object Attached {
                 }
                 add("Number", device.controllerNumber.takeIf { it > 0 })
             }
-            Device(steam?.title ?: device.name, kind, if (controller) R.drawable.ic_gamepad_2 else R.drawable.ic_hand, group, controller)
+            val icon = if (controller) R.drawable.ic_gamepad_2 else if (kind == "Keyboard") R.drawable.ic_keyboard else R.drawable.ic_hand
+            Device(steam?.title ?: device.name, kind, icon, group, if (controller) Test.Controller else if (kind == "Keyboard") Test.Keyboard else null)
         }
 
     private fun sounds(context: Context): List<Device> =
@@ -109,7 +119,7 @@ object Attached {
             add("USB version it follows", device.version)
             add("Interfaces", device.interfaceCount)
         }
-        Device(steam?.title ?: device.productName ?: "USB device", kind, if (steam != null) R.drawable.ic_gamepad_2 else R.drawable.ic_usb, group, steam != null)
+        Device(steam?.title ?: device.productName ?: "USB device", kind, if (steam != null) R.drawable.ic_gamepad_2 else R.drawable.ic_usb, group, Test.Controller.takeIf { steam != null })
     }
 
     private fun classes(device: UsbDevice) =

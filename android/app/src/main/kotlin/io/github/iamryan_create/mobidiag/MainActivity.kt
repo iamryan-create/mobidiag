@@ -39,7 +39,12 @@ class MainActivity : ComponentActivity() {
     }
 
     @SuppressLint("RestrictedApi")
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = Pad.key(event) || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = Keyboard.key(event) || Pad.key(event) || super.dispatchKeyEvent(event)
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) Keyboard.letGo()
+    }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean = Pad.motion(event) || super.dispatchGenericMotionEvent(event)
 }

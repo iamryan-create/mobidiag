@@ -1,0 +1,1 @@
+- Test a keyboard connected by USB or Bluetooth: every key lights up on a drawing of it, keys that write twice are found, and you see how many can be held together. What you type is not kept.
