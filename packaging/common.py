@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import urllib.request
+from collections.abc import Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,13 +30,22 @@ def run(*command: object, **options) -> None:
     subprocess.run([str(part) for part in command], check=True, **options)
 
 
-def fetch(url: str, sha256: str, name: str = "") -> Path:
+def fetch(url: str, sha256: str, name: str = "", others: Sequence[str] = ()) -> Path:
+    """Download a file once. ``others`` are more places that have the same one, should the first refuse."""
     target = CACHE / (name or url.rsplit("/", 1)[1])
     if not target.exists():
         CACHE.mkdir(parents=True, exist_ok=True)
         part = target.with_name(target.name + ".part")
-        with urllib.request.urlopen(url, timeout=60) as answer, part.open("wb") as out:
-            shutil.copyfileobj(answer, out)
+        places = [url, *others]
+        for number, place in enumerate(places, 1):
+            try:
+                with urllib.request.urlopen(place, timeout=60) as answer, part.open("wb") as out:
+                    shutil.copyfileobj(answer, out)
+                break
+            except OSError as exc:  # what urllib raises is one too
+                print(f"{place}: {exc}", flush=True)
+                if number == len(places):
+                    raise
         part.replace(target)
     found = hashlib.sha256(target.read_bytes()).hexdigest()
     if found != sha256:

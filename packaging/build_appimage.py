@@ -33,6 +33,7 @@ RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec26
 #: Used only where the system lacks them: see mobidiag.system.lend_libraries. From Ubuntu 22.04, so that
 #: they ask for no newer glibc than the packages do.
 UBUNTU = "http://archive.ubuntu.com/ubuntu/pool/"
+MIRRORS = ("http://azure.archive.ubuntu.com/ubuntu/pool/", "http://security.ubuntu.com/ubuntu/pool/")
 LIBRARIES = {
     "main/g/glib2.0/libglib2.0-0_2.72.1-1_amd64.deb":
         "e15c608b6a6547898ea83051f30226e7ceacb806da9c75f7d890511fa6e5e762",
@@ -109,7 +110,7 @@ def main() -> None:
     licences = APP / "usr" / "licenses"
     licences.mkdir()
     for path, checksum in LIBRARIES.items():
-        unpack_library(fetch(UBUNTU + path, checksum), spare, licences)
+        unpack_library(fetch(UBUNTU + path, checksum, others=[mirror + path for mirror in MIRRORS]), spare, licences)
     if missing := WANTED - {path.name for path in spare.iterdir()}:
         sys.exit(f"Not in the packages: {missing}")
     shutil.copy(ROOT / "LICENSE", licences / "mobidiag.txt")
