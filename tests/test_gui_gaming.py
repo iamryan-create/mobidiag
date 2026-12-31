@@ -578,3 +578,20 @@ def test_the_keyboard_that_is_drawn(qt, backend):  # noqa: F811
     # The high Enter is one shape: lit in the wide part at the top and below.
     assert image.pixelColor(1365, 290).alpha() > 200 and image.pixelColor(1480, 420).alpha() > 200
     assert image.pixelColor(1365, 336).alpha() < 60
+
+
+def test_closing_while_the_keys_are_read(qt, backend, capfd):  # noqa: F811
+    import shiboken6
+
+    from mobidiag.ui import app as ui
+
+    engine = ui.create(backend)
+    window = engine.rootObjects()[0]  # noqa: F811
+    until(lambda: window.isExposed())
+    window.setProperty("tab", "keyboards")
+    until(lambda: backend.keyboards.active)
+    backend.keyboards.start(window)
+    window.close()
+    shiboken6.delete(engine)
+    assert not backend.keyboards.running
+    assert "Error" not in capfd.readouterr().err
