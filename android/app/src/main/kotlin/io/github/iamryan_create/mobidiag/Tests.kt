@@ -13,7 +13,7 @@ enum class Test(val title: String, val hint: String, val icon: Int, val whole: B
     Sensors("Sensors", "Tilt and turn the phone, and light it", R.drawable.ic_radar),
     Torch("Flash", "Turn the light on and off", R.drawable.ic_flashlight),
     Controller("Controller", "Sticks, triggers, buttons and drift", R.drawable.ic_gamepad_2),
-    Keyboard("Keyboard", "Every key, double presses, keys held together", R.drawable.ic_keyboard),
+    Keyboard("Keyboard", "Every key, and those that write twice", R.drawable.ic_keyboard),
 }
 
 /** What the user answered, kept until they do the test again. */

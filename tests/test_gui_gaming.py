@@ -525,7 +525,7 @@ def test_the_keys_light_up_while_the_test_runs(window, backend):  # noqa: F811
     page.key(115 + 8, False, 90_050)
     page.key(115 + 8, True, 90_060)
     assert page.findings[1]["name"] == "Some keys write twice" and "Volume up (1×)" in page.findings[1]["message"]
-    assert page.findings[-1]["message"] == "Volume up."
+    assert page.findings[-1]["message"] == "Volume up"
 
     page.startOver()
     assert page.tried == page.absent == page.findings == []

@@ -210,7 +210,8 @@ class KeyboardsPage(Page):
     def _names(self, codes: list[int]) -> str:
         names = [keymap.name(code, self._get_language()) for code in codes]
         more = len(names) - NAMED
-        return ", ".join(names[:NAMED]) + (f" and {more} more" if more > 0 else "")
+        # No commas: the comma is a key too.
+        return " · ".join(names[:NAMED]) + (f" and {more} more" if more > 0 else "")
 
     def _left(self) -> int:
         """How many keys have still to answer, without those the desktop may keep."""
@@ -226,7 +227,7 @@ class KeyboardsPage(Page):
         waiting = [code for code in missing if code not in keymap.RESERVED]
         if waiting:
             count = "1 key has" if len(waiting) == 1 else f"{len(waiting)} keys have"
-            found.append(_line(Status.UNKNOWN, f"{count} not answered yet", self._names(waiting) + "."))
+            found.append(_line(Status.UNKNOWN, f"{count} not answered yet", self._names(waiting)))
         else:
             text = (
                 f"{self._names(kept)}: the desktop often keeps {'these' if len(kept) > 1 else 'this one'} "
@@ -236,7 +237,7 @@ class KeyboardsPage(Page):
             )
             found.append(_line(Status.OK, "Every key answers", text))
         if test.bounced:
-            times = ", ".join(
+            times = " · ".join(
                 f"{keymap.name(code, self._get_language())} ({count}×)" for code, count in sorted(test.bounced.items())
             )
             text = (
@@ -253,7 +254,7 @@ class KeyboardsPage(Page):
         found.append(_line(Status.UNKNOWN, f"{test.most} at once" if test.most > 1 else "Keys held together", text))
         others = sorted(test.tried - set(self._drawn()))
         if others:
-            found.append(_line(Status.OK, "Keys beyond the drawing", self._names(others) + "."))
+            found.append(_line(Status.OK, "Keys beyond the drawing", self._names(others)))
         return found
 
     left = Property(int, _left, notify=testChanged)

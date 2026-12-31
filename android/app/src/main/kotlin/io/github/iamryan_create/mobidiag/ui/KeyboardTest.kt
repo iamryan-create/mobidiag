@@ -1,7 +1,6 @@
 package io.github.iamryan_create.mobidiag.ui
 
 import android.view.InputDevice
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -42,11 +43,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.iamryan_create.mobidiag.KeyTest
 import io.github.iamryan_create.mobidiag.Keyboard
@@ -125,23 +128,24 @@ fun KeyboardPanes(name: String, test: KeyTest, shape: KeyboardLook, startOver: (
 
 @Composable
 private fun Findings(test: KeyTest, shape: KeyboardLook, plan: List<Keymap.Key>, waiting: List<Int>, kept: List<Int>) {
-    fun names(codes: List<Int>): String = codes.take(14).joinToString { Keymap.name(it, shape.language) } + if (codes.size > 14) " and ${codes.size - 14} more" else ""
+    // No commas: the comma is a key too.
+    fun names(codes: List<Int>): String = codes.take(14).joinToString(" · ") { Keymap.name(it, shape.language) } + if (codes.size > 14) " and ${codes.size - 14} more" else ""
     Pane(title = "What it found", icon = R.drawable.ic_list_checks) {
         if (waiting.isNotEmpty()) {
-            Finding(Level.Info, if (waiting.size == 1) "1 key has not answered yet" else "${waiting.size} keys have not answered yet", names(waiting) + ".")
+            Finding(Level.Info, if (waiting.size == 1) "1 key has not answered yet" else "${waiting.size} keys have not answered yet", names(waiting))
         } else {
             Finding(Level.Good, "Every key answers", if (kept.isEmpty()) "Each one was pressed at least once." else "${names(kept)}: Android often keeps ${if (kept.size > 1) "these" else "this one"} for itself, so no answer here is no fault.")
         }
         if (test.bounced.isEmpty()) {
             Finding(Level.Good, "No key writes twice", "Every press so far was counted once.")
         } else {
-            val times = test.bounced.toSortedMap().entries.joinToString { (code, count) -> "${Keymap.name(code, shape.language)} ($count×)" }
+            val times = test.bounced.toSortedMap().entries.joinToString(" · ") { (code, count) -> "${Keymap.name(code, shape.language)} ($count×)" }
             Finding(Level.Warning, "Some keys write twice", "$times. It came down again less than ${KeyTest.BOUNCE} thousandths of a second after it was let go, which no finger does. Dust or a worn switch causes this. Press it slowly a few times to be sure.")
         }
         Finding(Level.Info, if (test.most > 1) "${test.most} at once" else "Keys held together", "Hold together the keys you need in a game: all of them have to light up. Simple keyboards lose the third or fourth.")
         val drawn = plan.map { it.code }.toSet()
         val others = test.tried.filter { it !in drawn }.sorted()
-        if (others.isNotEmpty()) Finding(Level.Good, "Keys beyond the drawing", names(others) + ".")
+        if (others.isNotEmpty()) Finding(Level.Good, "Keys beyond the drawing", names(others))
     }
 }
 
@@ -174,13 +178,16 @@ private fun <T> Choice(options: List<Pair<T, String>>, chosen: T, modifier: Modi
     }
 }
 
-/** The keys, [unit] dp wide each. */
+/** A text in its place on a key. */
+private class Print(val laid: TextLayoutResult, val at: Offset, val faint: Boolean)
+
+/** The keys, [unit] dp wide each. Shapes and texts are made once: a key that is pressed only changes their colours. */
 @Composable
 private fun Drawing(keys: List<Keymap.Key>, test: KeyTest, unit: Float) {
     val look = LocalLook.current
-    val writer = rememberTextMeasurer(cacheSize = 128)
+    val writer = rememberTextMeasurer(cacheSize = 0)
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium)
-    Canvas(
+    Spacer(
         Modifier.width((keys.maxOf { it.x + it.width } * unit).dp).height((keys.maxOf { it.y + it.height } * unit).dp)
             .semantics { contentDescription = "Drawing of the keyboard, ${test.tried.size} keys have answered" }
             .pointerInput(keys, test, unit) {
@@ -189,24 +196,34 @@ private fun Drawing(keys: List<Keymap.Key>, test: KeyTest, unit: Float) {
                     val y = at.y / (unit * density)
                     keys.find { x >= it.x && x < it.x + it.width && y >= it.y && y < it.y + it.height }?.let { test.toggle(it.code) }
                 }
+            }
+            .drawWithCache {
+                val shapes = keys.map { outline(it, unit * density) }
+                val prints = keys.map { prints(it, unit, writer, style) }
+                val lit = look.accent.copy(alpha = if (look.dark) 0.28f else 0.20f)
+                val well = look.line.copy(alpha = look.line.alpha * 0.5f)
+                val edge = look.ink3.copy(alpha = 0.35f)
+                val thin = Stroke(0.8f.dp.toPx())
+                val thick = Stroke(1.5f.dp.toPx())
+                val dotted = Stroke(0.8f.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())))
+                onDrawBehind {
+                    keys.forEachIndexed { index, key ->
+                        val gone = key.code == Keymap.FN || key.code in test.absent
+                        val down = key.code in test.pressed
+                        val answered = key.code in test.tried
+                        val worn = key.code in test.bounced
+                        if (!gone) drawPath(shapes[index], if (down) look.accent else if (answered) lit else well)
+                        drawPath(shapes[index], if (worn) look.warning else edge, style = if (gone) dotted else if (worn) thick else thin)
+                        val ink = (if (down) look.accentInk else if (answered) look.ink else look.ink3).copy(alpha = if (gone) 0.45f else 1f)
+                        arrows[key.code]?.let { arrow(key, it, unit * density, ink) }
+                        prints[index].forEach { drawText(it.laid, if (it.faint) ink.copy(alpha = ink.alpha * 0.72f) else ink, it.at) }
+                    }
+                }
             },
-    ) {
-        for (key in keys) {
-            val gone = key.code in test.absent || key.code == Keymap.FN
-            val down = key.code in test.pressed
-            val answered = key.code in test.tried
-            val path = outline(key, unit * density)
-            if (!gone) drawPath(path, if (down) look.accent else if (answered) look.accent.copy(alpha = if (look.dark) 0.28f else 0.20f) else look.line.copy(alpha = look.line.alpha * 0.5f))
-            val worn = key.code in test.bounced
-            val edge = if (worn) look.warning else look.ink3.copy(alpha = 0.35f)
-            drawPath(path, edge, style = Stroke((if (worn) 1.5f else 0.8f).dp.toPx(), pathEffect = if (gone) PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())) else null))
-            val ink = (if (down) look.accentInk else if (answered) look.ink else look.ink3).copy(alpha = if (gone) 0.45f else 1f)
-            print(key, unit, ink, writer, style)
-        }
-    }
+    )
 }
 
-private fun DrawScope.outline(key: Keymap.Key, unit: Float): Path {
+private fun Density.outline(key: Keymap.Key, unit: Float): Path {
     val gap = (unit * 0.05f).coerceAtLeast(1f)
     val radius = CornerRadius(min(unit * 0.2f, 9.dp.toPx()))
     val body = Path().apply { addRoundRect(RoundRect(Rect(Offset(key.x * unit, key.y * unit), Size(key.width * unit, key.height * unit)).deflate(gap), radius)) }
@@ -217,32 +234,25 @@ private fun DrawScope.outline(key: Keymap.Key, unit: Float): Path {
 
 private val arrows = mapOf(Keymap.UP to Offset(0f, -1f), Keymap.DOWN to Offset(0f, 1f), Keymap.LEFT to Offset(-1f, 0f), Keymap.RIGHT to Offset(1f, 0f))
 
+private fun DrawScope.arrow(key: Keymap.Key, way: Offset, unit: Float, ink: Color) {
+    val area = Rect(Offset(key.x, key.y) * unit, Size(key.width, key.height) * unit)
+    val reach = min(unit * 0.13f, area.height * 0.17f)
+    val tip = area.center + way * (reach * 0.5f)
+    for (side in listOf(-1f, 1f)) drawLine(ink, tip, tip + Offset(-way.x + way.y * side, -way.y + way.x * side) * reach, (reach * 0.32f).coerceAtLeast(1.dp.toPx()), StrokeCap.Round)
+}
+
 /** What stands on the key. [unit] in dp: the texts follow the keys, not the size chosen for the texts of the system. */
-private fun DrawScope.print(key: Keymap.Key, unit: Float, ink: Color, writer: TextMeasurer, style: TextStyle) {
+private fun Density.prints(key: Keymap.Key, unit: Float, writer: TextMeasurer, style: TextStyle): List<Print> {
+    if (key.text.isEmpty() || key.code in arrows) return emptyList()
     val area = Rect(Offset(key.x, key.y) * (unit * density), Size(key.width, key.height) * (unit * density))
-    arrows[key.code]?.let { way ->
-        val reach = min(unit * density * 0.13f, area.height * 0.17f)
-        val tip = area.center + way * (reach * 0.5f)
-        for (side in listOf(-1f, 1f)) drawLine(ink, tip, tip + Offset(-way.x + way.y * side, -way.y + way.x * side) * reach, (reach * 0.32f).coerceAtLeast(1.dp.toPx()), StrokeCap.Round)
-        return
-    }
-    fun write(text: String, size: Float, ink: Color, middle: Offset) {
-        var dp = size
-        var laid = writer.measure(text, style.copy(fontSize = dp.dp.toSp(), lineHeight = (dp * 1.2f).dp.toSp(), letterSpacing = 0.dp.toSp()), softWrap = false, maxLines = 1)
+    fun write(text: String, size: Float, middle: Offset, faint: Boolean = false): Print {
+        fun lay(dp: Float) = writer.measure(text, style.copy(fontSize = dp.dp.toSp(), lineHeight = (dp * 1.2f).dp.toSp(), letterSpacing = 0.dp.toSp()), softWrap = false, maxLines = 1)
         val room = area.width - unit * density * 0.14f
-        if (laid.size.width > room) {
-            dp *= room / laid.size.width
-            laid = writer.measure(text, style.copy(fontSize = dp.dp.toSp(), lineHeight = (dp * 1.2f).dp.toSp(), letterSpacing = 0.dp.toSp()), softWrap = false, maxLines = 1)
-        }
-        drawText(laid, ink, middle - Offset(laid.size.width / 2f, laid.size.height / 2f))
+        val laid = lay(size).let { if (it.size.width > room) lay(size * room / it.size.width) else it }
+        return Print(laid, middle - Offset(laid.size.width / 2f, laid.size.height / 2f), faint)
     }
-    if (key.text.isEmpty()) return
-    if (key.above.isNotEmpty() && unit >= 26) {
-        val step = Offset(0f, unit * density * 0.21f)
-        val size = min(unit * 0.3f, 13f)
-        write(key.text, size, ink, area.center + step)
-        write(key.above, size, ink.copy(alpha = ink.alpha * 0.72f), area.center - step)
-    } else {
-        write(key.text, if (key.text.length == 1) min(unit * 0.42f, 16f) else min(unit * 0.32f, 13f), ink, area.center)
-    }
+    if (key.above.isEmpty() || unit < 26) return listOf(write(key.text, if (key.text.length == 1) min(unit * 0.42f, 16f) else min(unit * 0.32f, 13f), area.center))
+    val step = Offset(0f, unit * density * 0.21f)
+    val size = min(unit * 0.3f, 13f)
+    return listOf(write(key.text, size, area.center + step), write(key.above, size, area.center - step, faint = true))
 }
