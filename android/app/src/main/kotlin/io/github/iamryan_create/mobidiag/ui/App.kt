@@ -126,7 +126,7 @@ fun App(phone: Phone, results: Results, taste: Taste, crash: String? = null, sta
                     looks -> LookPage(taste)
                     reading != null -> TopicPage(phone, reading)
                     tab == Tab.Phone -> PhonePage(overview, crash) { topic = it }
-                    tab == Tab.Devices -> DevicesPage(phone) { test = Test.Controller }
+                    tab == Tab.Devices -> DevicesPage(phone) { test = it }
                     else -> TestsPage(results, clear = { care = true }) { test = it }
                 }
             }

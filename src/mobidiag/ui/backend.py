@@ -26,6 +26,7 @@ from .pages.consoles import ConsolesPage
 from .pages.controllers import ControllersPage
 from .pages.copies import CopiesPage
 from .pages.firmware import FirmwarePage
+from .pages.keyboards import KeyboardsPage
 from .pages.live import LivePage
 from .pages.logs import LogsPage
 from .pages.ringtones import RingtonesPage
@@ -197,6 +198,7 @@ class Backend(QObject):
             "live": LivePage(self),
             "controllers": ControllersPage(self),
             "consoles": ConsolesPage(self),
+            "keyboards": KeyboardsPage(self),
         }
         self._last_ready = ""
         self._photos: dict[tuple[str, str], Picture | None] = {}
@@ -495,3 +497,4 @@ class Backend(QObject):
     live = Property(QObject, lambda self: self._pages["live"], constant=True)
     controllers = Property(QObject, lambda self: self._pages["controllers"], constant=True)
     consoles = Property(QObject, lambda self: self._pages["consoles"], constant=True)
+    keyboards = Property(QObject, lambda self: self._pages["keyboards"], constant=True)

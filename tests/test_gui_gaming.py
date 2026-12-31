@@ -6,14 +6,15 @@ import pytest
 
 pytest.importorskip("PySide6.QtQuick")
 
-from PySide6.QtCore import QPoint, Qt, QUrl  # noqa: E402
-from PySide6.QtGui import QImage, QPainter  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QUrl  # noqa: E402
+from PySide6.QtGui import QImage, QKeyEvent, QPainter  # noqa: E402
 from test_gui import backend, items, qt, services, shown_text, until, window  # noqa: E402, F401
 
 from mobidiag.gaming import cards  # noqa: E402
 from mobidiag.gaming.controllers import MODELS as PADS  # noqa: E402
 from mobidiag.gaming.controllers import PadState, Unread  # noqa: E402
 from mobidiag.gaming.models import FAMILIES, MODELS, Console  # noqa: E402
+from mobidiag.system import WINDOWS  # noqa: E402
 from mobidiag.tools import ToolError  # noqa: E402
 from mobidiag.ui import consoles_art, pads_art  # noqa: E402
 from mobidiag.ui.pages.consoles import GUIDE  # noqa: E402
@@ -470,3 +471,110 @@ def test_icons_of_the_parts_of_a_card_exist():
     named = set(re.findall(r'Part\("[a-z]+", "[^"]+", "([a-z0-9-]+)"', Path(cards.__file__).read_text(encoding="utf-8")))
     have = {path.stem for path in (Path(consoles_art.__file__).parent / "icons").glob("*.svg")}
     assert named and named <= have
+
+
+# --- keyboards ---
+
+
+def send(window, scan_code, down=True, key=Qt.Key.Key_A, repeat=False, modifiers=Qt.KeyboardModifier.NoModifier):
+    """As the system would, first as a possible shortcut."""
+    kinds = (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress) if down else (QEvent.Type.KeyRelease,)
+    for kind in kinds:
+        event = QKeyEvent(kind, key, modifiers, scan_code, 0, 0, "", repeat)
+        QCoreApplication.sendEvent(window, event)
+    return event
+
+
+@pytest.mark.skipif(WINDOWS, reason="counts as Linux does")
+def test_the_keys_light_up_while_the_test_runs(window, backend):  # noqa: F811
+    from mobidiag import keymap
+
+    page = backend.keyboards
+    window.setProperty("tab", "keyboards")
+    until(lambda: len(page.keyboards) == 2 and "Test every key" in shown_text(window))
+    page.language, page.size = "it", "tenkeyless"
+    send(window, 30 + 8)
+    assert page.tried == [], "nothing is read before the start"
+    page.start(window)
+    assert page.running
+    send(window, 30 + 8)
+    send(window, 30 + 8, repeat=True)
+    send(window, 57 + 8)
+    assert page.pressed == [30, 57] and page.tried == [30, 57] and not page.bounced
+    send(window, 30 + 8, down=False)
+    assert page.pressed == [57]
+    # The keys of a shortcut only light up.
+    send(window, 2 + 8, key=Qt.Key.Key_1, modifiers=Qt.KeyboardModifier.ControlModifier)
+    assert window.property("tab") == "keyboards" and 2 in page.tried
+    until(lambda: any("still to press" in text for text in shown_text(window)))
+    QCoreApplication.sendEvent(window, QEvent(QEvent.Type.FocusOut))
+    assert page.pressed == [], "what is let go elsewhere is not told"
+
+    page.toggle(keymap.COMPOSE)
+    page.toggle(30)
+    assert page.absent == [keymap.COMPOSE], "a key that has answered is there"
+    for key in keymap.plan("it", "tenkeyless"):
+        if key.code not in keymap.RESERVED:
+            page.key(key.code + 8, True, 50_000 + 100 * key.code)
+            page.key(key.code + 8, False, 50_040 + 100 * key.code)
+    assert page.left == 0
+    names = [found["name"] for found in page.findings]
+    assert names[:2] == ["Every key answers", "No key writes twice"]
+    assert "Print Screen" in page.findings[0]["message"]
+    page.key(115 + 8, True, 90_000)
+    page.key(115 + 8, False, 90_050)
+    page.key(115 + 8, True, 90_060)
+    assert page.findings[1]["name"] == "Some keys write twice" and "Volume up (1×)" in page.findings[1]["message"]
+    assert page.findings[-1]["message"] == "Volume up."
+
+    page.startOver()
+    assert page.tried == page.absent == page.findings == []
+    window.setProperty("tab", "overview")
+    until(lambda: not page.running)
+    send(window, 31 + 8)
+    assert page.tried == []
+
+
+@pytest.mark.skipif(WINDOWS, reason="counts as Linux does")
+def test_holding_escape_ends_the_test(window, backend):  # noqa: F811
+    page = backend.keyboards
+    page._leaving.setInterval(60)
+    window.setProperty("tab", "keyboards")
+    until(lambda: page.active)
+    page.start(window)
+    send(window, 1 + 8, key=Qt.Key.Key_Escape)
+    send(window, 1 + 8, down=False, key=Qt.Key.Key_Escape)
+    assert page.running and page.tried == [1]
+    send(window, 1 + 8, key=Qt.Key.Key_Escape)
+    until(lambda: not page.running)
+    assert page.pressed == []
+
+
+def test_the_keyboard_that_is_drawn(qt, backend):  # noqa: F811
+    from mobidiag import keymap
+    from mobidiag.keyboards import Keyboard
+    from mobidiag.ui.keys_art import KeyboardFigure
+
+    page = backend.keyboards
+    assert page.size == "full"
+    page._keyboards = [Keyboard("a", "Built-in keyboard", "Built in")]
+    assert page.size == "compact"
+    page.size = "full"
+    assert page.size == "full" and str(backend.settings.value("keyboards/size")) == "full"
+
+    figure = KeyboardFigure()
+    figure.setProperty("language", "it")
+    figure.setWidth(2270)
+    figure.setHeight(2270 / figure.property("ratio"))
+    assert figure.keyAt(50, 50) == keymap.ESC
+    assert figure.keyAt(120, 50) == -1
+    assert figure.keyAt(1450, 335) == keymap.ENTER and figure.keyAt(300, 480) == 44  # Z
+    image = QImage(2270, 640, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(0)
+    painter = QPainter(image)
+    figure.setProperty("pressed", [keymap.ENTER])
+    figure.paint(painter)
+    painter.end()
+    # The high Enter is one shape: lit in the wide part at the top and below.
+    assert image.pixelColor(1365, 290).alpha() > 200 and image.pixelColor(1480, 420).alpha() > 200
+    assert image.pixelColor(1365, 336).alpha() < 60

@@ -124,6 +124,7 @@ fun TestPage(test: Test, results: Results, onClose: () -> Unit) {
             Test.Sensors -> judge = sensorTest()
             Test.Torch -> judge = torchTest()
             Test.Controller -> judge = controllerTest()
+            Test.Keyboard -> judge = keyboardTest()
         }
     }
 }

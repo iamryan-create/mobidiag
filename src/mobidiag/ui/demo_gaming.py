@@ -11,6 +11,7 @@ from ..gaming import cards, deck
 from ..gaming import evdev as ev
 from ..gaming.controllers import MICROSOFT, MODELS, NINTENDO_ID, SONY, VALVE, Pad, PadState, Unread
 from ..gaming.models import Console
+from ..keyboards import Keyboard
 from ..net import Cancelled
 from ..tools import ToolError
 from ..tools.media import CopyResult
@@ -110,6 +111,14 @@ class DemoGaming:
 
     def rumble(self, pad: Pad, stop: threading.Event) -> None:
         _pause(1.6 * self.pace, stop)
+
+    # --- keyboards ---
+
+    def keyboards(self) -> list[Keyboard]:
+        return [
+            Keyboard("demo1", "Northwind K87", "USB", "Northwind", 0x1209, 0x0087, 1000),
+            Keyboard("demo2", "Travel Keyboard", "Bluetooth", "", 0x1209, 0x0088, 0, "81%"),
+        ]
 
     # --- consoles ---
 

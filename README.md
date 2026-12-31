@@ -1,7 +1,7 @@
 # mobidiag
 
 Check and manage Android phones and iPhones, iPads and iPods touch from a Linux or Windows PC, over USB.
-Game controllers and consoles too.
+Game controllers, consoles and keyboards too.
 
 ![mobidiag window with demo data](docs/screenshot.webp)
 
@@ -110,6 +110,20 @@ A Switch, a PlayStation 4 or 5 and an Xbox do not offer their saves to a compute
 Saves copied from a 3DS card are encrypted and work only on the console they came from. mobidiag does not install
 games or modified firmware on consoles.
 
+### Keyboards
+
+Every key lights up on a drawing of your keyboard: full size, without number pad or compact, with the letters of
+English, Italian, German, French or Spanish keyboards. mobidiag finds
+
+- keys that never answer;
+- keys that write twice for one press, the usual fault of worn switches: they come down again less than 30 thousandths of
+  a second after they were let go;
+- how many keys can be held together, which matters in games;
+- how the keyboard is connected, its battery, and on Linux its maker and polling rate.
+
+The desktop often keeps the Windows key and Print Screen for itself, and Fn never leaves the keyboard. With two keyboards
+connected the keys of both count, because the system does not say which one a key belongs to.
+
 ## Install on Linux
 
 For every distribution of 2022 or later on a 64-bit Intel or AMD computer, which means glibc 2.34 or later: Ubuntu
@@ -211,7 +225,7 @@ To update it later, run `git pull` and then the `pip` command again: a new versi
 Devices appear by themselves when you connect them. `./mobidiag-*.AppImage gui --demo`, or `mobidiag.exe --demo` on
 Windows, shows invented devices: nothing it does reaches a real phone.
 
-Ctrl+1 to Ctrl+9 and Ctrl+0 open the pages, F5 reads the devices again, Ctrl+, opens the settings: a plain
+Ctrl+1 to Ctrl+9, Ctrl+0 and Ctrl+K open the pages, F5 reads the devices again, Ctrl+, opens the settings: a plain
 black or white background, the colour of the interface, and glass, movement and photos on or off.
 
 The colour is black and white unless you choose one of the other eight, or that of the selected phone. iOS does not tell which colour a phone is, so pick it once
@@ -231,6 +245,8 @@ under the picture; Android phones have no public list of colours and get a neutr
 - **Wallpapers.** Before the first change mobidiag saves the picture that is on an Android phone, and can put it back. A live
   wallpaper cannot be saved. Android 10 and later take the new one directly; older ones, and makers that do not allow it,
   show their own page for it.
+- **Keyboards.** The system gives mobidiag only the keys pressed while its window is in front, and they count only while the
+  test runs. Which keys answered is remembered until mobidiag closes, never their order.
 - **Consoles** are only read. Copies never replace a file you already have, and nothing is deleted from a
   console or a card. mobidiag keeps the address of a Steam Deck but not its password.
 - **Backups** can be put back with Finder, iTunes or `pymobiledevice3 backup2 restore`.

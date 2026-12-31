@@ -19,6 +19,7 @@ from .. import __version__, system
 from .backend import Backend
 from .consoles_art import ConsoleFigure
 from .figure import PhoneFigure, RoundImage
+from .keys_art import KeyboardFigure
 from .pads_art import PadFigure
 from .plots import StickPlot
 
@@ -65,7 +66,7 @@ def create(backend: Backend) -> QQmlApplicationEngine:
     """Load the window. The caller keeps the returned engine alive."""
     for font in sorted((HERE / "fonts").glob("*.ttf")):
         QFontDatabase.addApplicationFont(str(font))
-    for figure in (PhoneFigure, RoundImage, PadFigure, ConsoleFigure, StickPlot):
+    for figure in (PhoneFigure, RoundImage, PadFigure, ConsoleFigure, StickPlot, KeyboardFigure):
         qmlRegisterType(figure, "Mobidiag", 1, 0, figure.__name__)
     engine = QQmlApplicationEngine()
     engine.addImageProvider("icons", IconProvider())

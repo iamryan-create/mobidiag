@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import __version__, appledb, core, firmware, pictures, ringtones, share, updates, wallpapers
+from .. import __version__, appledb, core, firmware, keyboards, pictures, ringtones, share, updates, wallpapers
 from ..gaming import cards, controllers, deck, network, sdl, switch
 from ..gaming.models import Console
 from ..models import DeviceReport
@@ -172,6 +172,11 @@ class Services:
 
     def controller_test(self, phase: str) -> None:
         """Which part of the test of the sticks is under way: only the demo needs to know."""
+
+    # --- keyboards ---
+
+    def keyboards(self) -> list[keyboards.Keyboard]:
+        return keyboards.find()
 
     # --- consoles ---
 

@@ -243,7 +243,7 @@ private fun Power(phone: Phone) {
 }
 
 @Composable
-fun DevicesPage(phone: Phone, testController: () -> Unit) {
+fun DevicesPage(phone: Phone, open: (Test) -> Unit) {
     val devices = live(2000, phone) { phone.devices() }
     Page("Devices", "What is connected to this phone now") {
         if (devices == null) return@Page
@@ -260,7 +260,7 @@ fun DevicesPage(phone: Phone, testController: () -> Unit) {
         }
         items(devices) { device ->
             GroupPane(device.group.copy(title = device.name), device.icon) {
-                if (device.controller) Pill("Test it", Modifier.padding(top = 10.dp), R.drawable.ic_gamepad_2, onClick = testController)
+                device.test?.let { test -> Pill("Test it", Modifier.padding(top = 10.dp), test.icon) { open(test) } }
             }
         }
     }

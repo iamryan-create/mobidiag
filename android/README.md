@@ -4,8 +4,9 @@ Shows what an Android phone is made of, checks it, and tests its parts. It runs 
 
 - **Phone**: processor and its cores with live clocks, graphics processor (Adreno, Mali, Immortalis, Xclipse, PowerVR) with OpenGL ES and Vulkan, memory, storage, battery with live power, display, cameras, sensors, connections, sound, security and system.
 - **Devices**: controllers, headphones, drives, keyboards, displays and anything else connected by USB or Bluetooth.
-- **Tests**: touch, display, speakers, microphone, vibration, buttons, sensors, flash, and controllers with stick drift.
+- **Tests**: touch, display, speakers, microphone, vibration, buttons, sensors, flash, controllers with stick drift, and keyboards.
 - **Steam Controller**: both models are read directly, by cable or Bluetooth, because without Steam Android sees only a mouse and a keyboard in them.
+- **Keyboards**: each key lights up on a drawing of the keyboard, keys that write twice are found, and you see how many can be held together. What you type is not kept.
 - **Clear the speaker**: a low sound that shakes water and dust out of the loudspeaker. Use it rarely: loud low notes wear a speaker, so the app allows it three times in an hour at most, and never with headphones connected.
 - **Look**: plain black or plain white, with nine colours for the interface.
 - **Report**: everything as text, to share or keep. It holds no serial number, IMEI, address or phone number. The names of connected devices are in it.

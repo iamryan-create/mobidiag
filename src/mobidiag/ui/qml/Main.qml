@@ -16,8 +16,8 @@ Window {
     property string tab: "overview"
     readonly property bool ready: app.device.ready === true
     // Pages that have nothing to do with the selected phone.
-    readonly property bool gaming: tab === "controllers" || tab === "consoles"
-    function reread() { if (tab === "consoles") app.consoles.look(); else if (tab === "controllers") app.controllers.look(); else app.refresh() }
+    readonly property bool gaming: tab === "controllers" || tab === "consoles" || tab === "keyboards"
+    function reread() { if (tab === "consoles") app.consoles.look(); else if (tab === "controllers") app.controllers.look(); else if (tab === "keyboards") app.keyboards.look(); else app.refresh() }
     readonly property var tabs: [
         { id: "overview", text: "Overview", icon: "smartphone" },
         { id: "diagnosis", text: "Diagnosis", icon: "stethoscope" },
@@ -28,7 +28,8 @@ Window {
         { id: "firmware", text: "Firmware", icon: "cpu" },
         { id: "logs", text: "Logs", icon: "scroll-text" },
         { id: "controllers", text: "Controllers", icon: "gamepad-2", apart: true },
-        { id: "consoles", text: "Consoles", icon: "joystick" }
+        { id: "consoles", text: "Consoles", icon: "joystick" },
+        { id: "keyboards", text: "Keyboards", icon: "keyboard" }
     ]
     function open(id) {
         if (id === tab) return
@@ -172,7 +173,8 @@ Window {
         Item {
             required property var modelData
             required property int index
-            Shortcut { sequence: "Ctrl+" + (index + 1) % 10; onActivated: window.open(modelData.id) }
+            // The digits are enough for ten.
+            Shortcut { sequence: index < 10 ? "Ctrl+" + (index + 1) % 10 : "Ctrl+K"; onActivated: window.open(modelData.id) }
         }
     }
     // Focus rings appear with the Tab key and go with the mouse.
