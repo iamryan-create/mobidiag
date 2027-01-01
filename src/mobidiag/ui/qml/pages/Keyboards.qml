@@ -83,7 +83,7 @@ Item {
                 wrapMode: Text.Wrap
                 color: Theme.ink3
                 font.pixelSize: Theme.small
-                text: "Click a key that your keyboard does not have, and it is left out. Fn never says that it was pressed."
+                text: "Click a key that your keyboard does not have, and it is left out. Fn, Print Screen, Scroll Lock and Pause are not drawn: the keyboard or the system keeps them for itself."
             }
         }
 

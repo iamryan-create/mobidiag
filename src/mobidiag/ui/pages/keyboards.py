@@ -202,7 +202,7 @@ class KeyboardsPage(Page):
     # --- what it means ---
 
     def _drawn(self) -> list[int]:
-        return [k.code for k in keymap.plan(self._get_language(), self._get_size()) if k.code != keymap.FN]
+        return [k.code for k in keymap.plan(self._get_language(), self._get_size())]
 
     def _missing(self) -> list[int]:
         return [code for code in self._drawn() if code not in self._test.tried and code not in self._absent]
@@ -230,8 +230,7 @@ class KeyboardsPage(Page):
             found.append(_line(Status.UNKNOWN, f"{count} not answered yet", self._names(waiting)))
         else:
             text = (
-                f"{self._names(kept)}: the desktop often keeps {'these' if len(kept) > 1 else 'this one'} "
-                "for itself, so no answer here is no fault."
+                f"{self._names(kept)}: the desktop often keeps it for itself, so no answer here is no fault."
                 if kept
                 else "Each one was pressed at least once."
             )

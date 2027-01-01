@@ -121,8 +121,9 @@ English, Italian, German, French or Spanish keyboards. mobidiag finds
 - how many keys can be held together, which matters in games;
 - how the keyboard is connected, its battery, and on Linux its maker and polling rate.
 
-The desktop often keeps the Windows key and Print Screen for itself, and Fn never leaves the keyboard. With two keyboards
-connected the keys of both count, because the system does not say which one a key belongs to.
+Fn, Print Screen, Scroll Lock, Pause and the right Windows key are not on the drawing, because the keyboard or the
+desktop keeps them for itself. With two keyboards connected the keys of both count, because the system does not say which
+one a key belongs to.
 
 ## Install on Linux
 

@@ -110,7 +110,7 @@ class KeyboardFigure(QQuickPaintedItem):
         pressed, tried, bounced, absent = (set(map(int, v[n])) for n in ("pressed", "tried", "bounced", "absent"))
         for key in self._keys:
             path = self._outline(key, unit)
-            missing = key.code in absent or key.code == keymap.FN
+            missing = key.code in absent
             down, answered = key.code in pressed, key.code in tried
             fill = v["accent"] if down else v["lit"] if answered else v["well"]
             p.setBrush(Qt.BrushStyle.NoBrush if missing else fill)

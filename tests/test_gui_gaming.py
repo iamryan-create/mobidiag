@@ -520,7 +520,7 @@ def test_the_keys_light_up_while_the_test_runs(window, backend):  # noqa: F811
     assert page.left == 0
     names = [found["name"] for found in page.findings]
     assert names[:2] == ["Every key answers", "No key writes twice"]
-    assert "Print Screen" in page.findings[0]["message"]
+    assert "Left Windows key" in page.findings[0]["message"]
     page.key(115 + 8, True, 90_000)
     page.key(115 + 8, False, 90_050)
     page.key(115 + 8, True, 90_060)

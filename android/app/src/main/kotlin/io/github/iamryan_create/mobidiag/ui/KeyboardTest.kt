@@ -113,11 +113,11 @@ fun KeyboardPanes(name: String, test: KeyTest, shape: KeyboardLook, startOver: (
             val unit = maxWidth.value / 15f
             Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Drawing(main, test, unit)
-                Drawing(side.map { it.copy(x = it.x - Keymap.SIDE) }, test, unit)
+                Drawing(side.map { key -> key.copy(x = key.x - Keymap.SIDE, y = key.y - side.minOf { it.y }) }, test, unit)
             }
         }
     }
-    Text("Touch a key that your keyboard does not have, and it is left out. Fn never says that it was pressed.", style = MaterialTheme.typography.bodySmall, color = look.ink3)
+    Text("Touch a key that your keyboard does not have, and it is left out. Fn, Print Screen, Scroll Lock and Pause are not drawn: the keyboard or the system keeps them for itself.", style = MaterialTheme.typography.bodySmall, color = look.ink3)
     if (test.tried.isNotEmpty()) Findings(test, shape, plan, waiting, missing - waiting.toSet())
     Pane(title = "What it looks like", icon = R.drawable.ic_keyboard) {
         Choice(Keymap.Size.entries.map { it to it.title }, shape.size) { shape.choose(size = it) }
@@ -134,7 +134,7 @@ private fun Findings(test: KeyTest, shape: KeyboardLook, plan: List<Keymap.Key>,
         if (waiting.isNotEmpty()) {
             Finding(Level.Info, if (waiting.size == 1) "1 key has not answered yet" else "${waiting.size} keys have not answered yet", names(waiting))
         } else {
-            Finding(Level.Good, "Every key answers", if (kept.isEmpty()) "Each one was pressed at least once." else "${names(kept)}: Android often keeps ${if (kept.size > 1) "these" else "this one"} for itself, so no answer here is no fault.")
+            Finding(Level.Good, "Every key answers", if (kept.isEmpty()) "Each one was pressed at least once." else "${names(kept)}: Android often keeps it for itself, so no answer here is no fault.")
         }
         if (test.bounced.isEmpty()) {
             Finding(Level.Good, "No key writes twice", "Every press so far was counted once.")
@@ -208,7 +208,7 @@ private fun Drawing(keys: List<Keymap.Key>, test: KeyTest, unit: Float) {
                 val dotted = Stroke(0.8f.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())))
                 onDrawBehind {
                     keys.forEachIndexed { index, key ->
-                        val gone = key.code == Keymap.FN || key.code in test.absent
+                        val gone = key.code in test.absent
                         val down = key.code in test.pressed
                         val answered = key.code in test.tried
                         val worn = key.code in test.bounced
