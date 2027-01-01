@@ -3,23 +3,39 @@ description: What this site and the mobidiag apps do with your data. No cookies,
 
 <section class="head wrap">
 <h1>Privacy</h1>
-<p class="lead">No account, no cookies, no statistics. What does travel is listed here.</p>
+<p class="lead">No account, no cookies, no statistics. What is kept and what does travel is listed here.</p>
 </section>
 <div class="wrap end"><div class="text">
-<h2>The desktop app</h2>
-<p>What it reads from a phone or a console stays on your computer. It uses the network only to fetch what you see or ask for, and each of these sites receives your IP address:</p>
+<h2>In short</h2>
+<p>mobidiag has no server of its own. What it reads from your devices stays on your computer, apart from the few details that <a href="#sends">it sends</a>. There is nothing to sign up for, and nobody is told how you use it.</p>
+<h2>What the desktop app reads and changes</h2>
+<p>It reads the phone, controller or console that you connect: model, serial number, battery, storage, apps, logs and, when you ask for it, photos, files and backups. It changes a phone only when you press the button for it: to install or remove an app, set a ringtone or a wallpaper, restart it, or install its firmware.</p>
+<h2>What it keeps on your computer</h2>
+<table class="table"><thead><tr><th scope="col">What</th><th scope="col">What is in it</th><th scope="col">Where</th></tr></thead><tbody>
+<tr><th scope="row">Your copies</th><td>Photos, backups, saved games and screenshots that you ask for. An iPhone backup holds messages, photos and the data of apps. It is encrypted only if that is turned on for the iPhone, and mobidiag says whether it is</td><td>The folder that you choose. At first Pictures, and “Phone backups” in your own folder</td></tr>
+<tr><th scope="row">Reports</th><td>What you see about a device, without its serial number and other private identifiers</td><td>Where you save them</td></tr>
+<tr><th scope="row">Settings</th><td>The look of the app and your folders. The colour you chose for a phone, under its serial number. The address and user name of a Steam Deck, never the password</td><td>Windows: the registry, HKEY_CURRENT_USER\Software\mobidiag<br>Linux: ~/.config/mobidiag</td></tr>
+<tr><th scope="row">What can be put back</th><td>The earlier wallpaper of an Android phone and the earlier list of ringtones of an iPhone, under the identifier of the phone. Also firmware files, and the logs of installing them</td><td>Windows: %LOCALAPPDATA%\mobidiag\data<br>Linux: ~/.local/share/mobidiag</td></tr>
+<tr><th scope="row">Downloads</th><td>Pictures, sounds, wallpapers and lists of versions</td><td>Windows: %LOCALAPPDATA%\mobidiag\cache<br>Linux: ~/.cache/mobidiag</td></tr>
+</tbody></table>
+<p>All of it stays until you delete it, and you can delete these folders at any time. Uninstalling on Windows removes the program and its settings. It leaves the folder %LOCALAPPDATA%\mobidiag and everything that you copied.</p>
+<p>That a phone trusts your computer is remembered by the phone, by Android’s adb and by the system’s service for iPhones. To take it back: on Android, “Revoke USB debugging authorisations” in the developer options. On an iPhone, Settings, General, Transfer or Reset, Reset, “Reset Location &amp; Privacy”.</p>
+<h2 id="sends">What the desktop app sends</h2>
+<p>It uses the network only to fetch what you see or ask for, and each of these sites receives your IP address:</p>
 <table class="table"><thead><tr><th scope="col">Site</th><th scope="col">What for</th><th scope="col">When</th></tr></thead><tbody>
 <tr><th scope="row">AppleDB</th><td>The picture of your iPhone, so it sees the model. Also the versions of iOS and their pictures</td><td>With photos turned on, and on the Firmware page</td></tr>
 <tr><th scope="row">ipsw.me</th><td>The versions of iOS that Apple signs for your model</td><td>On the Firmware page</td></tr>
-<tr><th scope="row">Apple</th><td>The firmware file</td><td>When you download one</td></tr>
+<tr><th scope="row">Apple</th><td>The firmware file. Before it is installed, Apple signs it for your iPhone, so it receives the identifier of its chip</td><td>When you download or install one</td></tr>
 <tr><th scope="row">Wikimedia Commons</th><td>Photos of consoles</td><td>The first time you open the Consoles page</td></tr>
-<tr><th scope="row">GitHub</th><td>The sound or the wallpaper you choose, and news of updates</td><td>When you choose one, or press “Check for updates”</td></tr>
+<tr><th scope="row">GitHub</th><td>The sound or the wallpaper you choose, news of updates, and the developer image that an iPhone with iOS 16 or older needs for a screenshot</td><td>When you choose one, press “Check for updates”, or take that screenshot</td></tr>
 </tbody></table>
-<p>The Consoles page also asks your own network which consoles are there. A wallpaper for an iPhone is served by your computer to your own network, under an address that cannot be guessed, until you close its window.</p>
+<p>On your own network, the Consoles page asks which consoles are there, and reads a Steam Deck at the address that you give. A wallpaper for an iPhone is served by your computer to your own network, under an address that cannot be guessed, until you close its window.</p>
+<p>Your photos, files, backups, serial numbers and reports are not sent to anyone on the internet.</p>
 <h2>The Android app</h2>
-<p>It has no internet permission. What it reads stays on the phone until you share it.</p>
+<p>It has no internet permission, so it cannot send anything by itself. It keeps your settings and the results of the tests on the phone, until you clear its data or uninstall it. A report leaves the phone only when you share it.</p>
 <h2>This site</h2>
 <p>It sets no cookies, counts no visits and loads nothing from other sites. It is hosted by GitHub Pages: GitHub receives the IP address of whoever opens a page and may keep it for security. See its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>. Downloads come from GitHub too.</p>
 <h2>Questions</h2>
 <p>The site and the apps are made by <a href="https://github.com/iamryan-create">iamryan-create</a>. Write in the <a href="https://github.com/iamryan-create/mobidiag/issues">public list of problems</a>, and leave personal data out.</p>
+<p>Last changed on 1 January 2027. Earlier versions are in the <a href="https://github.com/iamryan-create/mobidiag/commits/main/site/pages/privacy.html">history of this page</a>.</p>
 </div></div>
