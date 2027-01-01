@@ -58,11 +58,11 @@ class KeyTest {
     }
 
     fun toggle(code: Int) {
-        if (code == Keymap.FN || code in tried) return
+        if (code in tried) return
         if (code in absent) absent -= code else absent += code
     }
 
-    fun missing(drawn: List<Keymap.Key>): List<Int> = drawn.map { it.code }.filter { it != Keymap.FN && it !in tried && it !in absent }
+    fun missing(drawn: List<Keymap.Key>): List<Int> = drawn.map { it.code }.filter { it !in tried && it !in absent }
 
     companion object {
         /** A key that comes back after so few milliseconds did so by itself: no finger is that fast. */

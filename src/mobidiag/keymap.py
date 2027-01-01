@@ -15,8 +15,6 @@ KPENTER, RIGHTCTRL, KPSLASH, SYSRQ, RIGHTALT = 96, 97, 98, 99, 100
 HOME, UP, PAGEUP, LEFT, RIGHT, END, DOWN, PAGEDOWN, INSERT, DELETE = range(102, 112)
 PAUSE, LEFTMETA, RIGHTMETA, COMPOSE = 119, 125, 126, 127
 F_KEYS = [*range(59, 69), 87, 88]
-#: It never says that it was pressed: the keyboard keeps it for itself.
-FN = 0
 
 NUMBERS = [41, *range(2, 14)]
 UPPER = list(range(16, 28))
@@ -78,7 +76,7 @@ _SHORT = {
     LEFTSHIFT: "Shift", RIGHTSHIFT: "Shift", LEFTALT: "Alt", CAPSLOCK: "Caps", LEFTMETA: "Win", RIGHTMETA: "Win",
     COMPOSE: "Menu", SYSRQ: "PrtSc", SCROLLLOCK: "ScrLk", PAUSE: "Pause", INSERT: "Ins", HOME: "Home",
     PAGEUP: "PgUp", DELETE: "Del", END: "End", PAGEDOWN: "PgDn", NUMLOCK: "Num", KPSLASH: "/", KPASTERISK: "*",
-    74: "-", 78: "+", 83: ".", KPENTER: "Enter", UP: "↑", LEFT: "←", DOWN: "↓", RIGHT: "→", SPACE: "", FN: "Fn",
+    74: "-", 78: "+", 83: ".", KPENTER: "Enter", UP: "↑", LEFT: "←", DOWN: "↓", RIGHT: "→", SPACE: "",
     71: "7", 72: "8", 73: "9", 75: "4", 76: "5", 77: "6", 79: "1", 80: "2", 81: "3", 82: "0",
 }  # fmt: skip
 _LONG = {
@@ -98,8 +96,9 @@ _LONG = {
 }  # fmt: skip
 _KEYPAD = {71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, KPSLASH, KPASTERISK}
 
-#: The desktop often takes these before any program sees them.
-RESERVED = {LEFTMETA, RIGHTMETA, SYSRQ}
+#: The desktop may take this one before any program sees it. Print Screen, Scroll Lock, Pause and the right
+#: Windows key are not even drawn: most systems and keyboards keep them for themselves, as they do with Fn.
+RESERVED = {LEFTMETA}
 
 
 @dataclass(frozen=True)
@@ -190,7 +189,7 @@ def plan(language: str = "us", size: str = FULL) -> list[Key]:
     bottom = top + 4
     if size == COMPACT:
         x = 0.0
-        widths = {LEFTCTRL: 1.25, FN: 1, LEFTMETA: 1, LEFTALT: 1.25, SPACE: 5.25, RIGHTALT: 1.25, RIGHTCTRL: 1}
+        widths = {LEFTCTRL: 1.25, LEFTMETA: 1.25, LEFTALT: 1.25, SPACE: 6, RIGHTALT: 1.25, RIGHTCTRL: 1}
         for code, width in widths.items():
             x = put(code, x, bottom, width)
         put(LEFT, 12, bottom + 0.5, 1, 0.5)
@@ -200,10 +199,9 @@ def plan(language: str = "us", size: str = FULL) -> list[Key]:
         return keys
 
     x = 0.0
-    for code in (LEFTCTRL, LEFTMETA, LEFTALT, SPACE, RIGHTALT, RIGHTMETA, COMPOSE, RIGHTCTRL):
-        x = put(code, x, bottom, 6.25 if code == SPACE else 1.25)
+    for code in (LEFTCTRL, LEFTMETA, LEFTALT, SPACE, RIGHTALT, COMPOSE, RIGHTCTRL):
+        x = put(code, x, bottom, 7.5 if code == SPACE else 1.25)
     side = 15.35
-    row([SYSRQ, SCROLLLOCK, PAUSE], side, 0)
     row([INSERT, HOME, PAGEUP], side, top)
     row([DELETE, END, PAGEDOWN], side, top + 1)
     put(UP, side + 1, top + 3)

@@ -62,8 +62,8 @@ class KeyboardTest {
                 for (row in letters.filter { it.height >= 1 }.groupBy { it.y }.values.filter { it.size > 5 }) assertTrue(row.maxOf { it.x + it.width } in 11.9f..15.01f)
             }
         }
-        assertEquals(105, Keymap.plan(Keymap.Language.It, Keymap.Size.Full).size)
-        assertEquals(104, Keymap.plan(Keymap.Language.Us, Keymap.Size.Full).size)
+        assertEquals(101, Keymap.plan(Keymap.Language.It, Keymap.Size.Full).size)
+        assertEquals(100, Keymap.plan(Keymap.Language.Us, Keymap.Size.Full).size)
     }
 
     @Test fun keysAreNamed() {
@@ -128,7 +128,7 @@ class KeyboardTest {
         test.press(31, time + 60)
         test.release(31, time + 90)
         for (code in listOf(17, 30, Keymap.SPACE)) test.press(code, time + 200)
-        test.toggle(Keymap.RIGHT_META)
+        test.toggle(Keymap.MENU)
         compose.setContent {
             AppTheme(ground, Accent.Mono) {
                 Column(Modifier.fillMaxSize().background(LocalLook.current.ground).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {

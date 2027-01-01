@@ -29,9 +29,6 @@ object Keymap {
     const val RIGHT_META = 126
     const val MENU = 127
 
-    /** It never says that it was pressed: the keyboard keeps it for itself. */
-    const val FN = 0
-
     private val function = (59..68) + listOf(87, 88)
     private val numbers = listOf(41) + (2..13)
     private val upper = (16..27).toList()
@@ -71,13 +68,16 @@ object Keymap {
     /** Where the keys to the right of the letters begin. */
     const val SIDE = 15.35f
 
-    /** The system often takes these before any app sees them. */
-    val reserved = setOf(LEFT_META, RIGHT_META, PRINT)
+    /**
+     * The system may take this one before any app sees it. Print Screen, Scroll Lock, Pause and the right Windows key are not
+     * even drawn: most systems and keyboards keep them for themselves, as they do with Fn.
+     */
+    val reserved = setOf(LEFT_META)
 
     private val short = mapOf(
         ESC to "Esc", BACKSPACE to "Back", TAB to "Tab", ENTER to "Enter", LEFT_CTRL to "Ctrl", RIGHT_CTRL to "Ctrl", LEFT_SHIFT to "Shift",
         RIGHT_SHIFT to "Shift", LEFT_ALT to "Alt", CAPS_LOCK to "Caps", LEFT_META to "Win", RIGHT_META to "Win", MENU to "Menu", PRINT to "PrtSc",
-        70 to "ScrLk", 119 to "Pause", 110 to "Ins", 102 to "Home", 104 to "PgUp", DELETE to "Del", 107 to "End", 109 to "PgDn", FN to "Fn",
+        70 to "ScrLk", 119 to "Pause", 110 to "Ins", 102 to "Home", 104 to "PgUp", DELETE to "Del", 107 to "End", 109 to "PgDn",
         69 to "Num", 98 to "/", 55 to "*", 74 to "-", 78 to "+", 83 to ".", 96 to "Enter",
         71 to "7", 72 to "8", 73 to "9", 75 to "4", 76 to "5", 77 to "6", 79 to "1", 80 to "2", 81 to "3", 82 to "0",
     )
@@ -145,7 +145,7 @@ object Keymap {
 
         val bottom = top + 4
         if (compact) {
-            listOf(LEFT_CTRL to 1.25f, FN to 1f, LEFT_META to 1f, LEFT_ALT to 1.25f, SPACE to 5.25f, RIGHT_ALT to 1.25f, RIGHT_CTRL to 1f)
+            listOf(LEFT_CTRL to 1.25f, LEFT_META to 1.25f, LEFT_ALT to 1.25f, SPACE to 6f, RIGHT_ALT to 1.25f, RIGHT_CTRL to 1f)
                 .fold(0f) { at, (code, width) -> put(code, at, bottom, width) }
             put(LEFT, 12f, bottom + 0.5f, 1f, 0.5f)
             put(UP, 13f, bottom, 1f, 0.5f)
@@ -153,9 +153,8 @@ object Keymap {
             put(RIGHT, 14f, bottom + 0.5f, 1f, 0.5f)
             return keys
         }
-        listOf(LEFT_CTRL, LEFT_META, LEFT_ALT, SPACE, RIGHT_ALT, RIGHT_META, MENU, RIGHT_CTRL)
-            .fold(0f) { at, code -> put(code, at, bottom, if (code == SPACE) 6.25f else 1.25f) }
-        row(listOf(PRINT, 70, 119), SIDE, 0f)
+        listOf(LEFT_CTRL, LEFT_META, LEFT_ALT, SPACE, RIGHT_ALT, MENU, RIGHT_CTRL)
+            .fold(0f) { at, code -> put(code, at, bottom, if (code == SPACE) 7.5f else 1.25f) }
         row(listOf(110, 102, 104), SIDE, top)
         row(listOf(DELETE, 107, 109), SIDE, top + 1)
         put(UP, SIDE + 1, top + 3)

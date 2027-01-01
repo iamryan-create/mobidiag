@@ -32,7 +32,9 @@ def test_every_drawing_is_whole(language, size):
 
 
 def test_the_number_of_keys_and_their_names():
-    assert len(keymap.plan("it")) == 105 and len(keymap.plan("us")) == 104
+    assert len(keymap.plan("it")) == 101 and len(keymap.plan("us")) == 100
+    drawn = {key.code for size in keymap.SIZES for key in keymap.plan("it", size)}
+    assert not drawn & {keymap.SYSRQ, keymap.SCROLLLOCK, keymap.PAUSE, keymap.RIGHTMETA}, "the system keeps them"
     assert keymap.name(39, "it") == "ò" and keymap.name(21, "de") == "Z" and keymap.name(16, "fr") == "A"
     assert keymap.name(76) == "Keypad 5" and keymap.name(183) == "F13" and keymap.name(700) == "Key 700"
     assert keymap.name(87) == "F11" and keymap.name(100) == "Right Alt" and keymap.name(104) == "Page Up"
